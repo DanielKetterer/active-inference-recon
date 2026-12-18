@@ -300,11 +300,16 @@ What surprised me:
    14/14 decisions of that window. Ruled the same day: gamma 64,
    commit_bonus 6.4. Flown, the zigzag is gone (2 decisions in minutes 9
    to 19, against 14).
-6. **The N4 scene result may have been the flat marginal's.** At gamma 64
-   the agent no longer orbits after a Landmark fix inside the zone in the
-   demo scene (three 40 min flights). N4 reported that in 7/10 and 9/10
-   runs at gamma 4. The scene protocol (`-m scene`, about an hour) has to be
-   re-run under the new defaults before N5 builds on it.
+6. **The N4 scene result was the flat marginal's.** Re-running the full
+   protocol at gamma 64 (70 runs): Landmark then Orbit inside the zone fell
+   from 7/10 and 9/10 to 0/10, and the agent never orbits at all. My N4
+   note 4 called that orbit emergent behavior; it was produced by a
+   selection rule that averaged over continuations. Retracted.
+7. **Precision unmasked the threat term.** The landmark detour, which N4
+   could not stage, now happens in 6/10 runs with flow and 4/10 without,
+   and every detour moves off Landmark when the threat is re-scored at the
+   mean. H4.5, N4's one supported prediction, now fails (strict xfail).
+   Threat dwell is still 0 everywhere.
 2. **The fixtures' prior has two values.** Three hot cells, 397 equal. So
    the shadow price is flat (0.0086 nats/min) until only hot cells are
    left, and the timeliness stake is mostly those three cells. On generated

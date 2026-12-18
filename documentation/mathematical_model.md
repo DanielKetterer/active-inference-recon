@@ -557,8 +557,10 @@ with one flip (a Landmark at 23.8 min, then back), so precision does most of
 the work and the habit removes the remaining flips on near-ties. Sampled, as
 N5 will run, the agent continues its previous plan in 15 of 18 decisions.
 In none of these flights did the agent orbit after a Landmark fix inside
-the zone, the behavior N4 reported in 7/10 and 9/10 runs. That result was
-produced under the flat marginal and must be re-run before N5 relies on it.
+the zone. The full N4 protocol, re-run at gamma 64, confirms it: 0/10 in
+every case, against 7/10 and 9/10 at gamma 4, and the landmark detour now
+appears, driven by the covariance (`hypotheses.md`, N4, second results
+table).
 
 **Defaults taken with these rulings (Dec 18 2026).**
 - The planner treats flow dropout as a thinned measurement schedule (rate times 1 - dropout). That is first-order expected information, not exact. The dropout rate is part of the known map (`Scenario.known()`), like terrain.

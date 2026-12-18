@@ -11,9 +11,10 @@
 - **Rulings v to aa are recorded** (model sec. 11): v, w, x, y accepted as
   built; z built (fuel shadow price plus timeliness, tau 2 h); aa built as a
   ruled with ab: gamma 64, commit_bonus 6.4 (at gamma 4 the action
-  marginal was nearly flat and the agent dithered). **First N5 step:**
-  re-run the N4 scene protocol (`-m scene`) under the new defaults; the
-  in-zone Landmark-then-Orbit did not appear at gamma 64.
+  marginal was nearly flat and the agent dithered). The N4 scene
+  protocol was re-run at gamma 64 (hypotheses.md, second N4 results table):
+  no orbits anywhere; the landmark detour appears in 10/20 runs, driven by
+  the covariance; H4.5 now fails (strict xfail).
 - The spec PDF is Daniel's ("Spec: Active inference for GPS-denied
   reconnaissance"). Attach it again in the new chat.
 

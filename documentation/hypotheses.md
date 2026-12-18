@@ -127,6 +127,40 @@ the detour scene is a new hypothesis for N5, to be written down before it
 is run.
 
 
+
+### Results re-run at gamma 64 (sec. 11 ab), Dec 18 2026 (10 seeds per case; `documentation/results/n4_scenes.jsonl`; the gamma-4 results are kept in `n4_scenes_gamma4.jsonl`)
+
+Same protocol, same seeds, defaults after rulings v to ab (z, aa, gamma 64,
+commit_bonus 6.4).
+
+| Case | gamma 4 | gamma 64 |
+|---|---|---|
+| H4.1 orbit before entry (predicted >= 8/10) | 0/10 | 0/10 |
+| H4.2 same, no flow (>= 8/10) | 0/10 | 0/10 |
+| H4.3 orbit in first 3 decisions, no zone (>= 8/10) | 0/10 | 0/10 |
+| H4.4 CE more threat or fuel risk | no (both 0); CE position error higher 9/10, +43 m | no (both 0); CE higher 8/10, +15 m |
+| H4.5 Landmark before the threat, flow (<= 2/10) | 0/10, supported | **6/10, not supported** |
+| H4.6 same, no flow (>= 5/10; detour from the covariance) | 0/10 | 4/10; covariance-driven in 4/4 |
+| Landmark then Orbit inside the zone (H4.1, H4.2, H4.4 full) | 7/10, 9/10, 9/10 | 0/10, 0/10, 0/10 |
+| Any Orbit at all (H4.1, H4.2) | 7/10, 9/10 | 0/10, 0/10 |
+| Median probability of the chosen action | 0.11 to 0.12 | 0.99 to 1.00 |
+| Mean decision time | 2.6 to 3.1 s | 1.7 to 2.2 s |
+
+Reading:
+- The in-zone Landmark-then-Orbit that N4 reported as emergent behavior
+  was produced by the flat action marginal. Under averaging over
+  continuations, Orbit was a first step that kept many good options open;
+  it was rarely the first step of the best plan. At gamma 64 the agent
+  never orbits.
+- The landmark-detour scene now happens, in 10 of 20 runs, and in every one
+  re-scoring with the threat term at the mean moves the choice off
+  Landmark: the covariance drives it. N4 could not stage this scene. It
+  happens more often with flow (6/10) than without (4/10), the opposite of
+  the predicted direction. With 10 seeds the difference is not
+  distinguishable from noise.
+- Threat dwell stays 0 in every run of both regimes.
+- H4.5 was the only supported N4 prediction; it is now a strict xfail.
+
 ---
 
 ## N5. Notes toward the hypotheses (Dec 18 2026, before any N5 run; not yet hypotheses)
@@ -142,10 +176,9 @@ Confounds to design around or state, found while building z and aa:
    confirmations, and their 100th-best cell is worth 0.
 3. **Precision** (sec. 11 ab, ruled: gamma 64, commit_bonus 6.4). Every
    agent gets the same gamma and the same habit prior.
-6. **The N4 scene results were taken at gamma 4.** The in-zone
-   Landmark-then-Orbit did not appear in three 40 min flights at gamma 64.
-   Re-run the N4 protocol under the new defaults before stating any N5
-   hypothesis that builds on it.
+6. **The N4 scene results were taken at gamma 4.** Re-run at gamma 64 (see
+   the N4 section's second results table): the in-zone orbit is gone and the
+   landmark detour now appears. N5 hypotheses build on the gamma-64 table.
 4. **Fixture priors have two values**, so the fuel shadow price cannot move
    there. Scene 4 needs a graded prior.
 5. A fixture that actually stages the landmark-detour scene (from N4) is
