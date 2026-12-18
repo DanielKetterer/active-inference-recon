@@ -14,7 +14,8 @@ project: Python computes, the page replays.
 | N1: aircraft and world | done |
 | N2: navigation filter | done (NEES criterion ruled: never overconfident) |
 | N3: search map | done |
-| N4: mission EFE | next |
+| N4: mission EFE | done; rulings r to u, proposals v, w, x, y pending (model sec. 11); scene results in `milestone_notes.md` |
+| N5: mission comparison | next |
 | N6b: play mode | added to the plan: `documentation/plan.md` |
 
 N1 contains:
@@ -44,12 +45,35 @@ through the position belief, with exact footprint geometry
 
 ![N3 demo](documentation/figures/n3_demo.png)
 
+N4 adds the mission agent. It replaces the test pilot: it is built from the
+known map alone, fed sensor outputs alone, and flies every primitive on its
+belief.
+
+- `mission/guidance.py`: the 13 primitives, one guidance law each, shared by
+  the planner and the executor. `mission/_path.c` is the planner's copy of
+  the path loop in C, tested equal to the Python reference.
+- `mission/rollout.py`: the covariance rollout, `nav_ekf` batched over plan
+  nodes.
+- `mission/search_terms.py`: joint search information over a plan's looks
+  (exact enumeration, or quasi-Monte Carlo over 12 looks).
+- `mission/planner.py`: the tree, every G term, selection, and the
+  goal-only and certainty-equivalent baselines scored from the same
+  evaluations.
+- `mission/agent.py`, `sim/mission.py`: the agent and the mission runner.
+- `experiments/n4_scenes.py`: the pre-registered scene protocol
+  (`documentation/hypotheses.md`).
+
+![N4 demo](documentation/figures/n4_demo.png)
+
 `documentation/milestone_notes.md` records what each milestone built, what
 it left out, and what surprised me.
 
 Not yet built, as stated limitations:
 
-- the agent's decisions (N4 onward); the test pilot in the demos reads truth
+- the N1 to N3 demos still use the truth-reading test pilot; N4 onward uses
+  the agent
+- the value-to-go term (model sec. 11 v) is a receding-horizon heuristic,
+  not expected free energy, and is pending a ruling
 - the vertical gust (N7)
 - microburst cells (N9)
 - intruder motion (N8)
@@ -58,15 +82,20 @@ Not yet built, as stated limitations:
 ## Run
 
     cd python
-    python -m pytest -q              # 124 tests, about 55 s
-    python -m pytest -q -m "not slow"   # skip the 50-seed runs
+    python -m pytest -q              # all but the scene protocol, about 9 min
+    python -m pytest -q -m "not slow"   # skip the 50-seed runs and the N4 flights
+    python -m pytest -q -m scene     # N4 scenes, about an hour on two cores
     python -m demos.demo_n1          # the N1 flight and figure
     python -m demos.demo_n2          # the filter, plus 50-seed consistency (about 30 s)
     python -m demos.demo_n3          # the same sweep with a tight and a wide belief
+    python -m demos.demo_n4          # the agent flies calibrate_edge_noflow for an hour
+    python -m experiments.n4_scenes  # the pre-registered scene protocol
     python config.py                 # derived aircraft quantities and provenance counts
     python -m analysis.observability
 
-NumPy, SciPy and Matplotlib only. No torch, no GPU.
+NumPy, SciPy and Matplotlib only, plus gcc for one hot loop (the planner
+falls back to Python without it). pymdp 0.0.7.1 (`--no-deps`) for the
+outside check. No torch, no GPU.
 
 ## Data sources
 

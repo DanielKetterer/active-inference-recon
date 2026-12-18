@@ -244,6 +244,7 @@ def plan_path(kind, st, ctx, wind, V_hat, b_hat, fuel_flow, mass0):
     lrange, fcap = s.landmark_range, s.flow_max_bank
     blocks = []
     bt = bc = bs = bg = bv = bf = bl = 0.0
+    bturn, tcap = 0.0, m.covariance_max_turn
     xs, ys = [x], [y]
     t, done = 0.0, False
     tmax = m.primitive_timeout
@@ -257,6 +258,7 @@ def plan_path(kind, st, ctx, wind, V_hat, b_hat, fuel_flow, mass0):
         x += (V_hat * math.cos(psi) + wx) * dt
         y += (V_hat * math.sin(psi) + wy) * dt
         psi = wrap(psi + psi_dot * dt)
+        bturn += abs(psi_dot * dt)
         phi += (phi_c - phi) * a_phi
         fuel += ff * dt
         t += dt
@@ -275,9 +277,9 @@ def plan_path(kind, st, ctx, wind, V_hat, b_hat, fuel_flow, mass0):
             bf += r_flow
         if ctx.near_landmark(x, y, lrange):
             bl += r_lmk
-        if bt >= blk_T - 1e-9:
+        if bt >= blk_T - 1e-9 or bturn >= tcap - 1e-12:
             blocks.append((bt, math.atan2(bs, bc), bg, bv, bf, bl, x, y))
-            bt = bc = bs = bg = bv = bf = bl = 0.0
+            bt = bc = bs = bg = bv = bf = bl = bturn = 0.0
     if bt > 1e-9:
         blocks.append((bt, math.atan2(bs, bc), bg, bv, bf, bl, x, y))
     p.blocks = np.array(blocks) if blocks else np.zeros((0, 8))
@@ -286,4 +288,101 @@ def plan_path(kind, st, ctx, wind, V_hat, b_hat, fuel_flow, mass0):
     p.end = PlanState(x, y, psi, phi, fuel, st.t + t)
     p.sweep = (prim.sweep_cell, prim.d) if kind == SWEEP else None
     p.xs, p.ys = xs, ys
+    return p
+
+
+# ------------------------------------------------------------ C fast path
+_LIB = None
+
+
+def _lib():
+    """Compile mission/_path.c once (gcc -O3) and load it; None if no
+    compiler is available, in which case plan_path (Python) is used."""
+    global _LIB
+    if _LIB is not None:
+        return _LIB or None
+    import ctypes
+    import os
+    import subprocess
+    here = os.path.dirname(os.path.abspath(__file__))
+    src = os.path.join(here, "_path.c")
+    out_dir = os.path.join(here, "_build")
+    so = os.path.join(out_dir, "_path.so")
+    try:
+        if not os.path.exists(so) or os.path.getmtime(so) < os.path.getmtime(src):
+            os.makedirs(out_dir, exist_ok=True)
+            tmp = so + f".{os.getpid()}.tmp"
+            subprocess.run(["gcc", "-O3", "-march=native", "-shared", "-fPIC", "-o", tmp,
+                            src, "-lm"], check=True, capture_output=True)
+            os.replace(tmp, so)
+        lib = ctypes.CDLL(so)
+    except (OSError, subprocess.CalledProcessError):
+        _LIB = False
+        return None
+    P = ctypes.POINTER(ctypes.c_double)
+    PI = ctypes.POINTER(ctypes.c_int)
+    lib.plan_path.argtypes = [ctypes.c_int, P, P, P, P, P, PI, P, ctypes.c_int, P,
+                              ctypes.c_int, P, ctypes.c_int, P, ctypes.c_int, P, PI]
+    lib.plan_path.restype = ctypes.c_int
+    _LIB = lib
+    return lib
+
+
+def _ctx_arrays(ctx):
+    if getattr(ctx, "_carr", None) is None:
+        jam = np.concatenate([v.ravel() for v in ctx.jammed]) if ctx.jammed else np.zeros(2)
+        jn = np.array([len(v) for v in ctx.jammed] or [0], dtype=np.int32)
+        bb = np.array([b[:4] for b in ctx._jam] or [[0, 0, 0, 0]], float).ravel()
+        lm = np.ascontiguousarray(ctx.landmark_arr.ravel() if len(ctx.landmark_arr)
+                                  else np.zeros(2))
+        ctx._carr = (np.ascontiguousarray(jam, float), jn, bb, lm)
+    return ctx._carr
+
+
+def plan_path_fast(kind, st, ctx, wind, V_hat, b_hat, g3, mass0):
+    """plan_path with the loop in C (mission/_path.c). Same result as
+    plan_path, to rounding (tested)."""
+    lib = _lib()
+    if lib is None:
+        return plan_path(kind, st, ctx, wind, V_hat, b_hat, g3.fuel_flow, mass0)
+    import ctypes
+    cfg = ctx.cfg
+    m, s = cfg.mission, cfg.sensors
+    prim = Primitive(kind, ctx, st.x, st.y, st.psi)
+    p = Path()
+    p.kind, p.feasible = kind, prim.feasible
+    if not prim.feasible:
+        return p
+    dt = m.path_dt
+    prm = np.array([dt, cfg.limits.tau_phi, wind[0], wind[1], V_hat, b_hat,
+                    m.covariance_step, dt * s.gps_rate, dt / cfg.nav.gps_vel_interval,
+                    dt / s.flow_interval * (1.0 - ctx.flow_dropout), dt / s.landmark_interval,
+                    s.landmark_range, s.flow_max_bank, m.primitive_timeout, m.arrive_radius,
+                    m.goto_bank, m.orbit_bank, G0, g3.rho, g3.S, g3.cdp, g3.k_ind, g3.p_avail,
+                    cfg.propulsion.eta_prop, cfg.propulsion.bsfc, mass0,
+                    m.covariance_max_turn], float)
+    stv = np.array([st.x, st.y, st.psi, st.phi, st.fuel], float)
+    tgt = np.array(prim.target if prim.target is not None else (0.0, 0.0), float)
+    lanes = np.array(prim.lanes if kind == SWEEP else [(0, 0, 0)] * 3, float).ravel()
+    jam, jn, bb, lm = _ctx_arrays(ctx)
+    max_steps = int(m.primitive_timeout / dt) + 2
+    max_blocks = max_steps + 2
+    blocks = np.zeros((max_blocks, 8))
+    xy = np.zeros((max_steps + 1, 2))
+    end = np.zeros(6)
+    nsteps = ctypes.c_int(0)
+    D = lambda a: a.ctypes.data_as(ctypes.POINTER(ctypes.c_double))
+    nb = lib.plan_path(kind, D(prm), D(stv), D(tgt), D(lanes), D(jam),
+                       jn.ctypes.data_as(ctypes.POINTER(ctypes.c_int)), D(bb),
+                       len(ctx.jammed), D(lm), len(ctx.landmarks), D(blocks), max_blocks,
+                       D(xy), max_steps, D(end), ctypes.byref(nsteps))
+    if nb < 0:
+        return plan_path(kind, st, ctx, wind, V_hat, b_hat, g3.fuel_flow, mass0)
+    p.blocks = blocks[:nb].copy()
+    p.duration = end[5]
+    p.fuel_used = end[4] - st.fuel
+    p.end = PlanState(end[0], end[1], end[2], end[3], end[4], st.t + end[5])
+    p.sweep = (prim.sweep_cell, prim.d) if kind == SWEEP else None
+    n = nsteps.value
+    p.xs, p.ys = list(xy[:n + 1, 0]), list(xy[:n + 1, 1])
     return p

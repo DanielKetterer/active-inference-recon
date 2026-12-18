@@ -9,6 +9,7 @@ the belief and scored (nats, lower is better):
     IG_search  sum over touched cells of I(cell state; the plan's looks)
     U_confirm  pref_confirm * E[# cells crossing confirm_threshold]
     C_threat   cost_threat_per_min * integral of P(inside any threat zone) dt
+               (P by 256 fixed quasi-Monte Carlo points, sec. 11 x)
     C_fuel     cost_fuel_short * P(fuel to return + reserve > fuel left)
     C_time     cost_time_per_min * duration
     V_togo     value to go at the plan's end (sec. 11 v, pending a ruling): the
@@ -41,7 +42,7 @@ from config import Config
 from aircraft.guidance3dof import Guidance3DOF
 from estimation.nav_ekf import NavParams, wind_world, IB, IK, IW
 from mission import rollout as RO
-from mission.guidance import (N_PRIM, RETURN, SWEEP, NAMES, PlanState, plan_path)
+from mission.guidance import (N_PRIM, RETURN, SWEEP, NAMES, PlanState, plan_path_fast)
 from mission.search_terms import bucket_of
 
 MODES = ("full", "goal_only", "ce")
@@ -57,11 +58,12 @@ class Node:
                  "fuel_eval", "fuel_eval_ce", "duration")
 
 
-def _gh2(n):
-    x, w = np.polynomial.hermite_e.hermegauss(n)
-    w = w / w.sum()
-    X, Y = np.meshgrid(x, x, indexing="ij")
-    return np.column_stack([X.ravel(), Y.ravel()]), np.outer(w, w).ravel()
+def _qmc_normal(n, seed=7):
+    """Fixed standard-normal points from scrambled Sobol (common random
+    numbers for every plan), equal weights."""
+    from scipy.stats import qmc, norm
+    u = qmc.Sobol(2, scramble=True, seed=seed).random(n)
+    return norm.ppf(u), np.full(n, 1.0 / n)
 
 
 class Planner:
@@ -70,23 +72,33 @@ class Planner:
         self.ctx, self.terms = ctx, terms
         self.p = NavParams.from_config(self.cfg)
         self.g3 = Guidance3DOF(self.cfg)
-        self.gh_xi, self.gh_w = _gh2(self.cfg.mission.threat_gh_nodes)
+        self.gh_xi, self.gh_w = _qmc_normal(self.cfg.mission.threat_qmc_points)
         self.R0 = RO.resolution(self.cfg)
 
     # ------------------------------------------------------------ risks
     def _p_threat(self, mu, Pxy):
-        """P(inside any threat zone) under N(mu, Pxy), 2-D Gauss-Hermite.
-        mu (B, 2), Pxy (B, 2, 2). Also returns the indicator at the mean."""
+        """P(inside any threat zone) under N(mu, Pxy), by fixed quasi-Monte
+        Carlo points (sec. 11 x). mu (B, 2), Pxy (B, 2, 2). Beliefs more than
+        6 sigma from every zone edge are decided without sampling. Also
+        returns the indicator at the mean (certainty-equivalent)."""
         ctx = self.ctx
         if len(ctx.threat_r) == 0:
             z = np.zeros(len(mu))
             return z, z
-        L = np.linalg.cholesky(Pxy + 1e-9 * np.eye(2))
-        pts = mu[:, None, :] + np.einsum("bij,nj->bni", L, self.gh_xi)     # (B, n, 2)
-        d2 = ((pts[:, :, None, :] - ctx.threat_c[None, None]) ** 2).sum(-1)
-        inside = (d2 <= ctx.threat_r ** 2).any(-1)
         d2m = ((mu[:, None, :] - ctx.threat_c[None]) ** 2).sum(-1)
-        return inside @ self.gh_w, (d2m <= ctx.threat_r ** 2).any(-1).astype(float)
+        at_mean = (d2m <= ctx.threat_r ** 2).any(-1).astype(float)
+        edge = np.sqrt(d2m) - ctx.threat_r                       # (B, n_threats)
+        sig = np.sqrt(np.maximum(np.linalg.eigvalsh(Pxy)[:, -1], 0.0))
+        far = (edge > 6 * sig[:, None] + 1.0).all(-1)
+        deep = (edge < -6 * sig[:, None] - 1.0).any(-1)
+        p = np.where(deep, 1.0, 0.0)
+        todo = ~(far | deep)
+        if todo.any():
+            L = np.linalg.cholesky(Pxy[todo] + 1e-9 * np.eye(2))
+            pts = mu[todo, None, :] + np.einsum("bij,nj->bni", L, self.gh_xi)
+            d2 = ((pts[:, :, None, :] - ctx.threat_c[None, None]) ** 2).sum(-1)
+            p[todo] = (d2 <= ctx.threat_r ** 2).any(-1) @ self.gh_w
+        return p, at_mean
 
     def _p_fuel_short(self, x, y, m, P, fuel_burned, mass):
         """P(fuel needed to fly straight to base + reserve > fuel left), under
@@ -137,8 +149,8 @@ class Planner:
         for par in parents:
             par.children = []
             for k in range(N_PRIM):
-                path = plan_path(k, par.state, self.ctx, wind, V_hat, b_hat,
-                                 self.g3.fuel_flow, mass0)
+                path = plan_path_fast(k, par.state, self.ctx, wind, V_hat, b_hat,
+                                      self.g3, mass0)
                 if not path.feasible or path.duration <= 0:
                     continue
                 nd = Node()
@@ -233,6 +245,7 @@ class Planner:
             plans.append(seq[::-1])
         values = self._cell_values(P[:2, :2]) if cfg.mission.value_to_go else None
         rows = self._score(plans, values, (float(wind[0]), float(wind[1])), V_hat, mass0)
+        self._last_paths = plans
         t2 = time.perf_counter()
         return {"plans": [tuple(n.prim for n in s) for s in plans], "terms": rows,
                 "nodes": n_nodes, "time_tree": t1 - t0, "time_terms": t2 - t1,

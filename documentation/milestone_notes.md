@@ -173,3 +173,95 @@ is "poor navigation directly degrades search", measured.
 4. **Detections can raise entropy.** Lifting a 5% cell toward 20% makes it
    more uncertain, so map entropy is the wrong scoreboard. The demo plots
    the target cell's probability, and information is measured as KL.
+
+## N4. Mission EFE (Dec 18 2026)
+
+**Built**
+- `mission/guidance.py`: the 13 primitives, one guidance law each, used by
+  both the planner (on the planned mean) and the executor (on the belief).
+  `mission/_path.c` is the planner's copy of the path loop in C (4x faster
+  decisions in a zone), tested equal to the Python law to 1e-9.
+- `mission/rollout.py`: `nav_ekf` batched over plan nodes; equal to it to
+  1e-15 with the same linearization points.
+- `mission/search_terms.py`: joint information and confirmation
+  probability over a plan's looks, per cell (exact up to 12 looks, then
+  1024 scrambled-Sobol draws).
+- `mission/planner.py`: the tree (up to 2,379 nodes, batched by depth),
+  every G term, selection, and the two baselines scored from the same
+  evaluations.
+- `mission/agent.py`, `sim/mission.py`: the agent (known map and sensor
+  outputs only, never truth) and the mission runner.
+- `experiments/n4_scenes.py`: the pre-registered protocol; results in
+  `documentation/results/n4_scenes.jsonl` and `hypotheses.md`.
+- `demos/demo_n4.py`: an hour of `calibrate_edge_noflow`.
+
+**Tests:** 22 new fast tests, all passing (decomposition, independent
+recomputation, tier 1, the resolution identity, the 11 r tests, threat
+probability, search terms, pymdp, the C port, the truth guard). Tier 2 and
+the scene protocol are below.
+
+**The spec's N4 acceptance tests, as amended by sec. 11**
+
+| Test | Result |
+|---|---|
+| G equals the sum of its terms; decomposition identities | pass, 1e-10 |
+| Gaussian IG matches a full EKF on the path, tier 1 (exact) | pass, 1e-8 (measured 1e-15) |
+| Tier 2, orbit with GPS, within 20% | pass, +7% |
+| Tier 2, Landmark then Orbit in a zone, within 20% | **fail**, +27% to +38% (strict xfail) |
+| `calibrate_edge`: the full agent orbits before entry | **fail**, 0/10 with and without flow |
+| `calibrate_edge`: certainty-equivalent consequence (11 c) | **fail**, threat and P(fuel short) 0 for both; position error higher for CE in 9/10 |
+| `landmark_detour`: the agent detours under its covariance | **fail**, 0/10 with and without flow |
+| GPS everywhere, w, b, k known: IG_nav = 0 (11 r) | pass, plus the companion and the linear-vanishing test |
+| Discrete search terms match pymdp to 1e-8 | pass against pymdp's formula (1e-15); pymdp itself at 1e-6 because of its exp(-16) log floor |
+
+**Rulings and proposals.** r (calibration-only IG_nav, amended to net)
+and s, t, u were ruled before the build. v (value to go), w (IG at a
+decision resolution), x (threat quadrature) and y (turn-limited planner
+steps) came out of the build and are pending.
+
+**What surprised me**
+
+1. **My premise for summing IG_nav per step was wrong.** I told Daniel the
+   per-step and net readings agree within 0.2 nats on (w, b, k). I had
+   measured that inside a zone, where those states barely update. With GPS
+   and turning, the per-step sum relearned the wind's random walk every
+   step, about 2.3 nats per plan, and the first flight swept the base cell
+   for 40 minutes. Net it is now (11 r, amended).
+2. **Log-det is scale-free all the way down.** After the position fix (11
+   r), the same failure reappeared on the wind: once known to 0.03 m/s,
+   each orbit re-earned 0.1 to 0.2 nats from the filter's drift allowance,
+   and the agent orbited near base for an hour. Information at a decision
+   resolution (11 w) is the general fix: I(o; s + eps) is exactly
+   (1/2) ln det(P_start + R0)/det(P_end + R0). It makes "physics only where
+   it changes a decision" a property of the information term itself.
+3. **A 3-primitive horizon cannot see a 60 km map.** The targets were 38
+   km away and two of the three agents wandered. The spec says nothing
+   past the horizon; V_togo (11 v) is a heuristic and is labelled one.
+4. **The agent calibrates by sweeping, not orbiting.** A Sweep's turns with
+   GPS calibrate and search at once, so it beats a bare Orbit at base, in
+   all 30 runs. The orbit shows up instead inside the zone, right after a
+   Landmark fix (7/10 and 9/10): the only way to recover heading bias
+   without GPS (sec. 4.3). Nobody wrote that rule. Scene 1 as written does
+   not happen; this is the scene the agent actually produces.
+5. **The fixtures cannot stage the detour scene.** No decision came within
+   4.5 km of a threat edge, and the in-zone sigma stayed under 61 m, even
+   without flow, because the agent calibrates before it enters. For C_threat
+   to bend a route, the belief must be kilometres wide near a threat. That
+   takes a fixture where the agent cannot calibrate first, or a threat on
+   the only way in. Designing it is an N5 hypothesis, not a fix here.
+6. **Gauss-Hermite is the wrong quadrature for a disk.** 7x7 nodes erred by
+   0.15 in P(inside a threat zone); fixed Sobol points err by 0.005 (11 x).
+7. **5 s steps blur an orbit.** Averaging 27 deg of heading into one update
+   overstated an orbit's information by 16%; closing a step every 10 deg
+   brings tier 2 to 7% (11 y). The Landmark-then-Orbit miss is different:
+   the planner agrees with a real-rate filter on the planned path, and the
+   loss is in flight, where the orbit drifts out of the 2 km fix range.
+   Planning on the mean path cannot see that.
+
+**Timing (two cores, measured in the protocol).** A decision takes 2.6 to
+3.1 s (up to 2,379 rollouts). The batched rollout's small-matrix numpy
+overhead is now most of it. An hour of mission is about 30 decisions and 1
+to 2 minutes of wall time. A 6 h mission is about 10 to 15 minutes, so N5's
+grid (50 seeds x 4 agents x 4 winds) is about 100 core-hours, against the
+spec's one hour. N5 must cut this before fixing its grid: the rollout in C,
+fewer horizon nodes (beam), or shorter missions.

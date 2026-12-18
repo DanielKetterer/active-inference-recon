@@ -347,6 +347,11 @@ class Mission:
                                 "needs about 46 deg; 30 deg takes about 2 min")
     covariance_step: float = _p(5.0, "s", assumed=(1.0, 10.0),
                                 note="step of the planner's covariance rollout")
+    covariance_max_turn: float = _p(10 * DEG, "rad", assumed=(5 * DEG, 30 * DEG),
+                                    note="a planner step also closes after this much "
+                                         "heading change: 5 s steps through a 45 deg "
+                                         "orbit overstated its calibration information "
+                                         "by 14% (N4 tier-2 test)")
     confirm_threshold: float = _p(0.95, "", setting="spec, Mission level")
     pref_confirm: float = _p(3.0, "nats", assumed=(1.0, 6.0))
     cost_threat_per_min: float = _p(2.0, "nats/min", assumed=(0.5, 5.0))
@@ -380,7 +385,10 @@ class Mission:
     primitive_timeout: float = _p(1800.0, "s", assumed=(900.0, 3600.0),
                                   note="guard: a primitive longer than this is ended")
     # --- N4: scoring
-    threat_gh_nodes: int = _p(7, "", setting="model sec. 6 (7x7 Gauss-Hermite)")
+    threat_qmc_points: int = _p(256, "", assumed=(64, 1024),
+                                note="fixed scrambled-Sobol normal points for P(inside a "
+                                     "threat zone); 7x7 Gauss-Hermite erred by up to 0.15 "
+                                     "on the disk's edge (sec. 11 x)")
     search_mc_samples: int = _p(1024, "", assumed=(256, 4096),
                                 note="scrambled Sobol outcome draws per state for a "
                                      "cell's joint information over a plan's looks "

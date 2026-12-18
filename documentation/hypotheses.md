@@ -91,3 +91,37 @@ value-to-go term, and IG_nav at a decision resolution R0. Under R0 the
 orbit values quoted above become smaller once the filter is already tight,
 but an orbit from the uncalibrated priors still pays several nats, so the
 predictions stand. No scenario was changed.
+
+### Results, Dec 18 2026 (10 seeds per case; `documentation/results/n4_scenes.jsonl`)
+
+| | Prediction | Result | Verdict |
+|---|---|---|---|
+| H4.1 | Orbit before entry, >= 8/10 | 0/10 | **not supported** |
+| H4.2 | Orbit before entry, >= 8/10 | 0/10 | **not supported** |
+| H4.3 | Orbit in the first 3 decisions with no zone, >= 8/10 | 0/10 | **not supported as worded**; its question is answered (below) |
+| H4.4 | CE more threat or P(fuel short): predicted not supported | both 0 for both agents | **not supported, as predicted** |
+| H4.4 secondary | CE larger true position error | higher in 9/10, +43 m mean (full 0 to 55 m, CE 3 to 151 m) | **supported** |
+| H4.5 | No Landmark before the threat, with flow, <= 2/10 | 0/10 | **supported** |
+| H4.6 | Landmark before the threat without flow, >= 5/10 (low confidence) | 0/10 | **not supported** |
+
+What the agent did instead, from the same runs:
+- **It calibrates at base by sweeping, not by orbiting.** The first action
+  is Sweep in all 30 runs of H4.1 to H4.3. A Sweep's turns with GPS
+  calibrate (w, b, k) and search at the same time. The behaviour is the
+  same with no zone (H4.3), so the early calibration is intrinsic: nothing
+  ties it to the edge. Scene 1 as written ("an orbit at the edge") does not
+  happen in these fixtures.
+- **It orbits inside the zone, after a Landmark.** Landmark then Orbit
+  appears in 7/10 runs with flow and 9/10 without, never in the no-zone
+  counterfactual, and the certainty-equivalent agent takes no Landmark in
+  any run. That is the in-zone heading-calibration sequence of model sec.
+  4.3, found by the planner without a rule.
+- **The threat term never engages in these fixtures.** No decision comes
+  within 4.5 km of a threat edge, and in-zone position sigma stays at or
+  under 61 m (132 m for the certainty-equivalent agent). The landmark
+  detour scene needs a belief of kilometres near a threat; neither fixture
+  produces one, with or without flow.
+
+No scenario has been changed in response. A fixture that would produce
+the detour scene is a new hypothesis for N5, to be written down before it
+is run.

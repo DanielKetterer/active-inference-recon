@@ -1,12 +1,16 @@
-# Handoff: starting N4 in a new conversation (Dec 18 2026)
+# Handoff: starting N5 in a new conversation (Dec 18 2026)
 
 ## Where things stand
 - Repo: https://github.com/DanielKetterer/active-inference-recon, branch `main`.
-- Done: R1 (the reading check), N1 (aircraft and world), N2 (the navigation
-  filter), N3 (the search map). 124 tests, all passing:
-  `cd python && python -m pytest -q`, about 55 s. Add `-m "not slow"` to skip
-  the 50-seed runs.
-- Next: **N4, mission EFE**, then N5, N6 (release 1), then N6b, N7, N8, N9.
+- Done: R1, N1, N2, N3, **N4 (mission EFE)**. Fast suite:
+  `cd python && python -m pytest -q -m "not slow"`. Slow adds the 50-seed
+  runs and the N4 tier-2 flights (about 9 min). `-m scene` runs the N4
+  scene protocol (about an hour; failures there are recorded hypotheses,
+  marked strict xfail).
+- Next: **N5, mission comparison**, then N6 (release 1), then N6b, N7, N8, N9.
+- **Pending rulings from N4** (model sec. 11): v (value to go), w (IG_nav at
+  a decision resolution), x (threat quadrature), y (turn-limited planner
+  steps). r was amended (net, not per step). Ask Daniel before N5 runs.
 - The spec PDF is Daniel's ("Spec: Active inference for GPS-denied
   reconnaissance"). Attach it again in the new chat.
 
@@ -35,7 +39,21 @@
   primitives, the belief view, and side-by-side agent replays. After
   release 1.
 
-## What N4 must know
+## What N5 must know (from N4)
+- Read `documentation/hypotheses.md` (N4 results) and the N4 note in
+  `milestone_notes.md` first. Scenes 1 and 2 did not happen as written.
+  The agent calibrates at base by sweeping, and flies Landmark then Orbit
+  inside zones. The threat term never engaged in the fixtures.
+- **Compute is the N5 blocker.** About 3 s per decision; a 6 h mission is
+  10 to 15 minutes of wall time; the spec's grid is about 100 core-hours.
+  Profile first: the batched rollout (`mission/rollout.py`) is the hot spot
+  now. The path loop is already in C (`mission/_path.c`).
+- N5 hypotheses go in `hypotheses.md` before any comparison runs. A fixture
+  that actually stages the landmark-detour scene would be one of them.
+- `experiments/scripted.py` flies a fixed script while logging the
+  planner's predictions; `sim/mission.py` takes an `agent=` and a `stop=`.
+
+## What N4 had to know (kept for the record)
 - **Scene 1 (calibrate at the edge) may not happen as written** (sec. 11 n
   and q). GPS and flow together fix b in straight flight, and any turn while
   GPS is up calibrates. The orbit matters when flow is unreliable and entry

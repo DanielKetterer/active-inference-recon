@@ -28,7 +28,7 @@ from mission.agent import MissionAgent
 
 def fly_mission(sc, mode="full", seed=0, cfg=None, dt=0.1, decide="sample",
                 max_time=8 * 3600.0, stop=None, log_every=1.0, turbulence=True,
-                agent_seed=None):
+                agent_seed=None, agent=None):
     """Fly one mission. stop(t, truth_state, agent) -> True ends the run
     early (fixture protocols). Returns a dict of logs."""
     cfg = cfg or Config()
@@ -43,8 +43,9 @@ def fly_mission(sc, mode="full", seed=0, cfg=None, dt=0.1, decide="sample",
     flow = OpticalFlow(cfg, rng, dropout=sc.flow_dropout)
     lmk = LandmarkFix(cfg, sc.zones, rng)
     cam = Camera(cfg, sc.target_positions, rng)
-    agent = MissionAgent(sc.known(), cfg, mode=mode, decide=decide,
-                         seed=seed if agent_seed is None else agent_seed)
+    if agent is None:
+        agent = MissionAgent(sc.known(), cfg, mode=mode, decide=decide,
+                             seed=seed if agent_seed is None else agent_seed)
 
     V_true = cfg.airframe.v_cruise / (1.0 + sc.airspeed_scale)
     s = State3(float(sc.base[0]), float(sc.base[1]), V_true, math.pi / 2, 0.0, 0.0)
