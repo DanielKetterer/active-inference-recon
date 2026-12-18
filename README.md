@@ -14,7 +14,7 @@ project: Python computes, the page replays.
 | N1: aircraft and world | done |
 | N2: navigation filter | done (NEES criterion ruled: never overconfident) |
 | N3: search map | done |
-| N4: mission EFE | done; rulings r to aa recorded (model sec. 11); ab pending; scene results in `milestone_notes.md` |
+| N4: mission EFE | done; rulings r to ab recorded (model sec. 11); scene results (taken at gamma 4) in `milestone_notes.md` |
 | N5: mission comparison | next |
 | N6b: play mode | added to the plan: `documentation/plan.md` |
 
@@ -77,7 +77,8 @@ Not yet built, as stated limitations:
 - the time cost (sec. 11 z) is a fuel shadow price plus a timeliness
   preference with a 2 h half-life; the half-life is a stated preference,
   not derived
-- the agent still dithers on near-ties at gamma 4 (sec. 11 ab, pending)
+- precision is gamma 64 with a habit prior (sec. 11 ab); the N4 scene
+  results were taken at gamma 4 and are due a re-run
 - the vertical gust (N7)
 - microburst cells (N9)
 - intruder motion (N8)

@@ -254,6 +254,7 @@ def test_agent_carries_the_chosen_plan_tail(monkeypatch):
     assert d1["action"] == SWEEP and d1["plan"] == (SWEEP, ORBIT, 0)
     assert ag.tail == (ORBIT, 0) and np.all(d1["lnE"] == 0)
     d2 = ag.plan()                                 # all tied: the tail wins
-    assert list(d2["lnE"]) == [0.0, 0.4, 0.4, 0.0]
+    b = Config().mission.commit_bonus
+    assert list(d2["lnE"]) == [0.0, b, b, 0.0]
     assert d2["action"] == ORBIT
     assert chosen_plan(plans, d2["q"], ORBIT) in [(ORBIT, SWEEP, 0), (ORBIT, 0, 0)]

@@ -297,7 +297,14 @@ What surprised me:
    the best plan. A bonus on one primitive's plans cannot steer that. I had
    argued a 0.1-nat plan-level margin; the decision is not made at the plan
    level. Raising gamma to 64 makes the marginal follow the best plan in
-   14/14 decisions of that window. Not tuned; for Daniel to rule.
+   14/14 decisions of that window. Ruled the same day: gamma 64,
+   commit_bonus 6.4. Flown, the zigzag is gone (2 decisions in minutes 9
+   to 19, against 14).
+6. **The N4 scene result may have been the flat marginal's.** At gamma 64
+   the agent no longer orbits after a Landmark fix inside the zone in the
+   demo scene (three 40 min flights). N4 reported that in 7/10 and 9/10
+   runs at gamma 4. The scene protocol (`-m scene`, about an hour) has to be
+   re-run under the new defaults before N5 builds on it.
 2. **The fixtures' prior has two values.** Three hot cells, 397 equal. So
    the shadow price is flat (0.0086 nats/min) until only hot cells are
    left, and the timeliness stake is mostly those three cells. On generated

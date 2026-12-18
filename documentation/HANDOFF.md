@@ -10,9 +10,10 @@
 - Next: **N5, mission comparison**, then N6 (release 1), then N6b, N7, N8, N9.
 - **Rulings v to aa are recorded** (model sec. 11): v, w, x, y accepted as
   built; z built (fuel shadow price plus timeliness, tau 2 h); aa built as a
-  trial (commit_bonus 0.4, gamma 4). **ab is pending:** aa does not stop the
-  dithering because at gamma 4 the action marginal is nearly flat. Proposal:
-  gamma 64 with commit_bonus 6.4. Ask Daniel before N5 runs.
+  ruled with ab: gamma 64, commit_bonus 6.4 (at gamma 4 the action
+  marginal was nearly flat and the agent dithered). **First N5 step:**
+  re-run the N4 scene protocol (`-m scene`) under the new defaults; the
+  in-zone Landmark-then-Orbit did not appear at gamma 64.
 - The spec PDF is Daniel's ("Spec: Active inference for GPS-denied
   reconnaissance"). Attach it again in the new chat.
 

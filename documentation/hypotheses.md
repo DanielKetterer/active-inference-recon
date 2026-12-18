@@ -140,9 +140,12 @@ Confounds to design around or state, found while building z and aa:
 2. **Baselines see almost no value on generated maps** (milestone notes,
    "Before N5", 3). Goal-only and certainty-equivalent value only
    confirmations, and their 100th-best cell is worth 0.
-3. **Precision** (sec. 11 ab, pending). At gamma 4 a sampled agent is close
-   to a random walk where no plan dominates. Every agent must get the same
-   gamma and the same habit prior.
+3. **Precision** (sec. 11 ab, ruled: gamma 64, commit_bonus 6.4). Every
+   agent gets the same gamma and the same habit prior.
+6. **The N4 scene results were taken at gamma 4.** The in-zone
+   Landmark-then-Orbit did not appear in three 40 min flights at gamma 64.
+   Re-run the N4 protocol under the new defaults before stating any N5
+   hypothesis that builds on it.
 4. **Fixture priors have two values**, so the fuel shadow price cannot move
    there. Scene 4 needs a graded prior.
 5. A fixture that actually stages the landmark-detour scene (from N4) is

@@ -341,7 +341,11 @@ class Search:
 class Mission:
     horizon: int = _p(3, "", setting="spec, Mission level")
     beam_width: int = _p(50, "", setting="spec, Mission level")
-    gamma: float = _p(4.0, "", assumed=(1.0, 16.0), note="as in the maze")
+    gamma: float = _p(64.0, "", assumed=(1.0, 128.0),
+                      note="sec. 11 ab (ruled Dec 18 2026): 64, up from the maze's 4. "
+                           "At 4, q(pi) spread over about 1,200 of 1,600 plans and the "
+                           "action marginal followed the average continuation, not the "
+                           "best plan (7 of 14 decisions in the demo's zigzag)")
     orbit_bank: float = _p(45 * DEG, "rad", assumed=(30 * DEG, 50 * DEG),
                            note="the spec's 'about 1 min' orbit at cruise "
                                 "needs about 46 deg; 30 deg takes about 2 min")
@@ -367,11 +371,12 @@ class Mission:
                                      note="a stated preference, not derived from fuel: "
                                           "a minute of delay costs (ln 2 / tau) x the "
                                           "value of the sweeps the fuel still affords")
-    commit_bonus: float = _p(0.4, "nats", assumed=(0.0, 1.0),
-                             note="sec. 11 aa (trial, Dec 18 2026): ln E for plans that "
-                                  "begin with the previous plan's next primitive. A new "
-                                  "plan must beat continuing by commit_bonus / gamma in "
-                                  "G (0.1 at 0.4 and gamma 4). 0 reproduces N4")
+    commit_bonus: float = _p(6.4, "nats", assumed=(0.0, 12.8),
+                             note="sec. 11 aa and ab (ruled Dec 18 2026): ln E for plans "
+                                  "that begin with the previous plan's next primitive. A "
+                                  "new plan must beat continuing by commit_bonus / gamma "
+                                  "in G: 0.1 nats at 6.4 and gamma 64. 0 reproduces N4 "
+                                  "selection (at gamma 4)")
     threat_dwell_limit: float = _p(300.0, "s", assumed=(60.0, 600.0),
                                    note="mission failure when exceeded")
     fuel_reserve: float = _p(0.10, "", assumed=(0.05, 0.2),
