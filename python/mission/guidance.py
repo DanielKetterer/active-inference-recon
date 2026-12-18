@@ -1,0 +1,289 @@
+"""N4: the 13 mission primitives (spec, Mission level).
+
+One guidance law per primitive, written once and used twice:
+  - the planner flies it on the planned mean (`plan_path`), and
+  - the executor flies it on the belief (`mission/agent.py`).
+So the planned path is the path the agent will try to fly, in expectation.
+
+Every law reads only a navigation view (x, y, heading) plus the known map.
+It never sees the truth. The executor passes the belief mean and the heading
+estimate psi_meas - b_hat. The planner passes the planned mean.
+
+Primitives:
+    0..7  Transit to one of the 8 neighbouring cell centres (E, NE, N, ... SE)
+    8     Sweep: a three-lane racetrack over the current cell, camera on
+    9     Orbit: one full turn at mission.orbit_bank
+    10    Landmark: fly to the nearest known landmark (fixes come on the way)
+    11    Exit: fly to just outside the jammed zone the mean is in
+    12    Return: fly to base; ends the mission
+"""
+
+import math
+
+import numpy as np
+
+from config import Config, G0
+from world.zones import point_in_polygon
+
+TRANSIT = tuple(range(8))
+SWEEP, ORBIT, LANDMARK, EXIT, RETURN = 8, 9, 10, 11, 12
+N_PRIM = 13
+NAMES = ("Transit E", "Transit NE", "Transit N", "Transit NW", "Transit W", "Transit SW",
+         "Transit S", "Transit SE", "Sweep", "Orbit", "Landmark", "Exit", "Return")
+SHORT = ("E", "NE", "N", "NW", "W", "SW", "S", "SE", "Sw", "Or", "Lm", "Ex", "Rt")
+DIRS = ((1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1))
+
+
+def wrap(a):
+    return math.pi - (math.pi - a) % (2 * math.pi)
+
+
+def _hold(psi, want, cap, gain=1.5):
+    e = wrap(want - psi)
+    return max(-cap, min(cap, gain * e))
+
+
+class MapCtx:
+    """The known map, as the agent receives it from Scenario.known()."""
+
+    def __init__(self, known, cfg=None):
+        self.cfg = cfg or Config()
+        self.cell = float(known["cell"])
+        self.n = int(round(known["area"] / self.cell))
+        self.base = np.asarray(known["base"], float)
+        self.jammed = [np.asarray(v, float) for v in known["jammed"]]
+        self.threats = [(np.asarray(c, float), float(r)) for c, r in known["threats"]]
+        self.landmarks = [np.asarray(p, float) for p in known["landmarks"]]
+        self.budget = float(known["fuel_budget"])
+        fd = known.get("flow_dropout")
+        self.flow_dropout = self.cfg.sensors.flow_dropout if fd is None else float(fd)
+        self.threat_c = (np.array([c for c, _ in self.threats]) if self.threats
+                         else np.zeros((0, 2)))
+        self.threat_r = np.array([r for _, r in self.threats])
+        self.landmark_arr = (np.array(self.landmarks) if self.landmarks
+                             else np.zeros((0, 2)))
+        # fast paths for the planner's per-step checks
+        self._jam = [(float(v[:, 0].min()), float(v[:, 0].max()), float(v[:, 1].min()),
+                      float(v[:, 1].max()), [tuple(map(float, q)) for q in v])
+                     for v in self.jammed]
+        self._lm = [tuple(map(float, q)) for q in self.landmarks]
+
+    def cell_of(self, x, y):
+        c = min(self.n - 1, max(0, int(x // self.cell)))
+        r = min(self.n - 1, max(0, int(y // self.cell)))
+        return c, r
+
+    def center(self, c, r):
+        return ((c + 0.5) * self.cell, (r + 0.5) * self.cell)
+
+    def jammed_at(self, x, y):
+        for i, (x0, x1, y0, y1, verts) in enumerate(self._jam):
+            if x0 <= x <= x1 and y0 <= y <= y1 and _pip(x, y, verts):
+                return i
+        return -1
+
+    def near_landmark(self, x, y, rng_m):
+        r2 = rng_m * rng_m
+        for lx, ly in self._lm:
+            if (lx - x) * (lx - x) + (ly - y) * (ly - y) <= r2:
+                return True
+        return False
+
+
+def _pip(px, py, verts):
+    """world.zones.point_in_polygon on a list of float tuples."""
+    inside = False
+    n = len(verts)
+    x1, y1 = verts[-1]
+    for i in range(n):
+        x2, y2 = verts[i]
+        if (y1 > py) != (y2 > py):
+            if px < x1 + (py - y1) * (x2 - x1) / (y2 - y1):
+                inside = not inside
+        x1, y1 = x2, y2
+    return inside
+
+
+def _nearest_boundary(poly, x, y):
+    best, bq = float("inf"), None
+    n = len(poly)
+    for i in range(n):
+        a, b = poly[i], poly[(i + 1) % n]
+        ab = b - a
+        t = max(0.0, min(1.0, ((x - a[0]) * ab[0] + (y - a[1]) * ab[1]) / (ab @ ab)))
+        q = a + t * ab
+        d = math.hypot(q[0] - x, q[1] - y)
+        if d < best:
+            best, bq = d, q
+    return bq, best
+
+
+class Primitive:
+    """A primitive started from a navigation view. `feasible` is False when
+    the primitive cannot apply here (pruned from the plan tree)."""
+
+    def __init__(self, kind, ctx, x, y, psi):
+        self.kind, self.ctx = kind, ctx
+        m = ctx.cfg.mission
+        self.feasible = True
+        self.target = None
+        self.camera = False
+        self.terminal = kind == RETURN
+        self.turned = 0.0
+        self.prev_psi = psi
+        if kind in TRANSIT:
+            c, r = ctx.cell_of(x, y)
+            dc, dr = DIRS[kind]
+            c2, r2 = c + dc, r + dr
+            if not (0 <= c2 < ctx.n and 0 <= r2 < ctx.n):
+                self.feasible = False
+            self.target = ctx.center(c2, r2)
+        elif kind == SWEEP:
+            c, r = ctx.cell_of(x, y)
+            self.sweep_cell = (c, r)
+            cx, cy = ctx.center(c, r)
+            # first lane runs back toward the side the aircraft came from, so
+            # the approach point lies ahead of an aircraft arriving at the centre
+            d = 1 if y > cy else -1
+            self.d = d
+            o, ro = m.sweep_lane_offset, m.sweep_runout
+            self.lanes = [(cx - d * o, d, cy + d * ro), (cx + d * o, -d, cy - d * ro),
+                          (cx, d, cy + d * ro)]
+            self.lane = -1                      # -1: approach
+            self.target = (cx - d * o, cy - d * m.sweep_approach)
+        elif kind == ORBIT:
+            pass
+        elif kind == LANDMARK:
+            if len(ctx.landmark_arr) == 0:
+                self.feasible = False
+            else:
+                d2 = ((ctx.landmark_arr - (x, y)) ** 2).sum(axis=1)
+                i = int(np.argmin(d2))
+                if math.sqrt(d2[i]) < m.landmark_min_dist:
+                    self.feasible = False
+                self.target = tuple(ctx.landmark_arr[i])
+        elif kind == EXIT:
+            z = ctx.jammed_at(x, y)
+            if z < 0:
+                self.feasible = False
+            else:
+                q, dist = _nearest_boundary(ctx.jammed[z], x, y)
+                u = (q - (x, y)) / max(dist, 1e-9)
+                self.target = tuple(q + m.exit_margin * u)
+        elif kind == RETURN:
+            self.target = tuple(ctx.base)
+        else:
+            raise ValueError(kind)
+
+    def command(self, x, y, psi):
+        """Bank command, camera on, done."""
+        m = self.ctx.cfg.mission
+        k = self.kind
+        if k == ORBIT:
+            self.turned += abs(wrap(psi - self.prev_psi))
+            self.prev_psi = psi
+            return m.orbit_bank, False, self.turned >= 2 * math.pi
+        if k == SWEEP and self.lane >= 0:
+            lx, d, y_end = self.lanes[self.lane]
+            if d * (y - y_end) > 0:
+                self.lane += 1
+                if self.lane == len(self.lanes):
+                    return 0.0, False, True
+                lx, d, y_end = self.lanes[self.lane]
+            want = d * math.pi / 2 + d * math.atan((x - lx) / 500.0)
+            return _hold(psi, want, m.orbit_bank), True, False
+        tx, ty = self.target
+        if math.hypot(tx - x, ty - y) < m.arrive_radius:
+            if k == SWEEP:
+                self.lane = 0
+                return self.command(x, y, psi)
+            return 0.0, False, True
+        want = math.atan2(ty - y, tx - x)
+        return _hold(psi, want, m.goto_bank), False, False
+
+
+class PlanState:
+    """The planned mean at a node boundary."""
+    __slots__ = ("x", "y", "psi", "phi", "fuel", "t")
+
+    def __init__(self, x, y, psi, phi, fuel, t):
+        self.x, self.y, self.psi, self.phi, self.fuel, self.t = x, y, psi, phi, fuel, t
+
+
+class Path:
+    """A planned primitive: samples every path_dt and per-step aggregates for
+    the covariance rollout (sec. 6, step 1)."""
+    __slots__ = ("kind", "feasible", "end", "duration", "blocks", "sweep", "fuel_used",
+                 "xs", "ys")
+
+
+def plan_path(kind, st, ctx, wind, V_hat, b_hat, fuel_flow, mass0):
+    """Fly primitive `kind` from PlanState `st` on the mean: true-heading
+    estimate psi, airspeed V_hat (= V_cmd / (1 + k_hat)), mean world wind.
+
+    Returns a Path whose `blocks` is an array (n_blocks, 8):
+        dt, psi_meas (circular mean), n_gps, n_gps_vel, n_flow, n_lmk, x_end, y_end
+    with fractional measurement counts at the sensors' nominal rates
+    (flow thinned by (1 - dropout) and absent above flow_max_bank)."""
+    cfg = ctx.cfg
+    m, s = cfg.mission, cfg.sensors
+    prim = Primitive(kind, ctx, st.x, st.y, st.psi)
+    p = Path()
+    p.kind, p.feasible = kind, prim.feasible
+    if not prim.feasible:
+        return p
+    dt = m.path_dt
+    a_phi = 1.0 - math.exp(-dt / cfg.limits.tau_phi)
+    wx, wy = wind
+    x, y, psi, phi, fuel = st.x, st.y, st.psi, st.phi, st.fuel
+    blk_T = m.covariance_step
+    r_gps = dt * s.gps_rate
+    r_gv = dt / cfg.nav.gps_vel_interval
+    r_flow = dt / s.flow_interval * (1.0 - ctx.flow_dropout)
+    r_lmk = dt / s.landmark_interval
+    lrange, fcap = s.landmark_range, s.flow_max_bank
+    blocks = []
+    bt = bc = bs = bg = bv = bf = bl = 0.0
+    xs, ys = [x], [y]
+    t, done = 0.0, False
+    tmax = m.primitive_timeout
+    while not done and t < tmax:
+        phi_c, cam, done = prim.command(x, y, psi)
+        if done:
+            break
+        # one step of the 3-DOF model on the mean (as Guidance3DOF.step)
+        ff = fuel_flow(V_hat, phi, mass0 - fuel)
+        psi_dot = G0 * math.tan(phi) / V_hat
+        x += (V_hat * math.cos(psi) + wx) * dt
+        y += (V_hat * math.sin(psi) + wy) * dt
+        psi = wrap(psi + psi_dot * dt)
+        phi += (phi_c - phi) * a_phi
+        fuel += ff * dt
+        t += dt
+        xs.append(x)
+        ys.append(y)
+        # measurements this step would bring
+        gps = ctx.jammed_at(x, y) < 0
+        pm = psi + b_hat
+        bt += dt
+        bc += math.cos(pm)
+        bs += math.sin(pm)
+        if gps:
+            bg += r_gps
+            bv += r_gv
+        if abs(phi) <= fcap:
+            bf += r_flow
+        if ctx.near_landmark(x, y, lrange):
+            bl += r_lmk
+        if bt >= blk_T - 1e-9:
+            blocks.append((bt, math.atan2(bs, bc), bg, bv, bf, bl, x, y))
+            bt = bc = bs = bg = bv = bf = bl = 0.0
+    if bt > 1e-9:
+        blocks.append((bt, math.atan2(bs, bc), bg, bv, bf, bl, x, y))
+    p.blocks = np.array(blocks) if blocks else np.zeros((0, 8))
+    p.duration = t
+    p.fuel_used = fuel - st.fuel
+    p.end = PlanState(x, y, psi, phi, fuel, st.t + t)
+    p.sweep = (prim.sweep_cell, prim.d) if kind == SWEEP else None
+    p.xs, p.ys = xs, ys
+    return p

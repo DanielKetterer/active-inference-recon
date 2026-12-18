@@ -76,3 +76,18 @@ the mean (everything else unchanged) moves the choice off Landmark.
 The planner's predicted IG_nav for an orbit with GPS, and for Landmark then
 Orbit inside a zone, is within 20% of the per-update sum of a real filter
 on a simulated flight of the same plan (tier 2, sec. 11 u).
+
+### Addendum, Dec 18 2026 (after the first planner flight, before any fixture was scored)
+IG_nav's summation changed from per step to net over the plan (sec. 11 r,
+amended): the per-step sum kept the agent sweeping the base cell for 40
+minutes on relearned random-walk drift. Under the net reading the orbit
+values quoted above are almost unchanged (2.91 and 4.71 nats, from the same
+N2 computation), so the predictions H4.1 to H4.6 stand as written. No
+scenario was changed.
+
+### Addendum 2, Dec 18 2026 (after the second and third planner flights, before any fixture was scored)
+Two planner changes, both pending Daniel's ruling (sec. 11 v and w): the
+value-to-go term, and IG_nav at a decision resolution R0. Under R0 the
+orbit values quoted above become smaller once the filter is already tight,
+but an orbit from the uncalibrated priors still pays several nats, so the
+predictions stand. No scenario was changed.

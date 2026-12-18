@@ -356,6 +356,49 @@ class Mission:
                                    note="mission failure when exceeded")
     fuel_reserve: float = _p(0.10, "", assumed=(0.05, 0.2),
                              note="share of the budget that must remain at landing")
+    # --- N4: primitive geometry (shared by the planner and the executor)
+    path_dt: float = _p(1.0, "s", assumed=(0.5, 2.0),
+                        note="integration step of planned primitive paths")
+    goto_bank: float = _p(30 * DEG, "rad", assumed=(25 * DEG, 35 * DEG),
+                          note="bank cap when flying to a point (standard bank)")
+    arrive_radius: float = _p(400.0, "m", assumed=(200.0, 800.0),
+                              note="a fly-to-point primitive ends this close to its "
+                                   "target, by the belief mean")
+    sweep_lane_offset: float = _p(1100.0, "m", assumed=(900.0, 1300.0),
+                                  note="outer lanes sit this far either side of the cell "
+                                       "centre (N1 demo geometry, 219 s per cell)")
+    sweep_runout: float = _p(2000.0, "m", assumed=(1500.0, 2500.0),
+                             note="a lane ends this far past the cell centre")
+    sweep_approach: float = _p(2500.0, "m", assumed=(2000.0, 3500.0),
+                               note="the sweep starts at this distance before the "
+                                    "centre on the first lane's line")
+    landmark_min_dist: float = _p(1000.0, "m", assumed=(500.0, 2000.0),
+                                  note="Landmark is pruned when the nearest landmark is "
+                                       "already this close")
+    exit_margin: float = _p(1500.0, "m", assumed=(500.0, 3000.0),
+                            note="Exit flies to this far beyond the nearest zone edge")
+    primitive_timeout: float = _p(1800.0, "s", assumed=(900.0, 3600.0),
+                                  note="guard: a primitive longer than this is ended")
+    # --- N4: scoring
+    threat_gh_nodes: int = _p(7, "", setting="model sec. 6 (7x7 Gauss-Hermite)")
+    search_mc_samples: int = _p(1024, "", assumed=(256, 4096),
+                                note="scrambled Sobol outcome draws per state for a "
+                                     "cell's joint information over a plan's looks "
+                                     "(sec. 11 s; 1 to 3% error measured in N4)")
+    ig_drift_resolution: float = _p(250.0, "m", assumed=(100.0, 1000.0),
+                                    note="IG_nav values calibration only down to the "
+                                         "accuracy that changes position by this much "
+                                         "over ig_dwell (sec. 11 w)")
+    ig_dwell: float = _p(1200.0, "s", assumed=(600.0, 3600.0),
+                         note="the zone stay that sets the IG_nav resolution")
+    value_to_go: bool = _p(True, setting="sec. 11 v (proposed Dec 18 2026, pending a "
+                           "ruling): terminal value past the horizon; False is the ablation")
+    exact_looks: int = _p(12, "", assumed=(8, 14),
+                          note="cells reached by at most this many looks are "
+                               "enumerated exactly (2^n outcomes)")
+    sigma_bucket_min: float = _p(10.0, "m", assumed=(5.0, 25.0),
+                                 note="smallest sigma bucket of the sweep coverage "
+                                      "templates; buckets double up to 5120 m")
 
 
 @dataclass

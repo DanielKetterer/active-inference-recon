@@ -1,0 +1,352 @@
+"""N4: mission-level expected free energy (model sec. 6, rulings 11 r, s, u).
+
+Every sequence of up to `mission.horizon` primitives is rolled forward on
+the belief and scored (nats, lower is better):
+
+    G = - IG_nav - IG_search - U_confirm + C_threat + C_fuel + C_time
+
+    IG_nav     calibration information (w', b, k), summed per planner step
+    IG_search  sum over touched cells of I(cell state; the plan's looks)
+    U_confirm  pref_confirm * E[# cells crossing confirm_threshold]
+    C_threat   cost_threat_per_min * integral of P(inside any threat zone) dt
+    C_fuel     cost_fuel_short * P(fuel to return + reserve > fuel left)
+    C_time     cost_time_per_min * duration
+    V_togo     value to go at the plan's end (sec. 11 v, pending a ruling): the
+               best one-cell sweep value reachable with fuel to return, minus
+               the time cost of the straight trip; 0 after Return. A
+               receding-horizon terminal value, not EFE. mission.value_to_go
+               switches it off.
+
+epistemic = IG_nav + IG_search; pragmatic = U_confirm + V_togo - C_threat
+- C_fuel - C_time; G = -(epistemic + pragmatic).
+
+The tree is expanded one depth at a time, all nodes of a depth in one
+batched covariance rollout (prefix sharing: 13 + 169 + 2,197 nodes at most;
+infeasible primitives are pruned, Return ends a sequence).
+
+Baselines are scored from the same evaluations (spec, Mission level):
+    goal_only: drops IG_nav and IG_search; risk still under the predicted P
+    ce (certainty-equivalent): P = 0 for scoring. IG is 0, threat and fuel
+       risks become indicators at the mean, search terms use a perfectly
+       known position.
+"""
+
+import math
+import time
+
+import numpy as np
+from scipy.special import ndtr
+
+from config import Config
+from aircraft.guidance3dof import Guidance3DOF
+from estimation.nav_ekf import NavParams, wind_world, IB, IK, IW
+from mission import rollout as RO
+from mission.guidance import (N_PRIM, RETURN, SWEEP, NAMES, PlanState, plan_path)
+from mission.search_terms import bucket_of
+
+MODES = ("full", "goal_only", "ce")
+TERMS = ("ig_nav", "ig_search", "u_confirm", "v_togo", "c_threat", "c_fuel", "c_time")
+EPISTEMIC = ("ig_nav", "ig_search")
+PRAGMATIC_GAIN = ("u_confirm", "v_togo")
+PRAGMATIC_COST = ("c_threat", "c_fuel", "c_time")
+
+
+class Node:
+    __slots__ = ("prim", "parent", "depth", "path", "state", "m", "P", "ig_nav",
+                 "threat", "threat_ce", "sweep", "sweep_ce", "terminal", "children",
+                 "fuel_eval", "fuel_eval_ce", "duration")
+
+
+def _gh2(n):
+    x, w = np.polynomial.hermite_e.hermegauss(n)
+    w = w / w.sum()
+    X, Y = np.meshgrid(x, x, indexing="ij")
+    return np.column_stack([X.ravel(), Y.ravel()]), np.outer(w, w).ravel()
+
+
+class Planner:
+    def __init__(self, ctx, terms, cfg=None):
+        self.cfg = cfg or Config()
+        self.ctx, self.terms = ctx, terms
+        self.p = NavParams.from_config(self.cfg)
+        self.g3 = Guidance3DOF(self.cfg)
+        self.gh_xi, self.gh_w = _gh2(self.cfg.mission.threat_gh_nodes)
+        self.R0 = RO.resolution(self.cfg)
+
+    # ------------------------------------------------------------ risks
+    def _p_threat(self, mu, Pxy):
+        """P(inside any threat zone) under N(mu, Pxy), 2-D Gauss-Hermite.
+        mu (B, 2), Pxy (B, 2, 2). Also returns the indicator at the mean."""
+        ctx = self.ctx
+        if len(ctx.threat_r) == 0:
+            z = np.zeros(len(mu))
+            return z, z
+        L = np.linalg.cholesky(Pxy + 1e-9 * np.eye(2))
+        pts = mu[:, None, :] + np.einsum("bij,nj->bni", L, self.gh_xi)     # (B, n, 2)
+        d2 = ((pts[:, :, None, :] - ctx.threat_c[None, None]) ** 2).sum(-1)
+        inside = (d2 <= ctx.threat_r ** 2).any(-1)
+        d2m = ((mu[:, None, :] - ctx.threat_c[None]) ** 2).sum(-1)
+        return inside @ self.gh_w, (d2m <= ctx.threat_r ** 2).any(-1).astype(float)
+
+    def _p_fuel_short(self, x, y, m, P, fuel_burned, mass):
+        """P(fuel needed to fly straight to base + reserve > fuel left), under
+        the joint belief over position and world wind (sigma points), and the
+        certainty-equivalent indicator at the mean."""
+        cfg, ctx = self.cfg, self.ctx
+        reserve = cfg.mission.fuel_reserve * ctx.budget
+        left = ctx.budget - fuel_burned
+        w, _ = wind_world(m, P)
+        b = m[IB]
+        c, s = math.cos(b), math.sin(b)
+        J = np.zeros((4, 8))
+        J[0, 0] = J[1, 1] = 1.0
+        J[2:4, IW] = [[c, s], [-s, c]]                       # R(-b)
+        J[2:4, IB] = [[-s, c], [-c, -s]] @ m[IW]
+        S4 = J @ P @ J.T
+        mu = np.array([x, y, w[0], w[1]])
+        V = cfg.airframe.v_cruise / (1.0 + m[IK])
+        ff = self.g3.fuel_flow(V, 0.0, mass)
+
+        def need(v):
+            dx, dy = ctx.base[0] - v[..., 0], ctx.base[1] - v[..., 1]
+            dist = np.hypot(dx, dy)
+            ux, uy = dx / np.maximum(dist, 1e-9), dy / np.maximum(dist, 1e-9)
+            along = v[..., 2] * ux + v[..., 3] * uy
+            cross = v[..., 2] * uy - v[..., 3] * ux
+            disc = V * V - cross * cross
+            vg = np.where(disc > 0, along + np.sqrt(np.maximum(disc, 0.0)), 0.0)
+            return np.where(vg > 1.0, dist / np.maximum(vg, 1.0) * ff, 1e9)
+
+        n = 4
+        Ls = np.linalg.cholesky(S4 + 1e-9 * np.eye(4)) * math.sqrt(n)
+        pts = np.vstack([mu + Ls.T, mu - Ls.T])
+        nd = need(pts)
+        mean, sd = nd.mean(), nd.std()
+        need_mu = float(need(mu))
+        ce = float(need_mu + reserve > left)
+        if mean >= 1e8:
+            return 1.0, ce
+        if sd < 1e-9:
+            return float(mean + reserve > left), ce
+        return float(ndtr((mean + reserve - left) / sd)), ce
+
+    # ------------------------------------------------------------ expansion
+    def _expand(self, parents, wind, V_hat, b_hat, mass0):
+        """Children of every parent, rolled out in one batch."""
+        kids = []
+        for par in parents:
+            par.children = []
+            for k in range(N_PRIM):
+                path = plan_path(k, par.state, self.ctx, wind, V_hat, b_hat,
+                                 self.g3.fuel_flow, mass0)
+                if not path.feasible or path.duration <= 0:
+                    continue
+                nd = Node()
+                nd.prim, nd.parent, nd.depth, nd.path = k, par, par.depth + 1, path
+                nd.state, nd.terminal, nd.duration = path.end, k == RETURN, path.duration
+                nd.children = []
+                par.children.append(nd)
+                kids.append(nd)
+        if not kids:
+            return kids
+        # batch nodes of similar length together, so little work is padding
+        kids.sort(key=lambda n: len(n.path.blocks))
+        i0 = 0
+        while i0 < len(kids):
+            n0 = max(len(kids[i0].path.blocks), 1)
+            i1 = i0
+            while i1 < len(kids) and len(kids[i1].path.blocks) <= 1.25 * n0 + 2:
+                i1 += 1
+            self._rollout_chunk(kids[i0:i1], mass0)
+            i0 = i1
+        return kids
+
+    def _rollout_chunk(self, kids, mass0):
+        Tm = max(len(n.path.blocks) for n in kids)
+        Bk = np.zeros((len(kids), Tm, 8))
+        for i, n in enumerate(kids):
+            Bk[i, :len(n.path.blocks)] = n.path.blocks
+        m0 = np.stack([n.parent.m for n in kids])
+        P0 = np.stack([n.parent.P for n in kids])
+        V = np.full(len(kids), self.cfg.airframe.v_cruise)          # measured airspeed held
+        out = RO.rollout(m0, P0, Bk, V, self.p, R0=self.R0)
+        # threat integral over each node's steps
+        live = Bk[:, :, 0] > 0
+        mu = Bk[:, :, 6:8].reshape(-1, 2)
+        pt, pce = self._p_threat(mu, out["P_xy"].reshape(-1, 2, 2))
+        pt, pce = pt.reshape(len(kids), Tm), pce.reshape(len(kids), Tm)
+        dt = Bk[:, :, 0]
+        th = (pt * dt * live).sum(1)
+        thc = (pce * dt * live).sum(1)
+        for i, n in enumerate(kids):
+            n.m, n.P = out["m_end"][i], out["P_end"][i]
+            n.ig_nav = float(out["ig_nav"][i])
+            n.threat, n.threat_ce = float(th[i]), float(thc[i])
+            if n.prim == SWEEP:
+                nb = len(n.path.blocks)
+                mid = out["P_xy"][i, max(nb // 2 - 1, 0)]
+                cell, d = n.path.sweep
+                n.sweep = (cell, d, bucket_of(mid, self.cfg))
+                n.sweep_ce = (cell, d, -1)
+            else:
+                n.sweep = n.sweep_ce = None
+            # fuel risk: at the start of Return (need from there), else at the end
+            if n.terminal:
+                src_m, src_P, st = n.parent.m, n.parent.P, n.parent.state
+            else:
+                src_m, src_P, st = n.m, n.P, n.state
+            n.fuel_eval, n.fuel_eval_ce = self._p_fuel_short(
+                st.x, st.y, src_m, src_P, st.fuel, mass0 - st.fuel)
+
+    # ------------------------------------------------------------ decide
+    def evaluate(self, m, P, x, y, psi_hat, phi, fuel_burned, t=0.0):
+        """Score every plan from the current belief. Returns a dict of plans
+        (prim tuples), their terms per mode, and timings."""
+        cfg = self.cfg
+        t0 = time.perf_counter()
+        b_hat, k_hat = m[IB], m[IK]
+        wind, _ = wind_world(m, P)
+        V_hat = cfg.airframe.v_cruise / (1.0 + k_hat)
+        mass0 = cfg.airframe.mass_mtow
+        root = Node()
+        root.prim, root.parent, root.depth = None, None, 0
+        root.state = PlanState(x, y, psi_hat, phi, fuel_burned, t)
+        root.m, root.P, root.terminal = m.copy(), P.copy(), False
+        frontier, leaves = [root], []
+        n_nodes = 0
+        for depth in range(cfg.mission.horizon):
+            kids = self._expand([n for n in frontier if not n.terminal],
+                                (float(wind[0]), float(wind[1])), V_hat, b_hat, mass0)
+            n_nodes += len(kids)
+            for n in kids:
+                if n.terminal or depth == cfg.mission.horizon - 1:
+                    leaves.append(n)
+            frontier = kids
+        # dead ends (no feasible child) are leaves too
+        t1 = time.perf_counter()
+        plans = []
+        for lf in leaves:
+            seq, n = [], lf
+            while n.parent is not None:
+                seq.append(n)
+                n = n.parent
+            plans.append(seq[::-1])
+        values = self._cell_values(P[:2, :2]) if cfg.mission.value_to_go else None
+        rows = self._score(plans, values, (float(wind[0]), float(wind[1])), V_hat, mass0)
+        t2 = time.perf_counter()
+        return {"plans": [tuple(n.prim for n in s) for s in plans], "terms": rows,
+                "nodes": n_nodes, "time_tree": t1 - t0, "time_terms": t2 - t1,
+                "paths": plans}
+
+    def _cell_values(self, Pxy):
+        """Per-mode one-sweep value of every cell (n, n), for V_togo."""
+        cfg = self.cfg.mission
+        n = self.ctx.n
+        bk = bucket_of(Pxy, self.cfg)
+        ig, cr = np.zeros((n, n)), np.zeros((n, n))
+        cr_ce = np.zeros((n, n))
+        for r in range(n):
+            for c in range(n):
+                ig[r, c], cr[r, c] = self.terms.cell_value(c, r, bk)
+                _, cr_ce[r, c] = self.terms.cell_value(c, r, -1)
+        return {"full": ig + cfg.pref_confirm * cr, "goal_only": cfg.pref_confirm * cr,
+                "ce": cfg.pref_confirm * cr_ce}
+
+    def _togo(self, plans, values, wind, V_hat, mass0):
+        """V_togo per plan and mode (sec. 11 v)."""
+        cfg, ctx = self.cfg, self.ctx
+        n = ctx.n
+        cs = (np.arange(n) + 0.5) * ctx.cell
+        CX, CY = np.meshgrid(cs, cs)                     # [row, col]
+        ff = self.g3.fuel_flow(V_hat, 0.0, mass0)
+        reserve = cfg.mission.fuel_reserve * ctx.budget
+
+        def ttime(x0, y0, x1, y1):
+            dx, dy = x1 - x0, y1 - y0
+            dist = np.hypot(dx, dy)
+            ux, uy = dx / np.maximum(dist, 1e-9), dy / np.maximum(dist, 1e-9)
+            along = wind[0] * ux + wind[1] * uy
+            cross = wind[0] * uy - wind[1] * ux
+            disc = V_hat * V_hat - cross * cross
+            vg = np.where(disc > 0, along + np.sqrt(np.maximum(disc, 0.0)), 0.0)
+            return np.where(vg > 1.0, dist / np.maximum(vg, 1.0), np.inf)
+
+        back = ttime(CX, CY, ctx.base[0], ctx.base[1])
+        out = {k: np.zeros(len(plans)) for k in MODES}
+        if not cfg.mission.value_to_go:
+            return out
+        for i, seq in enumerate(plans):
+            last = seq[-1]
+            if last.terminal:
+                continue
+            st = last.state
+            t = ttime(st.x, st.y, CX, CY)
+            ok = st.fuel + ff * (t + back) + reserve <= ctx.budget
+            mask = np.ones((n, n), bool)
+            for s in seq:
+                if s.sweep is not None:
+                    c, r = s.sweep[0]
+                    mask[r, c] = False
+            for k in MODES:
+                v = values[k] - cfg.mission.cost_time_per_min * t / 60.0
+                v = np.where(ok & mask, v, -np.inf)
+                out[k][i] = max(0.0, float(v.max()))
+        return out
+
+    def _score(self, plans, values=None, wind=(0.0, 0.0), V_hat=None, mass0=None):
+        cfg = self.cfg.mission
+        n = len(plans)
+        T = {k: {t: np.zeros(n) for t in TERMS} for k in MODES}
+        for i, seq in enumerate(plans):
+            dur = sum(s.duration for s in seq)
+            ig = sum(s.ig_nav for s in seq)
+            thr = sum(s.threat for s in seq)
+            thr_ce = sum(s.threat_ce for s in seq)
+            sw = [s.sweep for s in seq if s.sweep is not None]
+            sw_ce = [s.sweep_ce for s in seq if s.sweep_ce is not None]
+            igs, cross = self.terms.plan_terms(sw)
+            _, cross_ce = self.terms.plan_terms(sw_ce)
+            last = seq[-1]
+            ct = cfg.cost_time_per_min * dur / 60.0
+            for k in ("full", "goal_only"):
+                T[k]["u_confirm"][i] = cfg.pref_confirm * cross
+                T[k]["c_threat"][i] = cfg.cost_threat_per_min * thr / 60.0
+                T[k]["c_fuel"][i] = cfg.cost_fuel_short * last.fuel_eval
+                T[k]["c_time"][i] = ct
+            T["full"]["ig_nav"][i] = ig
+            T["full"]["ig_search"][i] = igs
+            T["ce"]["u_confirm"][i] = cfg.pref_confirm * cross_ce
+            T["ce"]["c_threat"][i] = cfg.cost_threat_per_min * thr_ce / 60.0
+            T["ce"]["c_fuel"][i] = cfg.cost_fuel_short * last.fuel_eval_ce
+            T["ce"]["c_time"][i] = ct
+        if values is not None:
+            tg = self._togo(plans, values, wind, V_hat, mass0)
+            for k in MODES:
+                T[k]["v_togo"] = tg[k]
+        return T
+
+
+def G_of(terms, mode):
+    """Total G for a mode, from its terms (the decomposition is the definition)."""
+    T = terms[mode]
+    gain = sum(T[k] for k in EPISTEMIC + PRAGMATIC_GAIN)
+    return sum(T[k] for k in PRAGMATIC_COST) - gain
+
+
+def epistemic_pragmatic(terms, mode):
+    T = terms[mode]
+    epi = sum(T[k] for k in EPISTEMIC)
+    prag = sum(T[k] for k in PRAGMATIC_GAIN) - sum(T[k] for k in PRAGMATIC_COST)
+    return epi, prag
+
+
+def select(plans, G, gamma):
+    """q(pi) = softmax(-gamma G) and the action marginal over first
+    primitives."""
+    a = -gamma * (G - G.min())
+    q = np.exp(a)
+    q /= q.sum()
+    marg = np.zeros(N_PRIM)
+    for pi, qi in zip(plans, q):
+        marg[pi[0]] += qi
+    return q, marg
