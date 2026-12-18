@@ -18,7 +18,7 @@ from mission.agent import MissionAgent
 from mission.guidance import MapCtx, RETURN, SWEEP, ORBIT, N_PRIM
 from mission.planner import (Planner, G_of, select, habit_prior, chosen_plan, MODES, TERMS)
 from estimation.search_map import SearchMap
-from world.scenario import fixture
+from world.scenario import fixture, generate
 
 
 def _cfg(**mission):
@@ -147,7 +147,7 @@ def test_constant_mode_reproduces_n4_terms(two_evals):
     _, rd = two_evals["derived"]
     assert rd["plans"] == r["plans"]
     for k in MODES:
-        for t in ("ig_nav", "ig_search", "u_confirm", "c_threat", "c_fuel"):
+        for t in ("ig_nav", "ig_search", "u_confirm", "u_detect", "c_threat", "c_fuel"):
             assert np.array_equal(rd["terms"][k][t], r["terms"][k][t]), (k, t)
 
 
@@ -258,3 +258,87 @@ def test_agent_carries_the_chosen_plan_tail(monkeypatch):
     assert list(d2["lnE"]) == [0.0, b, b, 0.0]
     assert d2["action"] == ORBIT
     assert chosen_plan(plans, d2["q"], ORBIT) in [(ORBIT, SWEEP, 0), (ORBIT, 0, 0)]
+
+
+# ------------------------------------------------------------------- ad
+def test_detect_mass_matches_simulation():
+    """P(target in the cell and at least one look detects it), against a
+    direct simulation of target placement and looks."""
+    cfg = Config()
+    F = ST.template(1, 2)[(0, 0)]
+    K = F.shape[1]
+    rng = np.random.default_rng(5)
+    q = np.concatenate([[0.6], rng.dirichlet(np.ones(K * K)) * 0.4])
+    exact = ST.detect_mass(q, F, cfg.sensors.camera_pd)
+    n = 200_000
+    s = rng.choice(len(q), n, p=q)
+    hit = np.zeros(n, bool)
+    f = F.reshape(F.shape[0], -1)
+    inside = s > 0
+    pdet = cfg.sensors.camera_pd * f[:, s[inside] - 1]          # (T, n_in)
+    hit[inside] = (rng.random(pdet.shape) < pdet).any(axis=0)
+    assert exact == pytest.approx(hit.mean(), abs=3e-3)
+    assert ST.detect_mass(np.r_[1.0, np.zeros(K * K)], F, 0.85) == 0.0
+
+
+def test_baselines_see_value_on_generated_maps():
+    """Before ad, goal-only and CE valued only confirmations: their
+    100th-best cell was worth 0 on generated maps."""
+    cfg = Config()
+    sc = generate(0, cfg)
+    known = sc.known()
+    ctx = MapCtx(known, cfg)
+    pl = Planner(ctx, ST.SearchTerms(SearchMap(known["intel_prior"], known["cell"], cfg), cfg),
+                 cfg)
+    v = pl._cell_values(np.diag([25.0, 25.0]))
+    for k in ("goal_only", "ce"):
+        s = np.sort(v[k].ravel())[::-1]
+        assert s[99] > 0.02, (k, s[99])          # 0 before ad
+    r = _rates(pl, v, cfg, 100.0)
+    assert r["goal_only"]["stake"] > 0.3 * r["full"]["stake"]
+
+
+def test_zero_pref_detect_is_the_spec_baseline():
+    cfg = _cfg(pref_detect=0.0)
+    _, pl = _planner(cfg)
+    v = pl._cell_values(np.diag([25.0, 25.0]))
+    t = pl.terms
+    for (c, r) in [(0, 0), (5, 7), (12, 3)]:
+        ig, cr, _ = t.cell_value(c, r, 0)
+        assert v["goal_only"][r, c] == pytest.approx(cfg.mission.pref_confirm * cr)
+        assert v["full"][r, c] == pytest.approx(ig + cfg.mission.pref_confirm * cr)
+
+
+# ------------------------------------------------------------- ae, af
+def test_threat_drift_stages_the_scene_by_construction():
+    """The fixture geometry, by dead reckoning with the true b (no agent
+    flown): the believed straight route clears the threat, the true track
+    enters it, and the mirror's true track stays clear."""
+    from world.scenario import fixture as fx
+    for name, enters in (("threat_drift", True), ("threat_drift_mirror", False)):
+        sc = fx(name)
+        assert sc.zones.jammed[0].contains(*sc.base)          # GPS-denied launch
+        (tz,) = sc.zones.threats
+        b = sc.heading_bias
+        ys = np.arange(sc.base[1], 45000.0, 50.0)
+        R = np.array([[math.cos(-b), -math.sin(-b)], [math.sin(-b), math.cos(-b)]])
+        tr = (R @ np.vstack([np.zeros_like(ys), ys - sc.base[1]])).T + sc.base
+        believed = np.hypot(sc.base[0] - tz.center[0], ys - tz.center[1]).min() - tz.radius
+        truth = np.hypot(tr[:, 0] - tz.center[0], tr[:, 1] - tz.center[1]).min() - tz.radius
+        assert believed == pytest.approx(700.0, abs=1.0)
+        assert (truth < -500.0) if enters else (truth > 2000.0)
+
+
+def test_graded_headwind_prior_lets_the_shadow_price_move():
+    from world.scenario import fixture as fx
+    cfg = Config()
+    sc = fx("headwind_fuel_graded", cfg)
+    assert len(np.unique(np.round(sc.intel_prior, 6))) > 100
+    known = sc.known()
+    ctx = MapCtx(known, cfg)
+    pl = Planner(ctx, ST.SearchTerms(SearchMap(known["intel_prior"], known["cell"], cfg), cfg),
+                 cfg)
+    v = pl._cell_values(np.diag([25.0, 25.0]))
+    lo = _rates(pl, v, cfg, 0.0)["full"]["shadow"]
+    hi = _rates(pl, v, cfg, 0.75 * pl.ctx.budget)["full"]["shadow"]
+    assert hi > 1.5 * lo

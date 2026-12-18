@@ -183,3 +183,50 @@ Confounds to design around or state, found while building z and aa:
    there. Scene 4 needs a graded prior.
 5. A fixture that actually stages the landmark-detour scene (from N4) is
    still owed.
+
+
+---
+
+## N5. Mission comparison (written Dec 18 2026, before any N5 run)
+
+Defaults: rulings v to af (z, aa, gamma 64, commit_bonus 6.4, U_detect for
+every agent). Decisions sample from the action marginal, as N5 is specified.
+Seeds change sensor noise and turbulence only. 10 seeds per case unless
+stated. Outcomes come from the truth log (threat dwell is true time inside a
+threat zone), never from the agent's belief.
+
+### H5.1 threat_drift: ignoring the covariance costs threat exposure
+- The certainty-equivalent agent logs threat dwell > 0 in **>= 6/10**
+  seeds.
+- The full agent logs threat dwell = 0 in **>= 8/10** seeds.
+- Paired by seed, CE minus full dwell is positive on average.
+
+### H5.2 threat_drift: how the full agent avoids it
+The full agent either takes a Landmark fix before passing the threat (y <
+26 km), or keeps its believed track at least 1.5 km from the threat edge,
+in **>= 8/10** seeds. Where it takes the Landmark, re-scoring that decision
+with the threat term at the mean moves the choice off Landmark in **all**
+cases (the covariance drives it, as in H4.6).
+
+### H5.3 threat_drift_mirror: the control
+- Both agents log threat dwell = 0 in **>= 8/10** seeds.
+- If H5.1 holds and H5.3 fails, the exposure in H5.1 is not the drift, and
+  H5.1 does not show what it claims.
+
+### H5.4 headwind_fuel_graded: the shadow price moves; no fuel failure (a stated null)
+- For the full agent, the logged fuel shadow price at the last decision
+  before Return is **>= 1.5x** its value at launch in **>= 8/10** seeds.
+- Both agents land with fuel above the reserve in **10/10**. I predict no
+  fuel difference between them: outside the zone GPS fixes the wind, so
+  the certainty-equivalent agent's return estimate is as good as the full
+  agent's. If CE runs short, this prediction fails, and that is a finding.
+
+### H5.5 generated maps (agents, seeds and winds fixed after profiling, before any run)
+- Metrics: true targets detected, expected mass found per kg of fuel,
+  threat dwell, true position error at the end.
+- Direction predicted now:
+  - full >= goal-only in mass found per kg (information gain should buy
+    better-aimed sweeps);
+  - CE has the most threat dwell.
+- The lawnmower baseline must be built first.
+- The seed count and the grid are written here before the first run.

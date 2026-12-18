@@ -8,6 +8,8 @@ the belief and scored (nats, lower is better):
     IG_nav     calibration information (w', b, k), summed per planner step
     IG_search  sum over touched cells of I(cell state; the plan's looks)
     U_confirm  pref_confirm * E[# cells crossing confirm_threshold]
+    U_detect   pref_detect * expected probability mass found by the plan's
+               looks (sec. 11 ad): the same pragmatic goal for every agent
     C_threat   cost_threat_per_min * integral of P(inside any threat zone) dt
                (P by 256 fixed quasi-Monte Carlo points, sec. 11 x)
     C_fuel     cost_fuel_short * P(fuel to return + reserve > fuel left)
@@ -26,7 +28,7 @@ the belief and scored (nats, lower is better):
                after Return. A receding-horizon terminal value, not EFE.
                mission.value_to_go switches it off.
 
-epistemic = IG_nav + IG_search; pragmatic = U_confirm + V_togo - C_threat
+epistemic = IG_nav + IG_search; pragmatic = U_confirm + U_detect + V_togo - C_threat
 - C_fuel - C_shadow - C_timely - C_time; G = -(epistemic + pragmatic).
 
 The tree is expanded one depth at a time, all nodes of a depth in one
@@ -54,10 +56,10 @@ from mission.guidance import (N_PRIM, RETURN, SWEEP, NAMES, PlanState, plan_path
 from mission.search_terms import bucket_of
 
 MODES = ("full", "goal_only", "ce")
-TERMS = ("ig_nav", "ig_search", "u_confirm", "v_togo", "c_threat", "c_fuel", "c_shadow",
+TERMS = ("ig_nav", "ig_search", "u_confirm", "u_detect", "v_togo", "c_threat", "c_fuel", "c_shadow",
          "c_timely", "c_time")
 EPISTEMIC = ("ig_nav", "ig_search")
-PRAGMATIC_GAIN = ("u_confirm", "v_togo")
+PRAGMATIC_GAIN = ("u_confirm", "u_detect", "v_togo")
 PRAGMATIC_COST = ("c_threat", "c_fuel", "c_shadow", "c_timely", "c_time")
 
 
@@ -319,14 +321,15 @@ class Planner:
         cfg = self.cfg.mission
         n = self.ctx.n
         bk = bucket_of(Pxy, self.cfg)
-        ig, cr = np.zeros((n, n)), np.zeros((n, n))
-        cr_ce = np.zeros((n, n))
+        ig, cr, fd = np.zeros((n, n)), np.zeros((n, n)), np.zeros((n, n))
+        cr_ce, fd_ce = np.zeros((n, n)), np.zeros((n, n))
         for r in range(n):
             for c in range(n):
-                ig[r, c], cr[r, c] = self.terms.cell_value(c, r, bk)
-                _, cr_ce[r, c] = self.terms.cell_value(c, r, -1)
-        return {"full": ig + cfg.pref_confirm * cr, "goal_only": cfg.pref_confirm * cr,
-                "ce": cfg.pref_confirm * cr_ce}
+                ig[r, c], cr[r, c], fd[r, c] = self.terms.cell_value(c, r, bk)
+                _, cr_ce[r, c], fd_ce[r, c] = self.terms.cell_value(c, r, -1)
+        goal = cfg.pref_confirm * cr + cfg.pref_detect * fd
+        return {"full": ig + goal, "goal_only": goal,
+                "ce": cfg.pref_confirm * cr_ce + cfg.pref_detect * fd_ce}
 
     def _togo(self, plans, values, wind, V_hat, mass0, rates):
         """V_togo per plan and mode (sec. 11 v). The straight trip to the cell
@@ -381,8 +384,8 @@ class Planner:
             thr_ce = sum(s.threat_ce for s in seq)
             sw = [s.sweep for s in seq if s.sweep is not None]
             sw_ce = [s.sweep_ce for s in seq if s.sweep_ce is not None]
-            igs, cross = self.terms.plan_terms(sw)
-            _, cross_ce = self.terms.plan_terms(sw_ce)
+            igs, cross, found = self.terms.plan_terms(sw)
+            _, cross_ce, found_ce = self.terms.plan_terms(sw_ce)
             last = seq[-1]
             ct = cfg.cost_time_per_min * dur / 60.0 if cfg.time_cost == "constant" else 0.0
             # Return's fuel is the reserved fuel home and its flight ends the
@@ -395,12 +398,14 @@ class Planner:
                 T[k]["c_timely"][i] = rates[k]["timely"] * dur_on
             for k in ("full", "goal_only"):
                 T[k]["u_confirm"][i] = cfg.pref_confirm * cross
+                T[k]["u_detect"][i] = cfg.pref_detect * found
                 T[k]["c_threat"][i] = cfg.cost_threat_per_min * thr / 60.0
                 T[k]["c_fuel"][i] = cfg.cost_fuel_short * last.fuel_eval
                 T[k]["c_time"][i] = ct
             T["full"]["ig_nav"][i] = ig
             T["full"]["ig_search"][i] = igs
             T["ce"]["u_confirm"][i] = cfg.pref_confirm * cross_ce
+            T["ce"]["u_detect"][i] = cfg.pref_detect * found_ce
             T["ce"]["c_threat"][i] = cfg.cost_threat_per_min * thr_ce / 60.0
             T["ce"]["c_fuel"][i] = cfg.cost_fuel_short * last.fuel_eval_ce
             T["ce"]["c_time"][i] = ct

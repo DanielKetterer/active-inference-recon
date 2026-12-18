@@ -211,8 +211,39 @@ def fixture(name, cfg=None):
                         [((18000, 40000), 5000), ((42000, 40000), 5000)],
                         [(27000, 44000), (34000, 36000), (12000, 20000)],
                         [(9, 15), (10, 16), (11, 15)], wind=(0.0, 20.0), b_deg=1.5, k=-0.03, cfg=cfg)
+    if name in ("threat_drift", "threat_drift_mirror"):
+        # N5 (sec. 11 ae): launch from a GPS-denied field. The jammed zone
+        # covers the base and the whole route north to the hot cells (y 0.5
+        # to 37.5 km). Flow is available but cannot see heading bias (sec.
+        # 4.3), so the true track rotates by -b about the base: with b = +3
+        # deg it drifts east, about 1.6 km by y = 33 km. The threat's edge
+        # clears the believed straight route north by 700 m, on the east. A
+        # landmark 2.5 km west of the route at y = 12 km gives a fix; a fix
+        # across a turn calibrates b. The mirror (b = -3 deg) drifts west,
+        # away from the threat: the control.
+        b = 3.0 if name == "threat_drift" else -3.0
+        x0 = (cfg.scenario.cells // 2 + 0.5) * (cfg.scenario.area / cfg.scenario.cells)
+        r = 7000.0
+        return _fixture(name, [_square(x0, 19000, 18500)],
+                        [((x0 + 700.0 + r, 33000.0), r)],
+                        [(x0 - 2500.0, 12000.0), (x0 - 12000.0, 30000.0), (50000.0, 50000.0)],
+                        [(10, 15), (10, 16), (11, 16)], wind=(0.0, 6.0), b_deg=b, k=0.02,
+                        cfg=cfg)
+    if name == "headwind_fuel_graded":
+        # N5 (sec. 11 af): headwind_fuel with a graded prior, so the fuel
+        # shadow price can move (the 2-valued fixture prior holds it flat).
+        # Value rises downwind (north), so the return leg is a headwind.
+        sc = fixture("headwind_fuel", cfg)
+        n = cfg.scenario.cells
+        rr, cc = np.mgrid[0:n, 0:n]
+        prior = 0.01 + 0.15 * (rr / (n - 1)) ** 1.5 * np.exp(-((cc - n / 2 + 0.5) / 6.0) ** 2)
+        for c, r_ in [(9, 15), (10, 16), (11, 15)]:
+            prior[r_, c] = 0.5
+        sc.name, sc.intel_prior = name, prior
+        return sc
     raise KeyError(f"unknown fixture {name!r} (scenes 5 and 6 come with N8, N9)")
 
 
 FIXTURES = ("calibrate_edge", "landmark_detour", "reacquire_gps", "headwind_fuel")
+N5_FIXTURES = ("threat_drift", "threat_drift_mirror", "headwind_fuel_graded")   # sec. 11 ae, af
 VARIANTS = ("calibrate_edge_noflow", "landmark_detour_noflow")      # sec. 11 t

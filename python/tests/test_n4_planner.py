@@ -64,7 +64,7 @@ def test_G_equals_sum_of_terms_and_decomposition_identities(evaluated):
     for mode in MODES:
         T = r["terms"][mode]
         G = G_of(r["terms"], mode)
-        direct = (-T["ig_nav"] - T["ig_search"] - T["u_confirm"] - T["v_togo"]
+        direct = (-T["ig_nav"] - T["ig_search"] - T["u_confirm"] - T["u_detect"] - T["v_togo"]
                   + T["c_threat"] + T["c_fuel"] + T["c_shadow"] + T["c_timely"]
                   + T["c_time"])
         assert np.allclose(G, direct, atol=1e-10)
@@ -116,6 +116,9 @@ def test_plan_terms_match_independent_recomputation(evaluated):
             ig = sum(ST.cell_terms(pl.terms.cell_q(*k), np.concatenate(v), cfg)[0]
                      for k, v in per.items())
             assert T["ig_search"][i] == pytest.approx(ig, abs=1e-9)
+            fd = sum(ST.detect_mass(pl.terms.cell_q(*k), np.concatenate(v),
+                                    cfg.sensors.camera_pd) for k, v in per.items())
+            assert T["u_detect"][i] == pytest.approx(cfg.mission.pref_detect * fd, abs=1e-9)
 
 
 def test_threat_probability_matches_monte_carlo():

@@ -358,6 +358,10 @@ class Mission:
                                          "by 14% (N4 tier-2 test)")
     confirm_threshold: float = _p(0.95, "", setting="spec, Mission level")
     pref_confirm: float = _p(3.0, "nats", assumed=(1.0, 6.0))
+    pref_detect: float = _p(3.0, "nats", assumed=(0.0, 6.0),
+                            note="sec. 11 ad (ruled Dec 18 2026): per unit of expected "
+                                 "probability mass found, for every agent. 0 is the "
+                                 "spec's baselines, which see value only in confirmations")
     cost_threat_per_min: float = _p(2.0, "nats/min", assumed=(0.5, 5.0))
     cost_fuel_short: float = _p(50.0, "nats", assumed=(20.0, 200.0))
     cost_time_per_min: float = _p(0.05, "nats/min", assumed=(0.0, 0.2),

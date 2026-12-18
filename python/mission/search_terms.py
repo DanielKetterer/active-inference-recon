@@ -5,6 +5,8 @@ plan's looks touch, the terms are
 
     IG_search,c = I(S_c; O_1..T)          (mutual information, nats)
     U_confirm,c = P(cell c's posterior crosses confirm_threshold)
+    U_detect,c  = P(target in c and at least one look detects it)
+                = sum_j q_j (1 - prod_t (1 - Pd f_jt))   (sec. 11 ad, exact)
 
 where S_c is the cell's categorical state (absent, or one of K^2
 sub-cells, sec. 5.2) and O_t the plan's reports. Looks are conditionally
@@ -246,6 +248,15 @@ def exact_terms(q, F, cfg):
     return HO - cond, cross
 
 
+def detect_mass(q, F, pd):
+    """Expected probability mass found in one cell (sec. 11 ad): the chance
+    that the target is in the cell and at least one of the looks F (T, K, K)
+    detects it. False alarms find nothing. Exact."""
+    f = F.reshape(F.shape[0], -1)                          # (T, K^2)
+    miss = np.prod(1.0 - pd * f, axis=0)                   # (K^2,)
+    return float((q[1:] * (1.0 - miss)).sum())
+
+
 class SearchTerms:
     """Plan-level IG_search and U_confirm from the agent's current map,
     with a cache keyed by the cell's belief and the looks on it."""
@@ -264,32 +275,38 @@ class SearchTerms:
         return np.concatenate([[1.0 - sub.sum()], sub.ravel()])
 
     def cell_value(self, c, r, bucket):
-        """(IG, P_cross) of one Sweep of cell (c, r) on that cell alone (V_togo)."""
+        """(IG, P_cross, mass found) of one Sweep of cell (c, r) on that cell
+        alone (V_togo)."""
         q = self.cell_q(c, r)
         key = ("one", q.tobytes(), bucket)
         if key not in self.cache:
-            self.cache[key] = cell_terms(q, template(1, bucket, self.key)[(0, 0)], self.cfg)
+            F = template(1, bucket, self.key)[(0, 0)]
+            self.cache[key] = (*cell_terms(q, F, self.cfg),
+                               detect_mass(q, F, self.cfg.sensors.camera_pd))
         return self.cache[key]
 
     def plan_terms(self, sweeps):
-        """sweeps: list of ((c, r), d, bucket). Returns (IG_search, E[#crossings])."""
+        """sweeps: list of ((c, r), d, bucket). Returns (IG_search,
+        E[#crossings], expected mass found)."""
         if not sweeps:
-            return 0.0, 0.0
+            return 0.0, 0.0, 0.0
         per_cell = {}
         for (c, r), d, bucket in sweeps:
             for (dc, dr), F in template(d, bucket, self.key).items():
                 cc, rr = c + dc, r + dr
                 if 0 <= cc < self.n and 0 <= rr < self.n:
                     per_cell.setdefault((cc, rr), []).append((d, bucket, dc, dr))
-        ig, cross = 0.0, 0.0
+        ig, cross, found = 0.0, 0.0, 0.0
         for (cc, rr), looks in per_cell.items():
             q = self.cell_q(cc, rr)
             key = (q.tobytes(), tuple(looks))
             if key not in self.cache:
                 F = np.concatenate([template(d, b, self.key)[(dc, dr)]
                                     for d, b, dc, dr in looks])
-                self.cache[key] = cell_terms(q, F, self.cfg)
-            a, b = self.cache[key]
+                self.cache[key] = (*cell_terms(q, F, self.cfg),
+                                   detect_mass(q, F, self.cfg.sensors.camera_pd))
+            a, b, fd = self.cache[key]
             ig += a
             cross += b
-        return ig, cross
+            found += fd
+        return ig, cross, found

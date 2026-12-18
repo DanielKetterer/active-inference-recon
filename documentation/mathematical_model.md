@@ -562,6 +562,18 @@ every case, against 7/10 and 9/10 at gamma 4, and the landmark detour now
 appears, driven by the covariance (`hypotheses.md`, N4, second results
 table).
 
+### Ruled Dec 18 2026, before any N5 run
+
+| # | Was | Problem | Ruling |
+|---|---|---|---|
+| ac | scene 1, calibrate at the edge | It has not happened in any form. At gamma 4 the agent calibrated by GPS turns while sweeping; the in-zone orbit that seemed to replace it came from the flat marginal (sec. 11 ab). At gamma 64 the agent never orbits | **Cut.** Recorded as "does not occur under this spec: turns with GPS, including a Sweep's, calibrate first." H4.1 to H4.3 stay as strict xfails, as the record. No fixture is tuned to make it happen (rule 8) |
+| ad | goal-only and certainty-equivalent value only confirmations (U_confirm) | One sweep from the prior almost never crosses 0.95, so on generated maps their 100th-best cell was worth 0 and their stake was about 0: nothing to aim for, and a comparison against them would show nothing | **U_detect for every agent:** pref_detect (3 nats, assumed 0 to 6) x the expected probability mass found, sum_j q_j (1 - prod_t (1 - Pd f_jt)) per touched cell, exact. It enters plans and V_togo's cell values. CE evaluates it with a perfectly known position (bucket -1), as it does U_confirm. On seed 0 the baselines' stake rises from about 0 to 3.7 nats (full 8.6). The full agent gets it too, so N4's gamma-64 table predates it. pref_detect = 0 is the spec's baselines |
+| ae | H4.4 failed: no agent ever enters a threat | No fixture puts drift where it costs. In every N4 fixture the agent calibrates with GPS before entering | **Fixture `threat_drift`:** launch inside the jammed zone, flow available (it cannot see b), b = +3 deg, so the truth rotates east of the belief (1.6 km at y = 33 km). A 7 km threat clears the believed straight route north by 700 m on the east; by dead reckoning, the truth would be 960 m inside for about 65 s. A landmark 2.5 km west of the route. **Control `threat_drift_mirror`:** b = -3 deg, the truth drifts away (2.3 km clear). The geometry was set before any run, from the fixture's own b, and is stated as such |
+| af | headwind_fuel's prior has two values | The fuel shadow price cannot move on a two-valued prior | **Fixture `headwind_fuel_graded`:** headwind_fuel with a prior that rises downwind (192 distinct values) |
+
+The spec's lawnmower baseline is not built yet; it is needed for the N5
+comparison on generated maps.
+
 **Defaults taken with these rulings (Dec 18 2026).**
 - The planner treats flow dropout as a thinned measurement schedule (rate times 1 - dropout). That is first-order expected information, not exact. The dropout rate is part of the known map (`Scenario.known()`), like terrain.
 - Fixture tests take the mode of the action marginal and report its probability. Demos and N5 sample from the marginal.

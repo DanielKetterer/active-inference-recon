@@ -329,3 +329,19 @@ What surprised me:
    and the new tests, the fast suite is 151.
 5. An integer count of affordable sweeps dropped both rates to 0 a whole
    sweep before the fuel was gone. The count is fractional now.
+
+## N5 setup: rulings ac to af (Dec 18 2026, before any N5 run)
+
+Scene 1 is cut (ac). Every agent now values expected probability mass
+found (ad), so the baselines have something to aim at: on seed 0 their
+stake went from about 0 to 3.7 nats. Two fixtures were built (ae, af):
+`threat_drift` (with its mirror control) and `headwind_fuel_graded`. Their
+geometry was checked by dead reckoning, not by flying an agent. The N5
+hypotheses H5.1 to H5.5 are in `hypotheses.md`, written before any run.
+
+What surprised me: with U_detect, the certainty-equivalent agent's cell
+values became nearly identical to goal-only's (seed 0: 3.72 against 3.72
+nats of stake). With no information terms, knowing your position exactly
+barely changes what a sweep is worth. Any difference between those two
+agents in N5 has to come from risk, not from search, which is what
+`threat_drift` is built to show.
