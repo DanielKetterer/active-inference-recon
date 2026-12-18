@@ -258,6 +258,15 @@ steps) came out of the build and are pending.
    loss is in flight, where the orbit drifts out of the 2 km fix range.
    Planning on the mean path cannot see that.
 
+8. **The agent dithers, and the reason is economic.** Between minutes 12
+   and 18 of the demo it zigzagged along the zone edge: competing plans
+   differed by about 0.01 nats. No test caught it. I first said a time cost
+   derived from fuel would fix it. Computed, it would not: a minute costs
+   only the 100th-best sweep's value, 0.007 nats/min in the fixtures,
+   below the 0.05 already set. Proposals z (fuel shadow price plus an
+   optional timeliness preference) and aa (a habit prior that commits to
+   the current plan) are drafted in model sec. 11, not built.
+
 **Timing (two cores, measured in the protocol).** A decision takes 2.6 to
 3.1 s (up to 2,379 rollouts). The batched rollout's small-matrix numpy
 overhead is now most of it. An hour of mission is about 30 decisions and 1

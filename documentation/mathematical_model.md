@@ -502,6 +502,20 @@ is fixed. The page says that the other aircraft are not modeled.
 
 | y | (model sec. 6) P propagated at `covariance_step` (5 s) | Through a 45 deg orbit (5.5 deg/s) a 5 s step averages 27 deg of heading into one update. The tier-2 test caught the planner overstating an orbit's calibration information by 19%; against a noise-free, real-rate filter on the same path the step alone accounted for 16% | A planner step also closes after `covariance_max_turn` (10 deg) of heading change: straight flight keeps 5 s steps, turns get about 2 s. The orbit's error against flown flights fell to 7% |
 
+### Proposed after N4 (Dec 18 2026): drafted, not built, pending a ruling
+
+Both answer one observation. In the N4 demo, between minutes 12 and 18, the
+agent zigzagged along the zone edge (NW, W, S, E, N, W, W, W). The competing
+plans differed by about 0.01 nats, so each replan was close to a coin toss,
+and nothing carries intent from one decision to the next. The reflex level's
+hysteresis (sec. 8) does not touch this: it governs takeover between levels,
+not successive decisions within one.
+
+| # | Now | Finding | Proposal |
+|---|---|---|---|
+| z | `cost_time_per_min` = 0.05 nats/min, assumed | Derived from the fuel budget, a minute is worth less, not more. A lost minute costs the value of the last sweep the budget would have afforded. With `coverage_fraction` 0.25 that is the 100th-best cell: 0.007 nats/min in the fixtures (whose best cell earns 0.39 nats/min), 0.009 to 0.018 in generated seeds 0 to 4. The constant already overcharges 3 to 7x. So under these preferences the dithering is economically almost free, and a fuel-derived cost will not stop it | **Two parts, each its own logged term.** (1) **Fuel shadow price**, recomputed at each decision: the value rate of the last sweep the remaining on-station time affords. It is small early and rises as fuel runs down or a headwind shrinks the budget, which is where scene 4 should bite. (2) **Timeliness, a stated preference outside fuel**: reconnaissance loses value with a half-life tau, so a minute costs (ln 2 / tau) x the value at stake. It is off unless Daniel sets tau; the fuel model cannot supply it. If neither part is wanted, keep the constant and say on the page that it is a preference, not a derived cost |
+| aa | each replan starts from scratch | With near-ties, selection is noise | **A habit prior over policies** (the E term of active inference, the same device as the reflex level's habit on Continue): q(pi) proportional to E(pi) exp(-gamma G(pi)), with ln E = `commit_bonus` for plans that begin with the previous plan's next primitive, 0 otherwise. A new plan wins only if it beats continuing by commit_bonus / gamma nats in G (0.1 nats at commit_bonus 0.4, gamma 4: ten times the ties seen, about a tenth of one sweep's information). G and its identities are untouched; ln E is logged beside it. `commit_bonus = 0` is the ablation and reproduces N4 exactly. Tests: identical to N4 at 0; keeps the tail on a tie; still switches when a detection or fix moves a plan by more than the margin. Cost: reaction to new evidence can lag by at most that margin |
+
 **Defaults taken with these rulings (Dec 18 2026).**
 - The planner treats flow dropout as a thinned measurement schedule (rate times 1 - dropout). That is first-order expected information, not exact. The dropout rate is part of the known map (`Scenario.known()`), like terrain.
 - Fixture tests take the mode of the action marginal and report its probability. Demos and N5 sample from the marginal.

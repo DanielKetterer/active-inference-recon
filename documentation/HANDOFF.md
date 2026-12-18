@@ -10,7 +10,10 @@
 - Next: **N5, mission comparison**, then N6 (release 1), then N6b, N7, N8, N9.
 - **Pending rulings from N4** (model sec. 11): v (value to go), w (IG_nav at
   a decision resolution), x (threat quadrature), y (turn-limited planner
-  steps). r was amended (net, not per step). Ask Daniel before N5 runs.
+  steps). r was amended (net, not per step). Drafted after N4, not built:
+  z (time cost: fuel shadow price plus optional timeliness) and aa (habit
+  prior that commits to the current plan, against dithering). Ask Daniel
+  before N5 runs.
 - The spec PDF is Daniel's ("Spec: Active inference for GPS-denied
   reconnaissance"). Attach it again in the new chat.
 
