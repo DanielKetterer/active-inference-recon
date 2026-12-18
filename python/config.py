@@ -232,6 +232,9 @@ class Sensors:
     inertial_rate_noise: float = _p(0.002, "rad/s", assumed=(0.0005, 0.01))
     inertial_accel_noise: float = _p(0.05, "m/s^2", assumed=(0.01, 0.2))
     inertial_drift_tau: float = _p(600.0, "s", assumed=(300.0, 3600.0))
+    inertial_drift_std: float = _p(0.001, "rad/s", assumed=(0.0002, 0.005),
+                                   note="stationary std of the Gauss-Markov rate drift")
+    attitude_noise: float = _p(0.2 * DEG, "rad", assumed=(0.05 * DEG, 1 * DEG))
     flow_rel_std: float = _p(0.05, "", setting="spec, Sensors table",
                              note="per-axis std = 5% of airspeed")
     flow_interval: float = _p(2.0, "s", assumed=(1.0, 5.0))
@@ -240,6 +243,7 @@ class Sensors:
                               note="no flow above this bank (spec: high bank "
                                    "interrupts optical flow)")
     landmark_std: float = _p(30.0, "m", setting="spec, Sensors table")
+    landmark_interval: float = _p(5.0, "s", assumed=(1.0, 10.0))
     landmark_range: float = _p(2000.0, "m", setting="spec, Sensors table")
     camera_pd: float = _p(0.85, "", setting="spec, Sensors table")
     camera_pfa: float = _p(0.02, "", setting="spec, Sensors table")
@@ -271,6 +275,14 @@ class Scenario:
     targets: tuple = _p((4, 8), "", setting="spec, Scenario")
     wind_speed: tuple = _p((0.0, 25.0), "m/s", setting="spec, Scenario")
     intruders: tuple = _p((0, 3), "", setting="spec, Scenario")
+    turbulence: str = _p("light", setting="spec, Environment: light or moderate")
+    cell_sweep_time: float = _p(220.0, "s", assumed=(180.0, 260.0),
+                                note="racetrack over one 3 km cell at cruise: 3 lanes "
+                                     "with run-outs and 45 deg turns took 219 s in the "
+                                     "N1 demo (R1 guessed 150 s)")
+    transit_allowance: float = _p(2.0, "", assumed=(1.0, 3.0),
+                                  note="budget adds this many area diagonals of "
+                                       "transit at cruise")
     coverage_fraction: float = _p(0.25, "", setting="R1 ruling, Dec 18 2026: one "
                                   "aircraft's share of a multi-aircraft search "
                                   "(the spec's 0.70 is the whole area)",

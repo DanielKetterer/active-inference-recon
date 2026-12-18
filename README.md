@@ -8,28 +8,48 @@ project: Python computes, the page replays.
 
 ## Status
 
-**R1 (reading check, before any simulation code).** This stage contains:
+| Stage | State |
+|---|---|
+| R1: reading check | done; all departures from the spec accepted (model sec. 11) |
+| N1: aircraft and world | done: 80 tests passing |
+| N2: navigation filter | next |
 
-- `documentation/mathematical_model.md`: every equation the code will
-  implement, the findings from checking the spec, and the departures from
-  the spec that await a ruling (sec. 11).
-- `python/config.py`: every parameter, each marked `public` (cited),
-  `setting` (a scenario choice from the spec) or `assumed` (with a sweep
-  range). Derived quantities come from `derived()`.
-- `python/analysis/observability.py`: the navigation model's observability
-  check.
-- Tests for all of the above.
+N1 contains:
 
-Milestones N1 to N9 follow the spec, starting after the R1 review.
+- `aircraft/guidance3dof.py`: the 3-DOF guidance model with limits, a stall
+  margin and fuel flow from the drag polar.
+- `world/wind.py`: steady wind plus Dryden turbulence (MIL-F-8785C),
+  discretized exactly.
+- `world/zones.py`, `world/scenario.py`: jammed and threat zones,
+  landmarks, the seeded generator and four fixtures.
+- `sensors/`: GPS, air data, heading, inertial, optical flow, landmark fix,
+  search camera and traffic sensor.
+- `demos/demo_n1.py`: a scripted flight through the `calibrate_edge`
+  fixture. The pilot reads the true state, which is allowed only because
+  there is no agent yet.
+
+![N1 demo](documentation/figures/n1_demo.png)
+
+`documentation/milestone_notes.md` records what each milestone built, what
+it left out, and what surprised me.
+
+Not yet built, as stated limitations:
+
+- the agent itself (N2 onward)
+- the vertical gust (N7)
+- microburst cells (N9)
+- intruder motion (N8)
+- fixtures for scenes 5 and 6
 
 ## Run
 
     cd python
-    python -m pytest -q          # 27 tests
-    python config.py             # derived aircraft quantities and provenance counts
+    python -m pytest -q              # 80 tests, about 7 s
+    python -m demos.demo_n1          # the N1 flight and figure
+    python config.py                 # derived aircraft quantities and provenance counts
     python -m analysis.observability
 
-NumPy and SciPy only. No torch, no GPU.
+NumPy, SciPy and Matplotlib only. No torch, no GPU.
 
 ## Data sources
 

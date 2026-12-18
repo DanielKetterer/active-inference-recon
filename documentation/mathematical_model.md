@@ -381,16 +381,17 @@ later ablation.
 
 ## 10. Scenario budget: one aircraft's share (ruled)
 
-A 3 km cell takes about 150 s to sweep. Searching 70% of 400 cells (the
-spec's calm-air budget) is about 11.7 h of sweeping alone, about 420k
-3-DOF steps at 10 Hz. The spec's compute estimate assumes a 90-minute
-mission (54k steps). The two disagree by a factor of about 8.
+A 3 km cell takes about 220 s to sweep. That was measured in the N1 demo:
+three lanes with run-outs and 45 deg turns. R1 had guessed 150 s.
+Searching 70% of 400 cells (the spec's calm-air budget) is then about 17 h
+of sweeping alone, about 620k 3-DOF steps at 10 Hz. The spec's compute
+estimate assumes a 90-minute mission (54k steps), about 11x fewer.
 
 | coverage_fraction | Sweep time | 3-DOF steps |
 |---|---|---|
-| 0.25 (R1 default) | 4.2 h | 150k |
-| 0.50 | 8.3 h | 300k |
-| 0.70 (spec) | 11.7 h | 420k |
+| 0.25 (ruled) | 6.1 h | 220k |
+| 0.50 | 12.2 h | 440k |
+| 0.70 (spec) | 17.1 h | 616k |
 
 Any fraction below 1 still makes headwinds bind. Ruling: in practice an
 area like this is covered on time by several aircraft, so the model flies
