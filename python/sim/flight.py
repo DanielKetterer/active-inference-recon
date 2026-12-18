@@ -27,12 +27,13 @@ from sensors.optical_flow import OpticalFlow
 from sensors.landmark import LandmarkFix
 from sensors.camera import Camera
 from estimation.nav_ekf import NavEKF
+from estimation.search_map import SearchMap
 
 ALL = ("gps", "flow", "landmark", "camera")
 
 
 def fly(sc, legs, seed=0, cfg=None, dt=0.1, heading0=None, use=ALL, flow_dropout=None,
-        turbulence=True, max_time=6 * 3600.0, log_every=1.0, on_step=None):
+        turbulence=True, max_time=6 * 3600.0, log_every=1.0, on_step=None, search=False):
     cfg = cfg or Config()
     rng = np.random.default_rng(seed)
     g = Guidance3DOF(cfg)
@@ -69,7 +70,9 @@ def fly(sc, legs, seed=0, cfg=None, dt=0.1, heading0=None, use=ALL, flow_dropout
                          gh[0], gh[1]])
 
     rows = {k: [] for k in ("t", "x_true", "m", "P", "gps_up", "phi", "leg")}
-    cam_reports = []                       # (t, detect, m_xy, P_xy) for N3
+    cam_reports = []                       # (t, detect, m_xy, P_xy, true_xy)
+    smap = SearchMap(sc.intel_prior, sc.cell, cfg) if search else None
+    looks = []                             # per-look search records (N3)
     leg, lane_i, turned, prev_psi = 0, 0, 0.0, s.psi
     t, next_log, straight_until = 0.0, 0.0, None
     while leg < len(legs) and t < max_time:
@@ -137,6 +140,12 @@ def fly(sc, legs, seed=0, cfg=None, dt=0.1, heading0=None, use=ALL, flow_dropout
                 ekf.predict_to(t)
                 cam_reports.append((t, r["detect"], ekf.m[:2].copy(), ekf.P[:2, :2].copy(),
                                     np.array([s.x, s.y])))
+                if smap is not None:
+                    rec = smap.update(r["detect"], ekf.m[:2], ekf.P[:2, :2])
+                    rec.update(t=t, m=ekf.m[:2].copy(), P=ekf.P[:2, :2].copy(),
+                               true=np.array([s.x, s.y]), entropy=smap.entropy(),
+                               cell_probs=smap.cell_probs())
+                    looks.append(rec)
         if t + 1e-9 >= ekf.t + cfg.nav.predict_dt:
             ekf.predict_to(t)
         ekf.add_inputs(Vm, pm)
@@ -157,6 +166,8 @@ def fly(sc, legs, seed=0, cfg=None, dt=0.1, heading0=None, use=ALL, flow_dropout
     out = {k: np.array(v) for k, v in rows.items()}
     out["fe"] = ekf.log
     out["cam"] = cam_reports
+    out["looks"] = looks
+    out["search_map"] = smap
     out["completed"] = leg >= len(legs)
     out["scenario"] = sc
     return out

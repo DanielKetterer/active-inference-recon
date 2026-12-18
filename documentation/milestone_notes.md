@@ -121,3 +121,55 @@ below). The spec's N2 results:
    with flow dropouts. N4's planner will decide by information gain, and if
    it skips the orbit, that is the right answer for that scenario. I won't
    tune the fixture until it orbits (rule 8).
+
+## N3. Search map (Dec 18 2026)
+
+**Built**
+- `world/geometry.py`: the exact area of a disk inside a rectangle.
+- `estimation/search_map.py`: a categorical per cell over sub-cell
+  location, attribution through the position belief, free energy per look,
+  and expected information per look.
+- The harness now updates the map at every camera look.
+- `demos/demo_n3.py`: the demo and figure.
+
+**Tests:** 13 new, 124 in all, all passing.
+- With zero position uncertainty, the update matches hand-computed Bayes to
+  1e-12.
+- Attribution matches a quasi-Monte Carlo over positions within 1%, at
+  sigma 300 m, sigma 1.5 km, and a skewed ellipse.
+- A wider ellipse spreads a detection over more cells and teaches strictly
+  less: from 1 cell and 0.39 nats at zero sigma to 81 cells and 0.03 nats at
+  2.5 km.
+- The summed VFE equals the summed surprise.
+- Expected information equals the KL averaged over outcomes.
+- Repeated looks deplete only the ground they cover.
+
+**Demo:** the same sweep over a target cell, flown twice in the
+`reacquire_gps` fixture. With optical flow, the belief is about 200 m and
+the target's cell climbs from 0.50 to 0.86. Without flow, after a straight
+entry, the belief is about 2.7 km and the actual error 5.3 km. The target's
+cell stays at 0.52, and a neighboring cell is raised to 0.62 instead. That
+is "poor navigation directly degrades search", measured.
+
+**What surprised me**
+
+1. **The spec's Bernoulli per cell does not fit its own sensor.** The 1 km
+   footprint against 3 km cells made each look a partial and overlapping
+   test of a cell, and a plain Bernoulli piles up false certainty that a cell
+   is empty. Sub-cells fix it without changing what the map shows.
+2. **"Sigma points are enough" is true only while the belief is smaller
+   than the footprint.** Past that, Gauss-Hermite nodes are spaced wider
+   than the disk, and the expectation turns into a handful of discrete
+   footprints: it doubled the information credited to a detection at 1.5 km.
+   The raster convolution is exact in the limit and runs in about 1 ms.
+3. **A wide belief was hard to produce.** Any turn while GPS is up
+   calibrates heading bias, and flow pins along-track drift, so the first
+   three attempts at a "wide" run stayed under 100 m. It took a straight
+   entry with no flow. Then the one direction GPS never saw in straight
+   flight (airspeed scale against along-track wind) drifted the estimate
+   5 km in 15 minutes. That sharpens the N2 finding about scene 1: the orbit
+   at the edge matters exactly when flow is unreliable and the agent would
+   otherwise enter straight.
+4. **Detections can raise entropy.** Lifting a 5% cell toward 20% makes it
+   more uncertain, so map entropy is the wrong scoreboard. The demo plots
+   the target cell's probability, and information is measured as KL.

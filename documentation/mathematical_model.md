@@ -201,21 +201,33 @@ Consequences, which are the point of the mission level:
   only on their sum, which flow measures, so with flow available the orbit
   at the edge buys little (sec. 11 n).
 
-### 4.4 Search attribution
+### 4.4 Search attribution (N3, as built)
 
-A look at true pose s_t covers footprint A(s_t). The agent attributes the
-report to cells through its belief. For cell c:
+A look at the true pose s covers the footprint A(s), a disk of radius
+r = swath/2. A target sits uniformly within its sub-cell (sec. 5.2). The
+agent knows only N(m, P), so for sub-cell j:
 
-    c_cell = P(c in A | belief) = E_{N(m_t, P_t)}[1{c in A(s)}]
+    f_j = E_{s ~ N(m, P)} [ |A(s) n j| / |j| ]
 
-This uses 2-D sigma points over position, plus a 13x13 quadrature check in
-the tests. The effective channel for that cell is:
+The overlap areas are exact, in closed form: `world/geometry.py`. The
+expectation is taken one of two ways, depending on the belief's narrowest
+axis:
 
-    P(detect | present) = c_cell Pd + (1 - c_cell) Pfa,   P(detect | absent) = Pfa
+- **sigma_min < 150 m:** 9x9 Gauss-Hermite over the aircraft's position.
+- **wider:** a raster. The probability that the aircraft was within r of a
+  point x is the Gaussian's pixel masses convolved (FFT) with the disk's
+  exact pixel overlaps. f_j is that probability averaged over the
+  sub-cell, on a grid of spacing about sigma_min / 3.
 
-This treats a look that missed the cell as reporting on empty ground. That
-is consistent with the independence assumption, and it is stated on the
-page. A wide ellipse lowers c_cell everywhere, so each look teaches less.
+Gauss-Hermite alone fails once the belief is wider than the footprint (sec.
+11 p). Both routes match a quasi-Monte Carlo over positions to within 1%
+of the largest f, in the tests. The channel for sub-cell j is:
+
+    P(detect | target in j) = f_j Pd + (1 - f_j) Pfa,   P(detect | no target) = Pfa
+
+A look that missed a target's ground is treated as reporting on empty
+ground. That is the cells-are-independent approximation, and it is stated
+on the page.
 
 ---
 
@@ -266,10 +278,25 @@ F equals the surprise to about 1e-14 on every update of a full flight.
 the ruled acceptance criterion. It is conservative by about 15 to 20%: ANEES
 is about 4.9 for 6 states, against a two-sided band of 5.4 to 6.7 (sec. 11 m).
 
-### 5.2 Search map (N3)
+### 5.2 Search map (N3, as built)
 
-Each cell holds Bern(p_c) with the intel prior. A look applies Bayes per
-cell through the channel in sec. 4.4.
+Each cell holds a categorical over K^2 + 1 states: no target, or the target
+in sub-cell j (K = 6, so 500 m sub-cells). This is sec. 11 o. The cell's
+Bernoulli probability is p_c = sum_j q_j, and it is what the map shows. The
+intel prior is spread evenly over a cell's sub-cells.
+
+A look updates every touched cell by exact Bayes over its states. The look's
+free energy is the sum over touched cells of the categorical VFE. A cell's
+F equals its surprise -ln p(o), and the code's VFE agrees with the
+carried-over `discrete_vfe` to 1e-12. Cells the look cannot have touched
+are skipped: their likelihood is flat, so the update leaves them unchanged.
+
+The information gained by an update is measured as sum_c KL[posterior_c ||
+prior_c]. Entropy reduction is the wrong measure here: a detection that
+lifts a 5% cell toward 20% raises its entropy, even though it carries
+information. The expected information of a planned look is the mutual
+information I(o; cells). It equals the KL averaged over both outcomes, to
+1e-9 in the tests, and it is the IG_search term of sec. 6.
 
 ### 5.3 Traffic IMM (N8)
 
@@ -445,6 +472,14 @@ is fixed. The page says that the other aircraft are not modeled.
 | l | (implementation) | Linearizing at the same noisy air-data sample that sits in the innovation biased k by about 0.03 per 100 s | Linearize at the previous interval's averaged inputs; tested |
 | m | average NEES within the 95% band | The filter is conservative by about 15 to 20%. Its gust model is first order in the world frame, while the truth's lateral Dryden gust is second order in the body frame | **Ruled Dec 18 2026:** the criterion is "never overconfident". A regression guard fails if the conservatism passes 25% |
 | n | scene 1, calibrate at the edge | With flow available, b calibrates in straight flight and k does not matter for position. In the fixture, the orbit lowers in-zone sigma only from 59 m to 55 m (73 m to 63 m without flow) | **Flag for N4:** the scene may not happen on short transits. Where it will: long stays in a zone with flow dropouts. Report, do not tune (rule 8) |
+
+### Added in N3
+
+| # | Spec says | Problem | What N3 did |
+|---|---|---|---|
+| o | a Bernoulli per cell | A 1 km footprint covers at most 9% of a 3 km cell, and successive looks overlap. A per-cell Bernoulli counts every look as a fresh test of the whole cell. After 50 misses over the same ground it drops a 0.30 cell below 0.05, while the honest answer is 0.27, because only the ground seen is ruled out | A categorical per cell over "no target" or one of 36 sub-cells. The map still shows the cell's Bernoulli. Still 400 independent cells |
+| p | "sigma points over position are enough" | They are not once the belief is wider than the footprint. At 1.5 km, 9x9 Gauss-Hermite overstates the information in a detection about 2x (0.123 nats against 0.064), because its nodes see a few discrete disks | Gauss-Hermite below 150 m, an FFT raster above. Both are within 1% of a quasi-Monte Carlo |
+| q | scene 1 (refines n) | A wide belief takes a straight entry with no flow. Any turn with GPS calibrates b, and flow fixes along-track drift. With a straight entry and no flow, the unobservable airspeed-scale and along-wind pair drifts the dead-reckoned position 5 km in 15 min | Scene 1 happens when flow is unreliable and the agent would otherwise enter straight. Then the orbit, or any turn while GPS is still up, is worth its fuel. N4's planner sees this through the predicted covariance |
 
 ---
 

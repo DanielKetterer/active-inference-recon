@@ -320,6 +320,22 @@ class NavFilter:
     nees_band: float = _p(0.95, "", setting="spec, N2")
 
 
+# -------------------------------------------------------------- search map
+@dataclass
+class Search:
+    sub_per_cell: int = _p(6, "", assumed=(4, 10),
+                           note="sub-cells per cell side (500 m at 6). Each cell holds "
+                                "a categorical over absent / which sub-cell, so repeated "
+                                "overlapping looks are not counted as fresh evidence "
+                                "(model sec. 5.2)")
+    gh_nodes: int = _p(9, "", assumed=(5, 15),
+                       note="Gauss-Hermite nodes per axis for attribution under the "
+                            "position belief")
+    reach_sigmas: float = _p(4.5, "", assumed=(3.5, 6.0),
+                             note="sub-cells beyond this many position sigmas plus the "
+                                  "footprint radius are not touched by a look")
+
+
 # ---------------------------------------------------------------- planning
 @dataclass
 class Mission:
@@ -388,6 +404,7 @@ class Config:
     limits: Limits = field(default_factory=Limits)
     atmosphere: Atmosphere = field(default_factory=Atmosphere)
     microburst: Microburst = field(default_factory=Microburst)
+    search: Search = field(default_factory=Search)
     sensors: Sensors = field(default_factory=Sensors)
     scenario: Scenario = field(default_factory=Scenario)
     nav: NavFilter = field(default_factory=NavFilter)

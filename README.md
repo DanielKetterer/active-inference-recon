@@ -13,7 +13,8 @@ project: Python computes, the page replays.
 | R1: reading check | done; all departures from the spec accepted (model sec. 11) |
 | N1: aircraft and world | done |
 | N2: navigation filter | done (NEES criterion ruled: never overconfident) |
-| N3: search map | next |
+| N3: search map | done |
+| N4: mission EFE | next |
 | N6b: play mode | added to the plan: `documentation/plan.md` |
 
 N1 contains:
@@ -37,6 +38,12 @@ module carried over from the maze, and the flight harness (`sim/flight.py`).
 
 ![N2 demo](documentation/figures/n2_demo.png)
 
+N3 adds the search map (`estimation/search_map.py`): reports attributed
+through the position belief, with exact footprint geometry
+(`world/geometry.py`).
+
+![N3 demo](documentation/figures/n3_demo.png)
+
 `documentation/milestone_notes.md` records what each milestone built, what
 it left out, and what surprised me.
 
@@ -51,10 +58,11 @@ Not yet built, as stated limitations:
 ## Run
 
     cd python
-    python -m pytest -q              # 111 tests, about 40 s
+    python -m pytest -q              # 124 tests, about 55 s
     python -m pytest -q -m "not slow"   # skip the 50-seed runs
     python -m demos.demo_n1          # the N1 flight and figure
     python -m demos.demo_n2          # the filter, plus 50-seed consistency (about 30 s)
+    python -m demos.demo_n3          # the same sweep with a tight and a wide belief
     python config.py                 # derived aircraft quantities and provenance counts
     python -m analysis.observability
 
