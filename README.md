@@ -12,7 +12,7 @@ project: Python computes, the page replays.
 |---|---|
 | R1: reading check | done; all departures from the spec accepted (model sec. 11) |
 | N1: aircraft and world | done |
-| N2: navigation filter | done, except one known failure awaiting a ruling (see notes) |
+| N2: navigation filter | done (NEES criterion ruled: never overconfident) |
 | N3: search map | next |
 | N6b: play mode | added to the plan: `documentation/plan.md` |
 
@@ -51,7 +51,7 @@ Not yet built, as stated limitations:
 ## Run
 
     cd python
-    python -m pytest -q              # 111 tests (2 known failures marked), about 40 s
+    python -m pytest -q              # 111 tests, about 40 s
     python -m pytest -q -m "not slow"   # skip the 50-seed runs
     python -m demos.demo_n1          # the N1 flight and figure
     python -m demos.demo_n2          # the filter, plus 50-seed consistency (about 30 s)

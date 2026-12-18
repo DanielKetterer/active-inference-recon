@@ -199,19 +199,22 @@ def _anees(runs, gps_up, every=30, min_runs=10):
 @pytest.mark.slow
 @pytest.mark.parametrize("gps_up", [True, False], ids=["outside", "inside"])
 def test_filter_is_never_overconfident(fifty_runs, gps_up):
-    """The safety-relevant half of the NEES test: average NEES over 50 seeds
-    stays below the upper 97.5% chi-square bound at (almost) every time."""
+    """N2's NEES acceptance test, as ruled (Dec 18 2026): average NEES over
+    50 seeds stays below the upper 97.5% chi-square bound at (almost) every
+    time, inside and outside zones. The spec's two-sided band is replaced:
+    the filter is conservative by design of its gust model (model sec. 11 m)."""
     a = _anees(fifty_runs, gps_up)
     assert np.mean(a[:, 0] <= a[:, 2]) >= 0.95
 
 
 @pytest.mark.slow
-@pytest.mark.xfail(strict=True, reason="N2 finding: the filter is conservative by about "
-                   "15-20% (ANEES about 4.9 for 6 states). The gust model is first order "
-                   "in the world frame; the truth's lateral Dryden gust is second order in "
-                   "the body frame. Awaiting a ruling (milestone_notes.md, N2).")
 @pytest.mark.parametrize("gps_up", [True, False], ids=["outside", "inside"])
-def test_average_nees_lies_within_the_95_percent_band(fifty_runs, gps_up):
-    """The spec's N2 test, as written: two-sided band, 6 states, 50 seeds."""
+def test_conservatism_stays_bounded(fifty_runs, gps_up):
+    """Regression guard, not the acceptance criterion. Daniel ruled (Dec 18
+    2026) that N2's NEES criterion is "never overconfident" (the test
+    above). As built, the filter is conservative by 15 to 20% (median ANEES
+    about 4.9 for 6 states), because its gust model is simpler than the
+    truth's. This guard fails if that conservatism grows past 25%, which
+    would start to distort the information gains the planner sees (N4)."""
     a = _anees(fifty_runs, gps_up)
-    assert np.mean((a[:, 1] <= a[:, 0]) & (a[:, 0] <= a[:, 2])) >= 0.90
+    assert np.median(a[:, 0]) >= 0.75 * 6

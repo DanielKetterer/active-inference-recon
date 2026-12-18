@@ -262,9 +262,9 @@ tests.
 **Free energy:** every update reports F, complexity, accuracy and surprise.
 F equals the surprise to about 1e-14 on every update of a full flight.
 
-**Consistency over 50 seeds:** the filter is never overconfident. It is
-conservative by about 15 to 20%: ANEES is about 4.9 for 6 states, against a
-band of 5.4 to 6.7 (sec. 11 m).
+**Consistency over 50 seeds:** the filter is never overconfident, which is
+the ruled acceptance criterion. It is conservative by about 15 to 20%: ANEES
+is about 4.9 for 6 states, against a two-sided band of 5.4 to 6.7 (sec. 11 m).
 
 ### 5.2 Search map (N3)
 
@@ -436,14 +436,14 @@ is fixed. The page says that the other aircraft are not modeled.
 | h | Precision arbitration | Equivalent to a threshold while the upper precisions are constant | Constant by default; offer confidence-tracking pi_tactical (sec. 8) |
 | i | IMM, "F equals surprise" in the free energy accounting | Exact only against the IMM's own merged prior | State it; the N8 enumeration test uses a tolerance |
 
-### Added in N2 (awaiting a ruling where marked)
+### Added in N2
 
 | # | Spec says | Problem | What N2 did |
 |---|---|---|---|
 | j | a 6-state EKF | With gusts treated as white noise, the filter was 3x overconfident in wind with 1 Hz GPS velocity, or 1.5x conservative in position if velocity was thinned out | Added 2 gust states (first-order Gauss-Markov). The spec's 6 states are scored as their marginal |
 | k | wind as world-frame states | Flow-only flight gave b 500x spurious information over 10 min, because Jacobians re-linearized at a moving wind estimate (the classic EKF spurious-observability failure) | Hold the wind in the heading sensor's frame, where flow cannot involve b by construction. `wind_world()` converts back |
 | l | (implementation) | Linearizing at the same noisy air-data sample that sits in the innovation biased k by about 0.03 per 100 s | Linearize at the previous interval's averaged inputs; tested |
-| m | average NEES within the 95% band | The filter is conservative by about 15 to 20%. Its gust model is first order in the world frame, while the truth's lateral Dryden gust is second order in the body frame | **Ruling needed.** The spec's test is kept and marked as a known failure. A passing test checks the safety-relevant half: never overconfident |
+| m | average NEES within the 95% band | The filter is conservative by about 15 to 20%. Its gust model is first order in the world frame, while the truth's lateral Dryden gust is second order in the body frame | **Ruled Dec 18 2026:** the criterion is "never overconfident". A regression guard fails if the conservatism passes 25% |
 | n | scene 1, calibrate at the edge | With flow available, b calibrates in straight flight and k does not matter for position. In the fixture, the orbit lowers in-zone sigma only from 59 m to 55 m (73 m to 63 m without flow) | **Flag for N4:** the scene may not happen on short transits. Where it will: long stays in a zone with flow dropouts. Report, do not tune (rule 8) |
 
 ---

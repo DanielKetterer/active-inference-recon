@@ -72,8 +72,9 @@ built with half the scale length, so it is not vacuous.
   a test pilot who reads the truth.
 - `demos/demo_n2.py`: the demo and figure.
 
-**Tests:** 111 in all: 109 pass, and 2 are the spec's two-sided NEES test,
-kept and marked as a known failure (see 4 below). The spec's N2 results:
+**Tests:** 111, all passing. NEES criterion, ruled Dec 18 2026: never
+overconfident. A guard also fails if the conservatism passes 25% (see 4
+below). The spec's N2 results:
 
 - F equals the surprise on every update, to about 1e-14.
 - Flow-only flight never shrinks the heading-bias variance, straight or
@@ -108,8 +109,8 @@ kept and marked as a known failure (see 4 below). The spec's N2 results:
    model's shape: first order and isotropic, against the truth's
    second-order lateral Dryden gust in body axes. Matching it exactly takes
    3 gust states in body axes. I tested a truth with the matched shape, and
-   it closed about half the gap. I stopped there and am asking for a ruling
-   rather than tuning further.
+   it closed about half the gap. Daniel ruled that "never overconfident" is
+   the criterion, so the simpler gust model stays.
 5. **Scene 1 may not happen as written.** GPS and flow together fix b in
    straight flight, because they see the same velocity in two frames. The
    airspeed scale stays unknown, but along-track drift depends only on the
