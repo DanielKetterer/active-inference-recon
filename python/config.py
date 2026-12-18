@@ -202,7 +202,7 @@ class Atmosphere:
 class Microburst:
     """Oseguera-Bowles cells (N9). See mathematical_model.md sec. 3.3 for why
     they sit on the approach to base by default."""
-    scope: str = _p("approach", setting="R1 default, pending Daniel's ruling",
+    scope: str = _p("approach", setting="R1 ruling, Dec 18 2026 (model sec. 3.3)",
                     note="'approach': cells on the low-altitude return leg; "
                          "'aloft': downdraft cores at mission altitude")
     radius: float = _p(1000.0, "m", assumed=(600.0, 1500.0), note="downdraft radius R")
@@ -271,11 +271,12 @@ class Scenario:
     targets: tuple = _p((4, 8), "", setting="spec, Scenario")
     wind_speed: tuple = _p((0.0, 25.0), "m/s", setting="spec, Scenario")
     intruders: tuple = _p((0, 3), "", setting="spec, Scenario")
-    coverage_fraction: float = _p(0.25, "", setting="R1 default, pending Daniel's "
-                                  "ruling (spec says 0.70)",
+    coverage_fraction: float = _p(0.25, "", setting="R1 ruling, Dec 18 2026: one "
+                                  "aircraft's share of a multi-aircraft search "
+                                  "(the spec's 0.70 is the whole area)",
                                   note="share of the area the on-station budget "
                                        "can search in calm air; see "
-                                       "mathematical_model.md sec. 8")
+                                       "mathematical_model.md sec. 10")
 
 
 # ----------------------------------------------------------- navigation EKF

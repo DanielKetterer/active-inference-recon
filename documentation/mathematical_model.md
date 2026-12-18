@@ -1,8 +1,8 @@
 # Mathematical model, R1 draft (before any simulation code)
 
-Status: **R1, for review.** Each equation here is what the code will
-implement. Section 11 lists where this draft departs from the spec, and why.
-Each item there waits for a ruling. All information quantities are in nats.
+Status: **R1, reviewed Dec 18 2026.** Each equation here is what the code
+will implement. Section 11 lists where this model departs from the spec, and
+why. Daniel accepted every proposal there as written. All information quantities are in nats.
 "Surprise" means -ln p(o). G is "lower is better".
 
 Parameters are named as `group.field` in `python/config.py`. Each one is
@@ -98,7 +98,7 @@ result at 20,000 ft is C_D_p = 0.0193. Cruise at 230 mph then takes 63% of
 available power, and L/D at cruise is 17.7. Over the altitude range
 15,000 to 25,000 ft, C_D_p moves only from 0.0188 to 0.0196.
 
-### 3.3 Altitude and wind shear (decision pending)
+### 3.3 Altitude and wind shear (ruled: approach)
 
 The mission and tactical levels fly at a fixed altitude, 20,000 ft by
 default. An Oseguera-Bowles microburst's horizontal outflow lives in the
@@ -347,7 +347,7 @@ The hazard's G per maneuver comes from its precomputed funnel: the
 probability of clearing, from the funnel's sampled trajectories against the
 hazard belief, plus a habit prior of +3 nats on Continue.
 
-**A point to rule on.** With pi_mission and pi_tactical constant, as the
+**Ruled: constant, called a threshold.** With pi_mission and pi_tactical constant, as the
 spec implies, "most confident level flies" is exactly a threshold rule. The
 reflex takes over when
 
@@ -357,8 +357,9 @@ So the precision language adds nothing yet. It earns its place if the
 tactical precision tracks the tactical level's own confidence, for example
 pi_tactical = pi_T0 + ln max_pi q_T(pi). Then a confused tactical level
 hands over earlier, and that becomes testable as an extra ablation. The
-default here is constant, which matches the spec, and the page will call it
-a threshold.
+build uses constant precisions, which matches the spec, and the page calls
+the rule a threshold. The confidence-tracking version stays available as a
+later ablation.
 
 ---
 
@@ -378,7 +379,7 @@ a threshold.
 
 ---
 
-## 10. Scenario budget versus compute (decision pending)
+## 10. Scenario budget: one aircraft's share (ruled)
 
 A 3 km cell takes about 150 s to sweep. Searching 70% of 400 cells (the
 spec's calm-air budget) is about 11.7 h of sweeping alone, about 420k
@@ -391,12 +392,15 @@ mission (54k steps). The two disagree by a factor of about 8.
 | 0.50 | 8.3 h | 300k |
 | 0.70 (spec) | 11.7 h | 420k |
 
-Any fraction below 1 still makes headwinds bind. The default is 0.25, and
-the real cost per decision gets measured in N4 before the N5 grid is fixed.
+Any fraction below 1 still makes headwinds bind. Ruling: in practice an
+area like this is covered on time by several aircraft, so the model flies
+one vehicle and `coverage_fraction` is that vehicle's share. It is 0.25 by
+default. The real cost per decision gets measured in N4 before the N5 grid
+is fixed. The page says that the other aircraft are not modeled.
 
 ---
 
-## 11. Departures from the spec, each awaiting a ruling
+## 11. Departures from the spec (all accepted Dec 18 2026)
 
 | # | Spec says | Problem | Proposal |
 |---|---|---|---|
