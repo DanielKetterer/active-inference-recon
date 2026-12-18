@@ -356,7 +356,22 @@ class Mission:
     pref_confirm: float = _p(3.0, "nats", assumed=(1.0, 6.0))
     cost_threat_per_min: float = _p(2.0, "nats/min", assumed=(0.5, 5.0))
     cost_fuel_short: float = _p(50.0, "nats", assumed=(20.0, 200.0))
-    cost_time_per_min: float = _p(0.05, "nats/min", assumed=(0.0, 0.2))
+    cost_time_per_min: float = _p(0.05, "nats/min", assumed=(0.0, 0.2),
+                                  note="used only when time_cost = 'constant' (N4)")
+    time_cost: str = _p("derived", setting="sec. 11 z (ruled Dec 18 2026): 'derived' "
+                        "charges a fuel shadow price and timeliness, each its own "
+                        "term; 'constant' is cost_time_per_min and reproduces N4")
+    timeliness: bool = _p(True, setting="sec. 11 z (ruled Dec 18 2026): unswept cells "
+                          "lose value with half-life timeliness_half_life")
+    timeliness_half_life: float = _p(7200.0, "s", assumed=(3600.0, 43200.0),
+                                     note="a stated preference, not derived from fuel: "
+                                          "a minute of delay costs (ln 2 / tau) x the "
+                                          "value of the sweeps the fuel still affords")
+    commit_bonus: float = _p(0.4, "nats", assumed=(0.0, 1.0),
+                             note="sec. 11 aa (trial, Dec 18 2026): ln E for plans that "
+                                  "begin with the previous plan's next primitive. A new "
+                                  "plan must beat continuing by commit_bonus / gamma in "
+                                  "G (0.1 at 0.4 and gamma 4). 0 reproduces N4")
     threat_dwell_limit: float = _p(300.0, "s", assumed=(60.0, 600.0),
                                    note="mission failure when exceeded")
     fuel_reserve: float = _p(0.10, "", assumed=(0.05, 0.2),
@@ -399,8 +414,8 @@ class Mission:
                                          "over ig_dwell (sec. 11 w)")
     ig_dwell: float = _p(1200.0, "s", assumed=(600.0, 3600.0),
                          note="the zone stay that sets the IG_nav resolution")
-    value_to_go: bool = _p(True, setting="sec. 11 v (proposed Dec 18 2026, pending a "
-                           "ruling): terminal value past the horizon; False is the ablation")
+    value_to_go: bool = _p(True, setting="sec. 11 v (accepted Dec 18 2026): terminal "
+                           "value past the horizon; False is the ablation")
     exact_looks: int = _p(12, "", assumed=(8, 14),
                           note="cells reached by at most this many looks are "
                                "enumerated exactly (2^n outcomes)")

@@ -274,3 +274,46 @@ to 2 minutes of wall time. A 6 h mission is about 10 to 15 minutes, so N5's
 grid (50 seeds x 4 agents x 4 winds) is about 100 core-hours, against the
 spec's one hour. N5 must cut this before fixing its grid: the rollout in C,
 fewer horizon nodes (beam), or shorter missions.
+
+---
+
+## Before N5: rulings v to aa (Dec 18 2026)
+
+v, w, x, y were accepted as built. z was accepted with both parts (fuel
+shadow price, and timeliness with tau = 2 h), and aa as a trial at
+commit_bonus 0.4 with gamma 4. z and aa are built, each as its own logged
+term (`c_shadow`, `c_timely`; `lnE` in each decision record). With
+`time_cost = "constant"` and `commit_bonus = 0`, a 20 min sampled flight
+reproduces N4 decision for decision, with identical G. Tests:
+`tests/test_n5_rulings.py`.
+
+What surprised me:
+
+1. **The habit prior does not stop the dithering** (sec. 11 ab, pending).
+   The zigzag of minutes 12 to 19 survives z and aa. The cause is upstream
+   of aa: at gamma 4 the plan posterior spreads over about 1,200 effective
+   plans, so the action marginal is nearly flat (median peak 0.12), and
+   the action follows the average of each first step's continuations, not
+   the best plan. A bonus on one primitive's plans cannot steer that. I had
+   argued a 0.1-nat plan-level margin; the decision is not made at the plan
+   level. Raising gamma to 64 makes the marginal follow the best plan in
+   14/14 decisions of that window. Not tuned; for Daniel to rule.
+2. **The fixtures' prior has two values.** Three hot cells, 397 equal. So
+   the shadow price is flat (0.0086 nats/min) until only hot cells are
+   left, and the timeliness stake is mostly those three cells. On generated
+   maps the price rises about 2x from launch to 85% fuel, as designed.
+   Scene 4 (headwind) will need a graded prior to show the price moving.
+3. **The baselines can see almost no value on generated maps.** One sweep
+   from the prior almost never crosses 0.95, so goal-only and
+   certainty-equivalent value cells only through confirmations: their
+   100th-best cell is worth 0, and their stake is about 0 in seeds 0 to 4
+   (1.7 nats in the fixtures, against 8.2 for the full agent). Their time
+   costs are near 0 and they may have nothing to aim for. That is a finding
+   about the baselines as specified, and an N5 confound.
+4. **The N4 planner tests had been skipping silently.** A module-level
+   `pytest.importorskip("pymdp")` skipped all of `test_n4_planner.py` when
+   pymdp was absent (120 tests passed, the planner's 20 among the
+   unreported). The skip is now inside the one pymdp test. With it fixed
+   and the new tests, the fast suite is 151.
+5. An integer count of affordable sweeps dropped both rates to 0 a whole
+   sweep before the fuel was gone. The count is fractional now.

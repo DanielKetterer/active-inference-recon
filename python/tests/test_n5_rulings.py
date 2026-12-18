@@ -1,0 +1,259 @@
+"""Rulings z (time cost) and aa (habit prior), Dec 18 2026, before N5.
+
+z: a fuel shadow price and a timeliness cost replace the assumed constant
+   (model sec. 6 and 11 z). 'constant' reproduces N4.
+aa: a habit prior over policies, q(pi) ~ E(pi) exp(-gamma G(pi)), with ln E =
+   commit_bonus for plans that begin with the previous plan's next primitive
+   (sec. 11 aa). commit_bonus = 0 reproduces N4."""
+
+import dataclasses
+import math
+
+import numpy as np
+import pytest
+
+from config import Config
+from mission import search_terms as ST
+from mission.agent import MissionAgent
+from mission.guidance import MapCtx, RETURN, SWEEP, ORBIT, N_PRIM
+from mission.planner import (Planner, G_of, select, habit_prior, chosen_plan, MODES, TERMS)
+from estimation.search_map import SearchMap
+from world.scenario import fixture
+
+
+def _cfg(**mission):
+    cfg = Config()
+    return dataclasses.replace(cfg, mission=dataclasses.replace(cfg.mission, **mission))
+
+
+def _planner(cfg, name="calibrate_edge"):
+    sc = fixture(name, cfg)
+    known = sc.known()
+    ctx = MapCtx(known, cfg)
+    sm = SearchMap(known["intel_prior"], known["cell"], cfg)
+    return sc, Planner(ctx, ST.SearchTerms(sm, cfg), cfg)
+
+
+@pytest.fixture(scope="module")
+def setup():
+    cfg = Config()
+    sc, pl = _planner(cfg)
+    values = pl._cell_values(np.diag([25.0, 25.0]))
+    return cfg, sc, pl, values
+
+
+def _rates(pl, values, cfg, fuel, pos=None, wind=(0.0, 0.0)):
+    sc_base = pl.ctx.base
+    x, y = pos if pos is not None else (sc_base[0], sc_base[1])
+    return pl.rates(values, x, y, fuel, wind, cfg.airframe.v_cruise, cfg.airframe.mass_mtow)
+
+
+# ------------------------------------------------------------------- z
+def test_rates_follow_their_definition(setup):
+    """Recomputed by hand: N affordable sweeps, the N-th value per sweep time,
+    the stake, and ln 2 / tau of it."""
+    cfg, sc, pl, values = setup
+    r = _rates(pl, values, cfg, fuel=100.0)
+    ctx = pl.ctx
+    ff = r["full"]["ff"]
+    left = ctx.budget - 100.0 - cfg.mission.fuel_reserve * ctx.budget   # at base: no trip home
+    n = left / ff / cfg.scenario.cell_sweep_time
+    for k in MODES:
+        v = np.sort(np.maximum(values[k].ravel(), 0))[::-1]
+        w, f = int(n), n - int(n)
+        assert r[k]["n_affordable"] == pytest.approx(n)
+        assert r[k]["shadow"] == pytest.approx(v[w] / cfg.scenario.cell_sweep_time)
+        assert r[k]["stake"] == pytest.approx(v[:w].sum() + f * v[w])
+        assert r[k]["timely"] == pytest.approx(
+            math.log(2) / cfg.mission.timeliness_half_life * r[k]["stake"])
+    # at launch about a quarter of the cells are affordable (coverage_fraction)
+    assert 0.2 * 400 < r["full"]["n_affordable"] <= 0.25 * 400 + 1
+
+
+def test_shadow_price_rises_and_stake_falls_as_fuel_runs_down():
+    """On a generated map (graded prior). The fixtures' prior has two values
+    only (3 hot cells, 397 equal), so there the price is flat until the hot
+    cells are all that is left (a property of the fixtures, noted in
+    milestone_notes)."""
+    from world.scenario import generate
+    cfg = Config()
+    sc = generate(3, cfg)
+    known = sc.known()
+    ctx = MapCtx(known, cfg)
+    pl = Planner(ctx, ST.SearchTerms(SearchMap(known["intel_prior"], known["cell"], cfg), cfg),
+                 cfg)
+    values = pl._cell_values(np.diag([25.0, 25.0]))
+    budget = pl.ctx.budget
+    fr = (0.0, 0.3, 0.6, 0.85, 0.895, 0.9)
+    rs = [_rates(pl, values, cfg, fuel=f * budget)["full"] for f in fr]
+    sh = [r["shadow"] for r in rs[:-1]]
+    st = [r["stake"] for r in rs]
+    assert all(a <= b for a, b in zip(sh, sh[1:])) and sh[-1] > 1.5 * sh[0]
+    assert all(a > b for a, b in zip(st[:-1], st[1:-1]))
+    # continuous to the end: a fraction of a sweep left still has a price
+    assert 0 < rs[-2]["n_affordable"] < 1 and rs[-2]["shadow"] > 0
+    assert 0 < rs[-2]["stake"] < values["full"].max()
+    empty = _rates(pl, values, cfg, fuel=0.95 * budget)["full"]
+    assert empty["n_affordable"] == 0 and empty["shadow"] == 0.0 and empty["stake"] == 0.0
+
+
+def test_headwind_home_raises_the_shadow_price(setup):
+    """Far from base, a wind blowing from base shrinks the affordable time."""
+    cfg, sc, pl, values = setup
+    base = pl.ctx.base
+    far = (base[0], base[1] + 40_000.0)                  # 40 km north of base
+    calm = _rates(pl, values, cfg, 0.4 * pl.ctx.budget, far)["full"]
+    head = _rates(pl, values, cfg, 0.4 * pl.ctx.budget, far, wind=(0.0, 25.0))["full"]
+    assert head["n_affordable"] < calm["n_affordable"]
+    assert head["shadow"] >= calm["shadow"] and head["stake"] < calm["stake"]
+
+
+def test_timeliness_off_and_constant_mode():
+    cfg = _cfg(timeliness=False)
+    _, pl = _planner(cfg)
+    values = pl._cell_values(np.diag([25.0, 25.0]))
+    r = _rates(pl, values, cfg, 100.0)
+    assert all(r[k]["timely"] == 0.0 for k in MODES) and r["full"]["shadow"] > 0
+    cfg = _cfg(time_cost="constant")
+    _, pl = _planner(cfg)
+    r = _rates(pl, values, cfg, 100.0)
+    assert all(r[k]["timely"] == 0.0 and r[k]["shadow"] == 0.0 for k in MODES)
+
+
+@pytest.fixture(scope="module")
+def two_evals():
+    """The same decision scored under 'derived' and 'constant'."""
+    out = {}
+    for tc in ("derived", "constant"):
+        cfg = _cfg(time_cost=tc)
+        sc, pl = _planner(cfg)
+        b = pl.ctx.base + np.array([0.0, 6000.0])
+        m = np.zeros(8)
+        m[:2] = b
+        P = np.diag([400.0, 400.0, 1.0, 1.0, (2 * math.pi / 180) ** 2, 0.02 ** 2, 1.0, 1.0])
+        out[tc] = (cfg, pl.evaluate(m, P, b[0], b[1], math.pi / 2, 0.0, 50.0))
+    return out
+
+
+def test_constant_mode_reproduces_n4_terms(two_evals):
+    cfg, r = two_evals["constant"]
+    for k in MODES:
+        T = r["terms"][k]
+        assert np.all(T["c_shadow"] == 0) and np.all(T["c_timely"] == 0)
+        for i, seq in enumerate(r["paths"]):
+            dur = sum(s.duration for s in seq)
+            assert T["c_time"][i] == pytest.approx(cfg.mission.cost_time_per_min * dur / 60)
+    # everything not about time is the same under both settings
+    _, rd = two_evals["derived"]
+    assert rd["plans"] == r["plans"]
+    for k in MODES:
+        for t in ("ig_nav", "ig_search", "u_confirm", "c_threat", "c_fuel"):
+            assert np.array_equal(rd["terms"][k][t], r["terms"][k][t]), (k, t)
+
+
+def test_return_is_not_charged_for_time(two_evals):
+    _, r = two_evals["derived"]
+    i = r["plans"].index((RETURN,))
+    for k in MODES:
+        assert r["terms"][k]["c_shadow"][i] == 0.0 and r["terms"][k]["c_timely"][i] == 0.0
+    j = next(i for i, p in enumerate(r["plans"]) if RETURN not in p)
+    assert r["terms"]["full"]["c_shadow"][j] > 0 and r["terms"]["full"]["c_timely"][j] > 0
+
+
+def test_v_togo_charges_the_trip_at_the_decision_rate(two_evals):
+    """V_togo can only fall when the trip is charged; recompute one plan's."""
+    cfg, r = two_evals["derived"]
+    _, pl = _planner(cfg)
+    rt = r["rates"]["full"]
+    per_s = rt["shadow"] + rt["timely"]
+    assert per_s > 0
+    values = pl._cell_values(np.diag([400.0, 400.0]))["full"]
+    ctx, ff = pl.ctx, rt["ff"]
+    V = cfg.airframe.v_cruise
+    reserve = cfg.mission.fuel_reserve * ctx.budget
+    T = r["terms"]["full"]
+    rng = np.random.default_rng(1)
+    for i in rng.choice([i for i, p in enumerate(r["plans"]) if RETURN not in p], 5,
+                        replace=False):
+        seq = r["paths"][i]
+        st = seq[-1].state
+        swept = {s.sweep[0] for s in seq if s.sweep is not None}
+        best = 0.0
+        for rr in range(ctx.n):
+            for c in range(ctx.n):
+                if (c, rr) in swept:
+                    continue
+                cx, cy = (c + 0.5) * ctx.cell, (rr + 0.5) * ctx.cell
+                t = math.hypot(cx - st.x, cy - st.y) / V               # calm air
+                back = math.hypot(cx - ctx.base[0], cy - ctx.base[1]) / V
+                if st.fuel + ff * (t + back) + reserve <= ctx.budget:
+                    best = max(best, values[rr, c] - per_s * t)
+        assert T["v_togo"][i] == pytest.approx(best, abs=1e-9)
+
+
+# ------------------------------------------------------------------- aa
+def test_habit_prior_marks_the_tail_and_is_zero_otherwise():
+    plans = [(0, 1, 2), (1, 2, 3), (1, 0, 0), (RETURN,)]
+    lnE = habit_prior(plans, (1, 2), 0.4)
+    assert list(lnE) == [0.0, 0.4, 0.4, 0.0]
+    assert np.all(habit_prior(plans, (), 0.4) == 0)
+    assert np.all(habit_prior(plans, (1, 2), 0.0) == 0)
+
+
+def test_zero_bonus_reproduces_n4_selection_exactly():
+    rng = np.random.default_rng(0)
+    plans = [tuple(rng.integers(0, N_PRIM, 3)) for _ in range(500)]
+    G = rng.normal(0, 0.3, 500)
+    q0, m0 = select(plans, G, 4.0)
+    q1, m1 = select(plans, G, 4.0, habit_prior(plans, plans[3][1:], 0.0))
+    assert np.array_equal(q0, q1) and np.array_equal(m0, m1)
+
+
+def test_keeps_the_tail_on_a_tie_and_switches_past_the_margin():
+    """Margin = commit_bonus / gamma = 0.1 nats at the defaults."""
+    cfg = Config().mission
+    margin = cfg.commit_bonus / cfg.gamma
+    assert margin == pytest.approx(0.1)
+    plans = [(SWEEP, 0, 0), (ORBIT, 0, 0)]
+    tail = (SWEEP, 0)
+    lnE = habit_prior(plans, tail, cfg.commit_bonus)
+    for dG, keeps in [(0.0, True), (0.5 * margin, True), (1.5 * margin, False)]:
+        G = np.array([dG, 0.0])                   # ORBIT better by dG
+        q, marg = select(plans, G, cfg.gamma, lnE)
+        assert (np.argmax(marg) == SWEEP) == keeps, dG
+        q0, _ = select(plans, G, cfg.gamma)
+        if dG > 0:
+            assert np.argmax(q0) == 1             # without the habit, ORBIT wins
+    # the odds move by exactly exp(commit_bonus)
+    q, _ = select(plans, np.array([0.0, 0.0]), cfg.gamma, lnE)
+    assert q[0] / q[1] == pytest.approx(math.exp(cfg.commit_bonus))
+
+
+def test_agent_carries_the_chosen_plan_tail(monkeypatch):
+    """The agent applies ln E from its previous decision and logs it."""
+    sc = fixture("calibrate_edge")
+    ag = MissionAgent(sc.known(), Config(), decide="mode")
+    plans = [(SWEEP, ORBIT, 0), (ORBIT, SWEEP, 0), (ORBIT, 0, 0), (0, 0, 0)]
+    calls = {"n": 0}
+
+    def fake_eval(m, P, x, y, psi, phi, fuel, t):
+        calls["n"] += 1
+        z = np.zeros(len(plans))
+        terms = {k: {t: z.copy() for t in TERMS} for k in MODES}
+        if calls["n"] == 1:                        # SWEEP-first plan best by 1 nat
+            for k in MODES:
+                terms[k]["ig_search"][0] = 1.0
+        rates = {k: {"shadow": 0.0, "timely": 0.0, "stake": 0.0, "n_affordable": 0,
+                     "ff": 1.0} for k in MODES}
+        return {"plans": plans, "terms": terms, "nodes": 0, "time_tree": 0.0,
+                "time_terms": 0.0, "paths": [], "rates": rates}
+
+    monkeypatch.setattr(ag.planner, "evaluate", fake_eval)
+    ag.psi_meas = 0.0
+    d1 = ag.plan()
+    assert d1["action"] == SWEEP and d1["plan"] == (SWEEP, ORBIT, 0)
+    assert ag.tail == (ORBIT, 0) and np.all(d1["lnE"] == 0)
+    d2 = ag.plan()                                 # all tied: the tail wins
+    assert list(d2["lnE"]) == [0.0, 0.4, 0.4, 0.0]
+    assert d2["action"] == ORBIT
+    assert chosen_plan(plans, d2["q"], ORBIT) in [(ORBIT, SWEEP, 0), (ORBIT, 0, 0)]

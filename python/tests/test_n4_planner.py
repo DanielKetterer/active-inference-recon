@@ -65,7 +65,8 @@ def test_G_equals_sum_of_terms_and_decomposition_identities(evaluated):
         T = r["terms"][mode]
         G = G_of(r["terms"], mode)
         direct = (-T["ig_nav"] - T["ig_search"] - T["u_confirm"] - T["v_togo"]
-                  + T["c_threat"] + T["c_fuel"] + T["c_time"])
+                  + T["c_threat"] + T["c_fuel"] + T["c_shadow"] + T["c_timely"]
+                  + T["c_time"])
         assert np.allclose(G, direct, atol=1e-10)
         epi, prag = epistemic_pragmatic(r["terms"], mode)
         assert np.allclose(G, -(epi + prag), atol=1e-10)
@@ -95,8 +96,15 @@ def test_plan_terms_match_independent_recomputation(evaluated):
         seq = r["paths"][i]
         # IG_nav telescopes: net from the root's belief to the leaf's
         assert T["ig_nav"][i] == pytest.approx(0.5 * (ld(P) - ld(seq[-1].P)), abs=1e-9)
-        dur = sum(len(s.path.xs) - 1 for s in seq) * cfg.mission.path_dt
-        assert T["c_time"][i] == pytest.approx(cfg.mission.cost_time_per_min * dur / 60, rel=1e-9)
+        # time cost (sec. 11 z): Return is not charged; derived rates, no constant
+        on = [s for s in seq if s.prim != RETURN]
+        dur = sum(len(s.path.xs) - 1 for s in on) * cfg.mission.path_dt
+        burn = sum(s.path.fuel_used for s in on)
+        rt = r["rates"]["full"]
+        assert T["c_time"][i] == 0.0
+        assert T["c_timely"][i] == pytest.approx(rt["timely"] * dur, rel=1e-9, abs=1e-12)
+        assert T["c_shadow"][i] == pytest.approx(rt["shadow"] / rt["ff"] * burn, rel=1e-6,
+                                                 abs=1e-12)
         # search terms: direct sum over cells of the cell terms
         sweeps = [s.sweep for s in seq if s.sweep is not None]
         if sweeps:
@@ -284,13 +292,11 @@ def test_single_look_matches_search_map_expected_information():
 
 
 # ------------------------------------------------------------ pymdp check
-pymdp = pytest.importorskip("pymdp")
-
-
 def test_search_terms_match_pymdp():
     """Information gain: pymdp's spm_MDP_G on the same one-look model.
     Utility: pymdp applies log softmax to C, so
     U_confirm = calc_expected_utility + logsumexp(C) (sec. 11 u)."""
+    pytest.importorskip("pymdp")
     from pymdp import control, maths, utils
     cfg = Config()
     F = ST.template(1, 0)[(0, 0)]

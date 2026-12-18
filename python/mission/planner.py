@@ -11,15 +11,23 @@ the belief and scored (nats, lower is better):
     C_threat   cost_threat_per_min * integral of P(inside any threat zone) dt
                (P by 256 fixed quasi-Monte Carlo points, sec. 11 x)
     C_fuel     cost_fuel_short * P(fuel to return + reserve > fuel left)
-    C_time     cost_time_per_min * duration
-    V_togo     value to go at the plan's end (sec. 11 v, pending a ruling): the
-               best one-cell sweep value reachable with fuel to return, minus
-               the time cost of the straight trip; 0 after Return. A
-               receding-horizon terminal value, not EFE. mission.value_to_go
-               switches it off.
+    C_shadow   fuel shadow price (sec. 11 z): lambda * fuel burned by the plan's
+               non-Return primitives. lambda, per mode and per decision, is the
+               value rate of the last sweep the remaining on-station time
+               affords, per kg
+    C_timely   timeliness (sec. 11 z): (ln 2 / tau) * S * duration of the
+               non-Return primitives, S = value of the sweeps the fuel still
+               affords. A stated preference; mission.timeliness switches it off
+    C_time     cost_time_per_min * duration, only when mission.time_cost is
+               'constant' (reproduces N4); 0 otherwise
+    V_togo     value to go at the plan's end (sec. 11 v, accepted): the best
+               one-cell sweep value reachable with fuel to return, minus the
+               time cost of the straight trip (the same rates as above); 0
+               after Return. A receding-horizon terminal value, not EFE.
+               mission.value_to_go switches it off.
 
 epistemic = IG_nav + IG_search; pragmatic = U_confirm + V_togo - C_threat
-- C_fuel - C_time; G = -(epistemic + pragmatic).
+- C_fuel - C_shadow - C_timely - C_time; G = -(epistemic + pragmatic).
 
 The tree is expanded one depth at a time, all nodes of a depth in one
 batched covariance rollout (prefix sharing: 13 + 169 + 2,197 nodes at most;
@@ -46,10 +54,11 @@ from mission.guidance import (N_PRIM, RETURN, SWEEP, NAMES, PlanState, plan_path
 from mission.search_terms import bucket_of
 
 MODES = ("full", "goal_only", "ce")
-TERMS = ("ig_nav", "ig_search", "u_confirm", "v_togo", "c_threat", "c_fuel", "c_time")
+TERMS = ("ig_nav", "ig_search", "u_confirm", "v_togo", "c_threat", "c_fuel", "c_shadow",
+         "c_timely", "c_time")
 EPISTEMIC = ("ig_nav", "ig_search")
 PRAGMATIC_GAIN = ("u_confirm", "v_togo")
-PRAGMATIC_COST = ("c_threat", "c_fuel", "c_time")
+PRAGMATIC_COST = ("c_threat", "c_fuel", "c_shadow", "c_timely", "c_time")
 
 
 class Node:
@@ -243,13 +252,67 @@ class Planner:
                 seq.append(n)
                 n = n.parent
             plans.append(seq[::-1])
-        values = self._cell_values(P[:2, :2]) if cfg.mission.value_to_go else None
-        rows = self._score(plans, values, (float(wind[0]), float(wind[1])), V_hat, mass0)
+        wt = (float(wind[0]), float(wind[1]))
+        need_values = cfg.mission.value_to_go or cfg.mission.time_cost == "derived"
+        values = self._cell_values(P[:2, :2]) if need_values else None
+        rates = self.rates(values, x, y, fuel_burned, wt, V_hat, mass0)
+        rows = self._score(plans, values, wt, V_hat, mass0, rates)
         self._last_paths = plans
         t2 = time.perf_counter()
         return {"plans": [tuple(n.prim for n in s) for s in plans], "terms": rows,
                 "nodes": n_nodes, "time_tree": t1 - t0, "time_terms": t2 - t1,
-                "paths": plans}
+                "paths": plans, "rates": rates}
+
+    # ------------------------------------------------------------ time cost
+    def _trip_time(self, x0, y0, x1, y1, wind, V):
+        """Straight-line flight time at airspeed V in the mean wind (inf when
+        the wind is faster than V across the track)."""
+        dx, dy = x1 - x0, y1 - y0
+        dist = np.hypot(dx, dy)
+        ux, uy = dx / np.maximum(dist, 1e-9), dy / np.maximum(dist, 1e-9)
+        along = wind[0] * ux + wind[1] * uy
+        cross = wind[0] * uy - wind[1] * ux
+        disc = V * V - cross * cross
+        vg = np.where(disc > 0, along + np.sqrt(np.maximum(disc, 0.0)), 0.0)
+        return np.where(vg > 1.0, dist / np.maximum(vg, 1.0), np.inf)
+
+    def rates(self, values, x, y, fuel_burned, wind, V_hat, mass0):
+        """Per-mode time-cost rates for this decision (sec. 11 z).
+
+        On-station time left: T = (budget - burned - reserve - fuel to fly
+        straight home) / ff, and n = T / cell_sweep_time sweeps (fractional)
+        are still affordable. With each mode's one-sweep cell values sorted
+        down, v_1 >= v_2 >= ...:
+            shadow (nats/s) = v_ceil(n) / cell_sweep_time, the marginal sweep
+            S (nats)        = v_1 + ... + v_floor(n) + frac(n) v_ceil(n)
+            timely (nats/s) = ln 2 / tau * S, if mission.timeliness
+        The fractional count keeps both continuous as fuel runs out (an
+        integer count dropped them to 0 a whole sweep early). Under
+        time_cost = 'constant' both are 0 and C_time carries the cost."""
+        cfg, ctx = self.cfg, self.ctx
+        ff = float(self.g3.fuel_flow(V_hat, 0.0, mass0))
+        out = {k: {"shadow": 0.0, "timely": 0.0, "stake": 0.0, "n_affordable": 0,
+                   "ff": ff} for k in MODES}
+        if cfg.mission.time_cost != "derived":
+            assert cfg.mission.time_cost == "constant", cfg.mission.time_cost
+            return out
+        reserve = cfg.mission.fuel_reserve * ctx.budget
+        home = float(self._trip_time(x, y, ctx.base[0], ctx.base[1], wind, V_hat))
+        left = ctx.budget - fuel_burned - reserve - ff * home
+        t_sw = cfg.scenario.cell_sweep_time
+        n_sw = max(left, 0.0) / ff / t_sw if np.isfinite(home) else 0.0
+        for k in MODES:
+            v = np.sort(np.maximum(values[k].ravel(), 0.0))[::-1]
+            nk = min(n_sw, float(v.size))
+            whole = int(math.floor(nk))
+            frac = nk - whole
+            marg = int(math.ceil(nk))                  # the marginal sweep, 1-based
+            shadow = float(v[marg - 1]) / t_sw if marg > 0 else 0.0
+            stake = float(v[:whole].sum()) + (frac * float(v[whole]) if whole < v.size else 0.0)
+            timely = (math.log(2.0) / cfg.mission.timeliness_half_life * stake
+                      if cfg.mission.timeliness else 0.0)
+            out[k].update(shadow=shadow, timely=timely, stake=stake, n_affordable=nk)
+        return out
 
     def _cell_values(self, Pxy):
         """Per-mode one-sweep value of every cell (n, n), for V_togo."""
@@ -265,8 +328,9 @@ class Planner:
         return {"full": ig + cfg.pref_confirm * cr, "goal_only": cfg.pref_confirm * cr,
                 "ce": cfg.pref_confirm * cr_ce}
 
-    def _togo(self, plans, values, wind, V_hat, mass0):
-        """V_togo per plan and mode (sec. 11 v)."""
+    def _togo(self, plans, values, wind, V_hat, mass0, rates):
+        """V_togo per plan and mode (sec. 11 v). The straight trip to the cell
+        is charged at the decision's time-cost rate for that mode."""
         cfg, ctx = self.cfg, self.ctx
         n = ctx.n
         cs = (np.arange(n) + 0.5) * ctx.cell
@@ -275,14 +339,7 @@ class Planner:
         reserve = cfg.mission.fuel_reserve * ctx.budget
 
         def ttime(x0, y0, x1, y1):
-            dx, dy = x1 - x0, y1 - y0
-            dist = np.hypot(dx, dy)
-            ux, uy = dx / np.maximum(dist, 1e-9), dy / np.maximum(dist, 1e-9)
-            along = wind[0] * ux + wind[1] * uy
-            cross = wind[0] * uy - wind[1] * ux
-            disc = V_hat * V_hat - cross * cross
-            vg = np.where(disc > 0, along + np.sqrt(np.maximum(disc, 0.0)), 0.0)
-            return np.where(vg > 1.0, dist / np.maximum(vg, 1.0), np.inf)
+            return self._trip_time(x0, y0, x1, y1, wind, V_hat)
 
         back = ttime(CX, CY, ctx.base[0], ctx.base[1])
         out = {k: np.zeros(len(plans)) for k in MODES}
@@ -301,13 +358,20 @@ class Planner:
                     c, r = s.sweep[0]
                     mask[r, c] = False
             for k in MODES:
-                v = values[k] - cfg.mission.cost_time_per_min * t / 60.0
+                if cfg.mission.time_cost == "constant":
+                    per_s = cfg.mission.cost_time_per_min / 60.0
+                else:
+                    per_s = rates[k]["shadow"] + rates[k]["timely"]
+                v = values[k] - per_s * t
                 v = np.where(ok & mask, v, -np.inf)
                 out[k][i] = max(0.0, float(v.max()))
         return out
 
-    def _score(self, plans, values=None, wind=(0.0, 0.0), V_hat=None, mass0=None):
+    def _score(self, plans, values=None, wind=(0.0, 0.0), V_hat=None, mass0=None,
+               rates=None):
         cfg = self.cfg.mission
+        if rates is None:
+            rates = {k: {"shadow": 0.0, "timely": 0.0} for k in MODES}
         n = len(plans)
         T = {k: {t: np.zeros(n) for t in TERMS} for k in MODES}
         for i, seq in enumerate(plans):
@@ -320,7 +384,15 @@ class Planner:
             igs, cross = self.terms.plan_terms(sw)
             _, cross_ce = self.terms.plan_terms(sw_ce)
             last = seq[-1]
-            ct = cfg.cost_time_per_min * dur / 60.0
+            ct = cfg.cost_time_per_min * dur / 60.0 if cfg.time_cost == "constant" else 0.0
+            # Return's fuel is the reserved fuel home and its flight ends the
+            # mission's value, so only the other primitives are charged
+            burn = sum(s.state.fuel - s.parent.state.fuel for s in seq if not s.terminal)
+            dur_on = sum(s.duration for s in seq if not s.terminal)
+            for k in MODES:
+                ff = rates[k].get("ff", 1.0)
+                T[k]["c_shadow"][i] = rates[k]["shadow"] / ff * burn
+                T[k]["c_timely"][i] = rates[k]["timely"] * dur_on
             for k in ("full", "goal_only"):
                 T[k]["u_confirm"][i] = cfg.pref_confirm * cross
                 T[k]["c_threat"][i] = cfg.cost_threat_per_min * thr / 60.0
@@ -333,7 +405,7 @@ class Planner:
             T["ce"]["c_fuel"][i] = cfg.cost_fuel_short * last.fuel_eval_ce
             T["ce"]["c_time"][i] = ct
         if values is not None:
-            tg = self._togo(plans, values, wind, V_hat, mass0)
+            tg = self._togo(plans, values, wind, V_hat, mass0, rates)
             for k in MODES:
                 T[k]["v_togo"] = tg[k]
         return T
@@ -353,13 +425,34 @@ def epistemic_pragmatic(terms, mode):
     return epi, prag
 
 
-def select(plans, G, gamma):
-    """q(pi) = softmax(-gamma G) and the action marginal over first
+def select(plans, G, gamma, lnE=None):
+    """q(pi) proportional to E(pi) exp(-gamma G(pi)) (sec. 11 aa; E = 1 when
+    lnE is None, which is N4), and the action marginal over first
     primitives."""
     a = -gamma * (G - G.min())
+    if lnE is not None:
+        a = a + lnE
+        a = a - a.max()
     q = np.exp(a)
     q /= q.sum()
     marg = np.zeros(N_PRIM)
     for pi, qi in zip(plans, q):
         marg[pi[0]] += qi
     return q, marg
+
+
+def habit_prior(plans, tail, commit_bonus):
+    """ln E per plan (sec. 11 aa): commit_bonus for plans that begin with the
+    previous plan's next primitive, 0 otherwise (and 0 everywhere when there
+    is no previous plan or it has no next primitive)."""
+    lnE = np.zeros(len(plans))
+    if tail and commit_bonus != 0.0:
+        lnE[[i for i, pi in enumerate(plans) if pi[0] == tail[0]]] = commit_bonus
+    return lnE
+
+
+def chosen_plan(plans, q, action):
+    """The most probable plan that begins with the chosen action: its tail is
+    the intent carried to the next decision."""
+    idx = [i for i, pi in enumerate(plans) if pi[0] == action]
+    return plans[max(idx, key=lambda i: q[i])] if idx else (action,)

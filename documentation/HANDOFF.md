@@ -8,12 +8,11 @@
   scene protocol (about an hour; failures there are recorded hypotheses,
   marked strict xfail).
 - Next: **N5, mission comparison**, then N6 (release 1), then N6b, N7, N8, N9.
-- **Pending rulings from N4** (model sec. 11): v (value to go), w (IG_nav at
-  a decision resolution), x (threat quadrature), y (turn-limited planner
-  steps). r was amended (net, not per step). Drafted after N4, not built:
-  z (time cost: fuel shadow price plus optional timeliness) and aa (habit
-  prior that commits to the current plan, against dithering). Ask Daniel
-  before N5 runs.
+- **Rulings v to aa are recorded** (model sec. 11): v, w, x, y accepted as
+  built; z built (fuel shadow price plus timeliness, tau 2 h); aa built as a
+  trial (commit_bonus 0.4, gamma 4). **ab is pending:** aa does not stop the
+  dithering because at gamma 4 the action marginal is nearly flat. Proposal:
+  gamma 64 with commit_bonus 6.4. Ask Daniel before N5 runs.
 - The spec PDF is Daniel's ("Spec: Active inference for GPS-denied
   reconnaissance"). Attach it again in the new chat.
 

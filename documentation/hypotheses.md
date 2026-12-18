@@ -125,3 +125,25 @@ What the agent did instead, from the same runs:
 No scenario has been changed in response. A fixture that would produce
 the detour scene is a new hypothesis for N5, to be written down before it
 is run.
+
+
+---
+
+## N5. Notes toward the hypotheses (Dec 18 2026, before any N5 run; not yet hypotheses)
+
+Confounds to design around or state, found while building z and aa:
+
+1. **V_togo ignores threats in transit** (sec. 11 v). It pulls every agent
+   toward cells behind threat zones, and only the 3-primitive horizon
+   routes around them. Differences in threat exposure between agents may
+   be partly V_togo.
+2. **Baselines see almost no value on generated maps** (milestone notes,
+   "Before N5", 3). Goal-only and certainty-equivalent value only
+   confirmations, and their 100th-best cell is worth 0.
+3. **Precision** (sec. 11 ab, pending). At gamma 4 a sampled agent is close
+   to a random walk where no plan dominates. Every agent must get the same
+   gamma and the same habit prior.
+4. **Fixture priors have two values**, so the fuel shadow price cannot move
+   there. Scene 4 needs a graded prior.
+5. A fixture that actually stages the landmark-detour scene (from N4) is
+   still owed.

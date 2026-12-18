@@ -36,7 +36,7 @@ PRIM_COLOR = {**{k: "#7f8c8d" for k in range(8)}, SWEEP: "#2e86de", ORBIT: "#e67
               LANDMARK: "#27ae60", EXIT: "#8e44ad", RETURN: "#c0392b", -1: "#7f8c8d"}
 TERM_COLOR = {"ig_nav": "#e67e22", "ig_search": "#2e86de", "u_confirm": "#1abc9c",
               "v_togo": "#95a5a6", "c_threat": "#c0392b", "c_fuel": "#8e44ad",
-              "c_time": "#34495e"}
+              "c_shadow": "#16a085", "c_timely": "#d35400", "c_time": "#34495e"}
 
 
 def run(seed=0, minutes=60):
