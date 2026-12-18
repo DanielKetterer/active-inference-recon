@@ -168,6 +168,7 @@ checked in `tests/test_r1_observability.py`:
 | GPS ground velocity (world frame) | 2 of 4 | **4 of 4** |
 | Optical flow (body frame) | 2 of 4 | **3 of 4, at any wind** |
 | Position fixes, with position states | 4 of 6 | **6 of 6** |
+| GPS velocity **and** flow (found in N2) | **3 of 4: b is seen** | 4 of 4 |
 
 Why flow can never see b: it is the ground velocity in the body frame,
 
@@ -193,6 +194,12 @@ Consequences, which are the point of the mission level:
 - The spec's sentence "bias and scale error turn with the aircraft and the
   wind stays fixed to the ground" is true for world-frame cues (GPS,
   landmarks) and false for flow. The page should say which.
+- **Found in N2:** GPS and flow together fix b in straight flight. GPS gives
+  the ground velocity in the world frame and flow gives it in the body
+  frame, and the angle between the two is b. What stays hidden is the
+  airspeed scale k against the along-track wind. Along-track drift depends
+  only on their sum, which flow measures, so with flow available the orbit
+  at the edge buys little (sec. 11 n).
 
 ### 4.4 Search attribution
 
@@ -214,36 +221,50 @@ page. A wide ellipse lowers c_cell everywhere, so each look teaches less.
 
 ## 5. Beliefs
 
-### 5.1 Navigation EKF (N2)
+### 5.1 Navigation EKF (N2, as built)
 
-State m = [x, y, w_x, w_y, b, k]. Prediction over dt with the measured
-V_meas and psi_meas:
+The state has eight entries: m = [x, y, w'_x, w'_y, b, k, g'_x, g'_y].
 
-    psi_hat = psi_meas - b,   V_hat = V_meas / (1 + k)
-    [x, y] += dt (V_hat [cos psi_hat, sin psi_hat] + w)
-    w      <- w_bar + e^{-dt/tau_w} (w - w_bar)      (Gauss-Markov around w_bar)
-    b, k   random walks (nav.bias_rw, nav.scale_rw)
+- The first six are the spec's six navigation states.
+- The last two are the gust (sec. 11 j).
+- The wind and gust are held in the heading sensor's frame:
+  w' = R(b) w, g' = R(b) g (sec. 11 k).
 
-The non-zero Jacobian entries (u = [cos psi_hat, sin psi_hat],
-u_perp = [-sin psi_hat, cos psi_hat]):
+Write u = u(psi_meas) and u_perp = u_perp(psi_meas). The ground velocity in
+that frame is
 
-    d[x,y]/d[w]  = dt I
-    d[x,y]/db    = -dt V_hat u_perp
-    d[x,y]/dk    = -dt V_meas / (1 + k)^2 u
-    dw/dw        = e^{-dt/tau_w} I
+    vg' = V_hat u + w' + g',   V_hat = V_meas / (1 + k)
 
-Q maps airspeed noise (along u) and heading noise (along u_perp) into
-position, and adds the Gauss-Markov and random-walk terms.
+Prediction over dt, using air data and heading averaged over the interval:
 
-Measurement Jacobians:
+    [x, y] += dt R(-b) vg'
+    g'     <- a g',   a = exp(-dt / T_g),   T_g = 0.75 L / V
+    w', b, k: random walks (nav.wind_std, nav.bias_rw, nav.scale_rw)
 
-- GPS position: H = [I 0 0 0]
-- GPS velocity: H = [0, I, -V_hat u_perp, -V_meas/(1+k)^2 u]
-- landmark: H = [I 0 0 0], gated by the 2 km range
-- flow: z = R(-psi_hat) v_ground, with H from the formula in sec. 4.3
+The non-zero Jacobian entries:
 
-N2 builds these analytically and checks them against central differences
-to 1e-6.
+    d[x,y]/dw' = d[x,y]/dg' = dt R(-b)
+    d[x,y]/db  = dt (dR(-b)/db) vg'
+    d[x,y]/dk  = -dt V_meas / (1 + k)^2 R(-b) u
+    dg'/dg'    = a I
+
+Measurements:
+
+- **GPS position** and **landmark:** z = [x, y].
+- **GPS velocity:** z = R(-b) vg'. It sees b through R(-b).
+- **Flow:** z = R(-psi_meas) vg'. It contains no b at all.
+
+The prediction h uses this instant's air data and heading. The Jacobian,
+and the input-noise term added to R, use the previous interval's average
+(sec. 11 l). Every Jacobian matches central differences to 1e-6, in the
+tests.
+
+**Free energy:** every update reports F, complexity, accuracy and surprise.
+F equals the surprise to about 1e-14 on every update of a full flight.
+
+**Consistency over 50 seeds:** the filter is never overconfident. It is
+conservative by about 15 to 20%: ANEES is about 4.9 for 6 states, against a
+band of 5.4 to 6.7 (sec. 11 m).
 
 ### 5.2 Search map (N3)
 
@@ -414,6 +435,16 @@ is fixed. The page says that the other aircraft are not modeled.
 | g | "Orbit about 1 min at a standard bank" | At cruise, 1 min needs about 46 deg; 30 deg takes 114 s | orbit_bank = 45 deg |
 | h | Precision arbitration | Equivalent to a threshold while the upper precisions are constant | Constant by default; offer confidence-tracking pi_tactical (sec. 8) |
 | i | IMM, "F equals surprise" in the free energy accounting | Exact only against the IMM's own merged prior | State it; the N8 enumeration test uses a tolerance |
+
+### Added in N2 (awaiting a ruling where marked)
+
+| # | Spec says | Problem | What N2 did |
+|---|---|---|---|
+| j | a 6-state EKF | With gusts treated as white noise, the filter was 3x overconfident in wind with 1 Hz GPS velocity, or 1.5x conservative in position if velocity was thinned out | Added 2 gust states (first-order Gauss-Markov). The spec's 6 states are scored as their marginal |
+| k | wind as world-frame states | Flow-only flight gave b 500x spurious information over 10 min, because Jacobians re-linearized at a moving wind estimate (the classic EKF spurious-observability failure) | Hold the wind in the heading sensor's frame, where flow cannot involve b by construction. `wind_world()` converts back |
+| l | (implementation) | Linearizing at the same noisy air-data sample that sits in the innovation biased k by about 0.03 per 100 s | Linearize at the previous interval's averaged inputs; tested |
+| m | average NEES within the 95% band | The filter is conservative by about 15 to 20%. Its gust model is first order in the world frame, while the truth's lateral Dryden gust is second order in the body frame | **Ruling needed.** The spec's test is kept and marked as a known failure. A passing test checks the safety-relevant half: never overconfident |
+| n | scene 1, calibrate at the edge | With flow available, b calibrates in straight flight and k does not matter for position. In the fixture, the orbit lowers in-zone sigma only from 59 m to 55 m (73 m to 63 m without flow) | **Flag for N4:** the scene may not happen on short transits. Where it will: long stays in a zone with flow dropouts. Report, do not tune (rule 8) |
 
 ---
 

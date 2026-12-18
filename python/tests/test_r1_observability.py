@@ -74,3 +74,19 @@ def test_bias_moves_the_dead_reckoned_track():
     s = state(0.0)
     J = jacobian(lambda z: ground_velocity(z, 0.0, 103.0), s)
     assert abs(J[1, 4]) == pytest.approx(103.0 / 1.03 * np.cos(s[4]), rel=1e-6)
+
+
+@pytest.mark.parametrize("wind", [0.0, 15.0])
+def test_gps_and_flow_together_see_heading_bias_in_straight_flight(wind):
+    """Found in N2: GPS sees the ground velocity in the world frame and flow
+    sees it in the body frame, so together they fix b without turning. What
+    stays hidden in straight flight is airspeed scale against along-track
+    wind (one direction)."""
+    s = state(wind)
+    O = np.vstack([observability_matrix("flow", s, "straight"),
+                   observability_matrix("gps_vel", s, "straight")])[:, CAL]
+    r, _ = rank(O)
+    assert r == 3
+    null = null_directions(O)[0]
+    assert abs(null[2]) < 1e-6                     # b is not in the hidden direction
+    assert abs(null[3]) > 0.005                    # k is (0.01 of k per 1 m/s of wind)

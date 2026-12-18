@@ -11,8 +11,10 @@ project: Python computes, the page replays.
 | Stage | State |
 |---|---|
 | R1: reading check | done; all departures from the spec accepted (model sec. 11) |
-| N1: aircraft and world | done: 80 tests passing |
-| N2: navigation filter | next |
+| N1: aircraft and world | done |
+| N2: navigation filter | done, except one known failure awaiting a ruling (see notes) |
+| N3: search map | next |
+| N6b: play mode | added to the plan: `documentation/plan.md` |
 
 N1 contains:
 
@@ -30,12 +32,17 @@ N1 contains:
 
 ![N1 demo](documentation/figures/n1_demo.png)
 
+N2 adds the navigation filter (`estimation/nav_ekf.py`), the free energy
+module carried over from the maze, and the flight harness (`sim/flight.py`).
+
+![N2 demo](documentation/figures/n2_demo.png)
+
 `documentation/milestone_notes.md` records what each milestone built, what
 it left out, and what surprised me.
 
 Not yet built, as stated limitations:
 
-- the agent itself (N2 onward)
+- the agent's decisions (N4 onward); the test pilot in the demos reads truth
 - the vertical gust (N7)
 - microburst cells (N9)
 - intruder motion (N8)
@@ -44,8 +51,10 @@ Not yet built, as stated limitations:
 ## Run
 
     cd python
-    python -m pytest -q              # 80 tests, about 7 s
+    python -m pytest -q              # 111 tests (2 known failures marked), about 40 s
+    python -m pytest -q -m "not slow"   # skip the 50-seed runs
     python -m demos.demo_n1          # the N1 flight and figure
+    python -m demos.demo_n2          # the filter, plus 50-seed consistency (about 30 s)
     python config.py                 # derived aircraft quantities and provenance counts
     python -m analysis.observability
 

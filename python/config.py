@@ -294,12 +294,29 @@ class Scenario:
 # ----------------------------------------------------------- navigation EKF
 @dataclass
 class NavFilter:
-    wind_tau: float = _p(600.0, "s", assumed=(300.0, 1800.0), note="Gauss-Markov")
-    wind_std: float = _p(2.0, "m/s", assumed=(1.0, 5.0),
-                         note="stationary std of the wind's drift around its mean")
+    wind_tau: float = _p(600.0, "s", assumed=(300.0, 1800.0),
+                         note="the wind state is a random walk with intensity "
+                              "2 wind_std^2 / wind_tau (the short-time limit of a "
+                              "Gauss-Markov process whose mean is unknown)")
+    wind_std: float = _p(0.1, "m/s", assumed=(0.0, 2.0),
+                         note="slow drift allowed in the steady wind. The truth "
+                              "holds the steady wind fixed, so any drift allowance "
+                              "only makes the filter conservative (2.0 gave a wind "
+                              "NEES of 0.4 per state inside zones, N2). Raise it "
+                              "with the spatially varying wind sweep")
     bias_rw: float = _p(1e-5, "rad/sqrt(s)", assumed=(1e-6, 1e-4))
     scale_rw: float = _p(1e-6, "1/sqrt(s)", assumed=(1e-7, 1e-5))
-    init_wind_std: float = _p(10.0, "m/s", assumed=(5.0, 15.0))
+    init_wind_std: float = _p(10.0, "m/s", assumed=(5.0, 15.0),
+                              note="only before the first GPS velocity")
+    predict_dt: float = _p(0.5, "s", assumed=(0.1, 1.0),
+                           note="prediction interval; air data and heading are "
+                                "averaged over it")
+    turbulence_assumed: str = _p("light", setting="N2: the filter assumes light "
+                                 "turbulence when it inflates its noise for gusts")
+    gps_vel_interval: float = _p(1.0, "s", assumed=(1.0, 10.0),
+                                 note="how often GPS velocity is used")
+    init_pos_std: float = _p(10.0, "m", assumed=(5.0, 50.0),
+                             note="at the base, from GPS")
     nees_band: float = _p(0.95, "", setting="spec, N2")
 
 
