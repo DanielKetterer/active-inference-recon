@@ -32,6 +32,7 @@ class Scenario:
     airspeed_scale: float            # hidden k
     fuel_budget: float
     intruders: list = field(default_factory=list)   # N8
+    flow_dropout: float = None       # None: config default. Known terrain (sec. 11 t)
 
     def known(self):
         """What the agent is allowed to know at the start."""
@@ -40,7 +41,8 @@ class Scenario:
                 "threats": [(z.center.copy(), z.radius) for z in self.zones.threats],
                 "landmarks": [lm.position.copy() for lm in self.zones.landmarks],
                 "intel_prior": self.intel_prior.copy(),
-                "fuel_budget": self.fuel_budget}
+                "fuel_budget": self.fuel_budget,
+                "flow_dropout": self.flow_dropout}
 
     def cell_of(self, x, y):
         n = int(round(self.area / self.cell))
@@ -178,8 +180,15 @@ def _fixture(name, jammed, threats, landmarks, hot_cells, wind, b_deg, k, cfg):
 
 def fixture(name, cfg=None):
     """Named, hand-built scenarios, one per scene (spec, Visualization).
-    Scenes 5 and 6 (traffic, inferred dodge) arrive with N8 and N9."""
+    Scenes 5 and 6 (traffic, inferred dodge) arrive with N8 and N9.
+
+    A `_noflow` suffix gives the same scenario with optical-flow dropout
+    0.5 (model sec. 11 t, added before any N4 run)."""
     cfg = cfg or Config()
+    if name.endswith("_noflow"):
+        sc = fixture(name[: -len("_noflow")], cfg)
+        sc.name, sc.flow_dropout = name, 0.5
+        return sc
     if name == "calibrate_edge":
         # a jammed zone sits between the base and the high-prior cells; a
         # crosswind makes heading bias and wind matter for the entry
@@ -206,3 +215,4 @@ def fixture(name, cfg=None):
 
 
 FIXTURES = ("calibrate_edge", "landmark_detour", "reacquire_gps", "headwind_fuel")
+VARIANTS = ("calibrate_edge_noflow", "landmark_detour_noflow")      # sec. 11 t

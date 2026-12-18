@@ -343,18 +343,19 @@ For a sequence pi of 3 primitives, rolled forward on the **belief**:
 
 | Term | Formula |
 |---|---|
-| IG_nav | (1/2) ln det P_before / det P_after over the sequence |
-| IG_search | sum over covered cells of I(present; report), from the channel in 4.4 |
-| U_confirm | pref_confirm * E[# cells whose p' crosses 0.95], exact over the binomial outcomes of each cell's looks |
+| IG_nav | sum over planner steps of (1/2) ln det P_cal,pred / P_cal,post, on the calibration block (w', b, k) only (sec. 11 r) |
+| IG_search | sum over touched cells of I(cell state; all of the plan's looks on that cell), Monte Carlo with common random numbers (sec. 11 s) |
+| U_confirm | pref_confirm * E[# cells whose p' crosses 0.95], from the same samples (sec. 11 s) |
 | C_threat | cost_threat_per_min * integral of P(inside any threat zone) dt; P from a 2-D Gauss-Hermite rule (7x7) on N(m_t, P_xy,t) |
 | C_fuel | cost_fuel_short * P(fuel needed to return + reserve > fuel left); the need is computed per wind sigma point, with ground speed V_g = w.u + sqrt(V^2 - (w x u)^2) along the return track |
 | C_time | cost_time_per_min * duration |
 
-The decomposition identities hold to 1e-10 (N4). Section 11 b restates the
-"GPS everywhere" test so that it can pass for the right reason.
+The decomposition identities hold to 1e-10 (N4). Section 11 r restates the
+"GPS everywhere" test (it supersedes 11 b).
 
 Information pays twice: once directly through IG_nav, and again through
 C_threat and C_fuel, which are evaluated under the predicted covariance.
+Under 11 r, position information pays only the second way.
 
 **Selection:** q(pi) = softmax(-gamma G). The first primitive is sampled
 from the action marginal. Prefix sharing cuts the work: 13 + 169 + 2,197
@@ -480,6 +481,22 @@ is fixed. The page says that the other aircraft are not modeled.
 | o | a Bernoulli per cell | A 1 km footprint covers at most 9% of a 3 km cell, and successive looks overlap. A per-cell Bernoulli counts every look as a fresh test of the whole cell. After 50 misses over the same ground it drops a 0.30 cell below 0.05, while the honest answer is 0.27, because only the ground seen is ruled out | A categorical per cell over "no target" or one of 36 sub-cells. The map still shows the cell's Bernoulli. Still 400 independent cells |
 | p | "sigma points over position are enough" | They are not once the belief is wider than the footprint. At 1.5 km, 9x9 Gauss-Hermite overstates the information in a detection about 2x (0.123 nats against 0.064), because its nodes see a few discrete disks | Gauss-Hermite below 150 m, an FFT raster above. Both are within 1% of a quasi-Monte Carlo |
 | q | scene 1 (refines n) | A wide belief takes a straight entry with no flow. Any turn with GPS calibrates b, and flow fixes along-track drift. With a straight entry and no flow, the unobservable airspeed-scale and along-wind pair drifts the dead-reckoned position 5 km in 15 min | Scene 1 happens when flow is unreliable and the agent would otherwise enter straight. Then the orbit, or any turn while GPS is still up, is worth its fuel. N4's planner sees this through the predicted covariance |
+
+### Added in N4 (ruled Dec 18 2026, before any planner code)
+
+| # | Spec says | Problem | Ruling |
+|---|---|---|---|
+| r | IG_nav = (1/2) ln det P_before / P_after over the navigation belief | Position log-det is scale-free and swamps every other term. Two minutes inside a zone move the x-y log-det by about 6 nats (sigma 1.8 m to 35 m), against pref_confirm 3 nats and threat 2 nats/min. Read per step, a round trip in and out of a zone earns about +6 nats for relearning its own drift. Read net, entering any zone costs about -6 nats before risk is counted. Over the same 2 minutes, (w, b, k) move 0.05 to 0.17 nats | **IG_nav counts only the calibration states (w', b, k)**, summed per planner step (5 s): sum of (1/2) ln det P_cal,pred / P_cal,post. The two readings agree within 0.2 nats for these states. Position earns its value instrumentally, through C_threat, C_fuel and IG_search, which all use the predicted P. log det is invariant under w' = R(b) w, so (w', b, k) and (w, b, k) give the same number. **Supersedes 11 b:** the test becomes "with w, b, k known, IG_nav is 0 for every plan, to 1e-8", plus a companion that fails if it is 0 when b and k are unknown |
+| s | sweep looks "update the search map in expectation"; U_confirm "exact over the binomial outcomes" | A Sweep is about 44 looks at 5 s on overlapping ground. Summing per-look information against an unchanged map counts the same ground again (the failure 11 o fixed in the filter). Exact joint information needs 2^44 outcomes. Sub-cells make the looks' likelihoods unequal, so the outcomes are not binomial | Per touched cell, I(cell state; all of the plan's looks on that cell) and P(the cell crosses 0.95) by Monte Carlo with fixed common random numbers (`mission.search_mc_samples`). Coverage per look comes from calm-air sweep templates (`mission/search_terms.py`), one per approach direction and per position-sigma bucket (isotropic, sigma = geometric mean of the predicted P_xy at the sweep's midpoint). Reports are per cell, as in N3. Results are cached until the cell's belief changes. Tests: matches exact enumeration for up to 12 looks; never exceeds the sum of per-look information; one look matches `SearchMap.expected_information` |
+| t | scene 1 (calibrate at the edge) | 11 n and 11 q: the scene needs unreliable flow | Fixture variants `calibrate_edge_noflow` and `landmark_detour_noflow` (flow dropout 0.5, a value in the spec's own sweep) are added now, before any planner run. Predictions for both originals and both variants are in `hypotheses.md`, also written before any run. The landmark variant extends the scene 1 ruling by the same reasoning (a wide belief needs unreliable flow) |
+| u | N4 tests | Three tests as written cannot fail or cannot pass | (1) The Gaussian IG test has two tiers. **Exact (1e-8):** the planner's batched rollout against `nav_ekf.predict` and `update` fed the same linearization points and measurement counts. **Tolerance (20%, fixed before measuring):** against the per-update sum of a real filter on a simulated flight of the plan. (2) "The full agent detours when the direct route's threat exposure exceeds the detour's cost" is true of any G minimizer. Testable form: the agent takes Landmark, and re-scoring with C_threat at the mean moves the choice off it. (3) pymdp applies log softmax to C, so U_confirm = `calc_expected_utility` + logsumexp(C), with C = [pref on detections that would cross 0.95, 0]. The offset is stated in the test |
+
+**Defaults taken with these rulings (Dec 18 2026).**
+- The planner treats flow dropout as a thinned measurement schedule (rate times 1 - dropout). That is first-order expected information, not exact. The dropout rate is part of the known map (`Scenario.known()`), like terrain.
+- Fixture tests take the mode of the action marginal and report its probability. Demos and N5 sample from the marginal.
+- No slow-cruise Transit unless the headwind scene shows it is needed (N1 note 1).
+- The aircraft's airspeed hold closes on its own air-data sensor, so true airspeed is V_cmd / (1 + k). The agent commands, and knows, only the measured airspeed.
+- Fuel burned is read from a fuel gauge, which the agent knows exactly.
 
 ---
 
