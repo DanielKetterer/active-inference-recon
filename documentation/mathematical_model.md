@@ -1,0 +1,424 @@
+# Mathematical model, R1 draft (before any simulation code)
+
+Status: **R1, for review.** Each equation here is what the code will
+implement. Section 11 lists where this draft departs from the spec, and why.
+Each item there waits for a ruling. All information quantities are in nats.
+"Surprise" means -ln p(o). G is "lower is better".
+
+Parameters are named as `group.field` in `python/config.py`. Each one is
+`public` (cited), `setting` (a scenario choice the spec states) or `assumed`
+(chosen here, with a sweep range). Derived quantities come from
+`config.derived()` and are never free parameters.
+
+---
+
+## 0. Frames and symbols
+
+- World: x east, y north, heading psi counter-clockwise from east.
+- Body (planar levels): x forward, y left. The 6-DOF model uses NED/FRD
+  internally and converts at its boundary.
+- Hidden sensor errors: psi_meas = psi + b, V_meas = (1 + k) V.
+- R(a) is the 2-D rotation by a. N(x; m, P) is a Gaussian density.
+- Kept distinct everywhere (spec rule 7): true state `s`, estimate `m`,
+  covariance `P`, VFE `F`, EFE `G`, policy probability `q(pi)`, precision
+  `pi_l`, prediction error (innovation) `nu`.
+
+---
+
+## 1. The three generative models
+
+| Level | Hidden state | Observations | Actions | Period / horizon | Belief form |
+|---|---|---|---|---|---|
+| Mission | position, wind, b, k; target in each of 400 cells | GPS, flow, landmark fixes, camera | 13 primitives | 30 s to 3 min / 3 primitives | EKF (6) + 400 Bernoulli |
+| Tactical | each intruder's position, velocity, intent mode | traffic sensor | 7 segment types, held about 10 s | 1.5 s / 3 segments | one IMM per intruder |
+| Reflex | conflict within T_h; shear ahead | track predictions, air-data residuals | 6 maneuvers | 20 ms / one step | small discrete beliefs |
+
+All three run the same two computations: perception minimizes F, and
+action minimizes G.
+
+---
+
+## 2. Perception: variational free energy
+
+    F[q] = KL[q(s) || p(s)] - E_q[ln p(o | s)] = KL[q || p(s | o)] - ln p(o)
+
+- **Gaussian (navigation, the IMM's mode filters).** Carried over from the
+  maze (`gaussian_vfe`, `gaussian_surprise`). At the Kalman posterior,
+  F = -ln N(nu; 0, H P H^T + R). This is exact for the linearized model.
+  The sequential updates within one step sum to -ln p(all of that step's
+  measurements).
+- **Bernoulli (search cells, shear belief).** Per cell, q = Bern(p'), prior
+  Bern(p), likelihood l(o | present), l(o | absent):
+
+      F_cell = KL[Bern(p') || Bern(p)] - [p' ln l(o|1) + (1 - p') ln l(o|0)]
+
+  Bayes gives F_cell = -ln(p l(o|1) + (1 - p) l(o|0)). Cells are independent,
+  so F_map is the sum of these (N3 test, 1e-10).
+- **IMM (N8).** The IMM merges its mode-conditioned Gaussians each step,
+  which is an approximation. Its F is defined against its own merged
+  one-step prior, where F = surprise holds exactly. Against the true
+  switching posterior it does not hold. So the N8 comparison with
+  brute-force mode-sequence enumeration is a tolerance test (stated in N8),
+  not a 1e-8 identity.
+
+---
+
+## 3. Aircraft
+
+### 3.1 3-DOF guidance model (N1)
+
+State [x, y, V, psi, phi, m_fuel]. Commands phi_c and V_c are clipped to
+`limits`:
+
+    xdot   = V cos psi + w_x         ydot = V sin psi + w_y
+    psidot = g tan phi / V
+    phidot = (phi_c - phi) / tau_phi     Vdot = (V_c - V) / tau_V
+    mdot_fuel = -bsfc * P_req / eta_prop
+
+    P_req = q S V (C_D_p + k_i C_L^2),   C_L = n m g / (q S),
+    q = rho V^2 / 2,   n = 1 / cos phi,   k_i = 1 / (pi e AR)
+
+The minimum airspeed is stall_margin * V_stall / sqrt(cos phi), with
+V_stall = sqrt(2 m g / (rho S C_L,max)). Wind w is the steady vector plus
+Dryden turbulence (sec. 4.1). The air-relative turn radius is
+V^2 / (g tan phi). Over the ground, the track is a trochoid (N1 tests both).
+
+### 3.2 Drag closure (a finding)
+
+With the Aerosonde's C_D_p = 0.043, the public numbers do not close. Level
+flight at the public 240 KTAS would need more than 1.5x the power available
+at mission altitude (`test_aerosonde_drag_cannot_reach_public_max_speed`).
+So every Aerosonde coefficient is kept **except** C_D_p, which is solved from
+public data plus three stated assumptions:
+
+    P_max sigma^n eta_prop = q S V_max (C_D_p + k_i C_L^2)   at V_max = 240 KTAS
+
+The assumptions are n (lapse exponent), eta_prop and the closure mass. The
+result at 20,000 ft is C_D_p = 0.0193. Cruise at 230 mph then takes 63% of
+available power, and L/D at cruise is 17.7. Over the altitude range
+15,000 to 25,000 ft, C_D_p moves only from 0.0188 to 0.0196.
+
+### 3.3 Altitude and wind shear (decision pending)
+
+The mission and tactical levels fly at a fixed altitude, 20,000 ft by
+default. An Oseguera-Bowles microburst's horizontal outflow lives in the
+lowest few hundred meters. Aloft, only the downdraft core remains. Two
+honest options:
+
+- **approach (default):** cells sit on the low-altitude approach to base, at
+  the end of the Return primitive. This is where wind shear is discussed in
+  the public literature.
+- **aloft:** cells are downdraft cores at mission altitude. The F-factor
+  reduces to about -w_h / V, and the scene becomes a sinking-air escape, not
+  a shear escape.
+
+### 3.4 6-DOF model (N7)
+
+This is the Beard-McLain rigid-body model with quaternion attitude.
+Forces and moments come from the coefficient set in `config.Aero` (C_D_p
+from sec. 3.2), using the same parabolic polar as the 3-DOF model, which is
+what makes the N7 agreement test meaningful. Thrust is
+T = min(P_avail, throttle * P_avail) * eta_prop / V_a. The actuators are
+first-order servos with position and rate limits. Inertias are the
+Aerosonde's scaled by (m b^2)_Reaper / (m b^2)_Aerosonde: Jx = 17,190,
+Jy = 23,666, Jz = 36,677, Jxz = 2,510 kg m^2.
+
+Two consequences to carry into N9:
+
+- The roll mode is fast (time constant about 0.2 s from these derivatives).
+  The "slow escape" comes from turn rate: at 103 m/s and 45 deg, the
+  aircraft turns about 5.5 deg/s. It does not come from roll-in time.
+- At MTOW, a 60 deg break turn at cruise speed is inside the stall margin
+  (`test_max_bank_turn_is_not_flyable_at_cruise_at_mtow`). The break turn's
+  funnel must be computed at the current mass and speed, and the repertoire
+  may need to trade bank for speed.
+
+---
+
+## 4. Environment and sensors
+
+### 4.1 Wind
+
+The total wind is a steady vector plus Dryden turbulence, using the
+MIL-F-8785C forms with L_u = L_v = L_w = 1750 ft:
+
+    H_u(s) = s_u sqrt(2 L / (pi V)) / (1 + (L/V) s)
+    H_v(s) = s_v sqrt(L / (pi V)) (1 + sqrt(3) (L/V) s) / (1 + (L/V) s)^2
+
+H_w has the same form as H_v. The intensities come from Figure 7 at
+mission altitude: light (1e-2) is 1.11 m/s and moderate (1e-3) is 2.22 m/s.
+The filters are discretized exactly (zero-order hold on the state-space
+form), so the N1 spectrum test checks physics, not integration error.
+
+### 4.2 Sensor models
+
+The models are as in the spec table. The camera report for a look is
+`detect` or `miss`, with P(detect | target in the true footprint) = 0.85 and
+0.02 otherwise. The footprint is a swath (`sensors.camera_swath`, 1 km
+assumed, so that a racetrack covers a 3 km cell in about 2.5 min).
+
+### 4.3 What each sensor can see (a finding)
+
+Linearize the navigation model (sec. 5.1) and stack H_t Phi_t along a path.
+This gives the observable rank of the calibration states (w_x, w_y, b, k),
+checked in `tests/test_r1_observability.py`:
+
+| Measurement | Straight | One orbit |
+|---|---|---|
+| GPS ground velocity (world frame) | 2 of 4 | **4 of 4** |
+| Optical flow (body frame) | 2 of 4 | **3 of 4, at any wind** |
+| Position fixes, with position states | 4 of 6 | **6 of 6** |
+
+Why flow can never see b: it is the ground velocity in the body frame,
+
+    flow = [V_hat, 0] + R(b - psi_meas) w
+
+which depends on b and w only through R(b) w. Raising b and rotating the
+wind estimate by the same angle the other way leaves every flow reading
+unchanged, at every heading. That direction is unobservable to flow for
+any path and any wind. It still matters: a heading-bias error rotates the
+dead-reckoned track, about V * db of cross-track drift
+(1.8 m/s per degree at cruise, 5.4 m/s at the full 3 deg).
+
+Consequences, which are the point of the mission level:
+
+- **Calibrating at the edge needs GPS.** An orbit with GPS velocity makes all
+  four observable. Inside the zone, an orbit with flow alone recovers wind
+  speed and k, but never b.
+- **Inside a zone, only landmark fixes correct heading**, and only across a
+  turn. A single fix resets position but leaves b where it was. A Landmark
+  followed by an Orbit (radius 1.08 km at 45 deg, so it stays within the
+  2 km fix range) observes everything. The planner can find that sequence
+  with no new primitive.
+- The spec's sentence "bias and scale error turn with the aircraft and the
+  wind stays fixed to the ground" is true for world-frame cues (GPS,
+  landmarks) and false for flow. The page should say which.
+
+### 4.4 Search attribution
+
+A look at true pose s_t covers footprint A(s_t). The agent attributes the
+report to cells through its belief. For cell c:
+
+    c_cell = P(c in A | belief) = E_{N(m_t, P_t)}[1{c in A(s)}]
+
+This uses 2-D sigma points over position, plus a 13x13 quadrature check in
+the tests. The effective channel for that cell is:
+
+    P(detect | present) = c_cell Pd + (1 - c_cell) Pfa,   P(detect | absent) = Pfa
+
+This treats a look that missed the cell as reporting on empty ground. That
+is consistent with the independence assumption, and it is stated on the
+page. A wide ellipse lowers c_cell everywhere, so each look teaches less.
+
+---
+
+## 5. Beliefs
+
+### 5.1 Navigation EKF (N2)
+
+State m = [x, y, w_x, w_y, b, k]. Prediction over dt with the measured
+V_meas and psi_meas:
+
+    psi_hat = psi_meas - b,   V_hat = V_meas / (1 + k)
+    [x, y] += dt (V_hat [cos psi_hat, sin psi_hat] + w)
+    w      <- w_bar + e^{-dt/tau_w} (w - w_bar)      (Gauss-Markov around w_bar)
+    b, k   random walks (nav.bias_rw, nav.scale_rw)
+
+The non-zero Jacobian entries (u = [cos psi_hat, sin psi_hat],
+u_perp = [-sin psi_hat, cos psi_hat]):
+
+    d[x,y]/d[w]  = dt I
+    d[x,y]/db    = -dt V_hat u_perp
+    d[x,y]/dk    = -dt V_meas / (1 + k)^2 u
+    dw/dw        = e^{-dt/tau_w} I
+
+Q maps airspeed noise (along u) and heading noise (along u_perp) into
+position, and adds the Gauss-Markov and random-walk terms.
+
+Measurement Jacobians:
+
+- GPS position: H = [I 0 0 0]
+- GPS velocity: H = [0, I, -V_hat u_perp, -V_meas/(1+k)^2 u]
+- landmark: H = [I 0 0 0], gated by the 2 km range
+- flow: z = R(-psi_hat) v_ground, with H from the formula in sec. 4.3
+
+N2 builds these analytically and checks them against central differences
+to 1e-6.
+
+### 5.2 Search map (N3)
+
+Each cell holds Bern(p_c) with the intel prior. A look applies Bayes per
+cell through the channel in sec. 4.4.
+
+### 5.3 Traffic IMM (N8)
+
+Each intruder has state [x, y, z, v_x, v_y, v_z]. There are four modes:
+constant velocity, coordinated turn left at +omega_0, coordinated turn
+right at -omega_0, and a climb or descent mode with v_z driven. The truth
+switches modes as a Markov chain with a minimum dwell. The IMM's transition
+matrix is the one-step equivalent of that chain, with the dwell
+approximated by the expected sojourn. Association is gated nearest-neighbor.
+
+### 5.4 Hazard beliefs (N9)
+
+- **Conflict:**
+
+      P_conf = sum_i sum_m mu_{i,m} P(CPA_i < sep within T_h | m)
+
+  This is estimated from 200 predictive samples per mode, with common random
+  numbers across the maneuvers being compared, so maneuver differences are
+  not sampling noise. "Inside sep" means horizontal < 2 km **and** vertical
+  < 150 m.
+- **Shear:** a two-state belief (none, ahead). The evidence is the residual
+  between the predicted and measured rates of airspeed and specific energy.
+  The hazard index is the F-factor F = (dW_x/dt)/g - w_h/V, with W_x the
+  tailwind component (positive) and w_h the vertical wind (positive up),
+  computed from the belief's wind-rate and downdraft estimates. The alert
+  level is `microburst.f_factor_alert` (0.105, to be confirmed against a
+  public source in N9).
+
+---
+
+## 6. Mission level: expected free energy
+
+For a sequence pi of 3 primitives, rolled forward on the **belief**:
+
+1. The mean follows the planned path under the mean wind. P is propagated
+   through prediction and through the update for every measurement the
+   path would get, at `mission.covariance_step` (5 s). This is exact for
+   the linearized model, because the update of P does not depend on the
+   measured values.
+2. Camera looks update the search map in expectation.
+3. Risk is evaluated under the predicted belief.
+
+    G(pi) = - IG_nav - IG_search - U_confirm + C_threat + C_fuel + C_time
+
+| Term | Formula |
+|---|---|
+| IG_nav | (1/2) ln det P_before / det P_after over the sequence |
+| IG_search | sum over covered cells of I(present; report), from the channel in 4.4 |
+| U_confirm | pref_confirm * E[# cells whose p' crosses 0.95], exact over the binomial outcomes of each cell's looks |
+| C_threat | cost_threat_per_min * integral of P(inside any threat zone) dt; P from a 2-D Gauss-Hermite rule (7x7) on N(m_t, P_xy,t) |
+| C_fuel | cost_fuel_short * P(fuel needed to return + reserve > fuel left); the need is computed per wind sigma point, with ground speed V_g = w.u + sqrt(V^2 - (w x u)^2) along the return track |
+| C_time | cost_time_per_min * duration |
+
+The decomposition identities hold to 1e-10 (N4). Section 11 b restates the
+"GPS everywhere" test so that it can pass for the right reason.
+
+Information pays twice: once directly through IG_nav, and again through
+C_threat and C_fuel, which are evaluated under the predicted covariance.
+
+**Selection:** q(pi) = softmax(-gamma G). The first primitive is sampled
+from the action marginal. Prefix sharing cuts the work: 13 + 169 + 2,197
+nodes, so 2,379 primitive rollouts per decision instead of 6,591.
+
+**Baselines, from the same evaluations:**
+
+- goal-only: drops IG_nav and IG_search, keeps risk under P
+- certainty-equivalent: sets P = 0 for scoring. IG is then 0, and the risks
+  become indicators at the mean.
+- lawnmower: no model
+
+---
+
+## 7. Tactical level (N8)
+
+Plans are 3 segments of about 10 s, drawn from {continue, left/right at
+standard or steep bank, climb/descend 150 m, slow/fast}.
+
+    G = cost_los * P_LOS + deviation(cross-track, along-track; allowance)
+        + fuel_extra - I(mode; next returns)
+
+The intent information gain is the mutual information between the mode and
+the next returns along the plan. It is estimated with 64 fixed samples per
+mode (common random numbers). It is **exactly 0** when the plan puts the
+intruder outside the field of regard or out of range, because the "no
+return" outcome is then the same under every mode. That is the N8 test.
+
+---
+
+## 8. Reflex level and arbitration (N9)
+
+    pi_reflex = pi_0 + kappa max(0, ln P_hazard - ln theta)
+    l* = argmax_l pi_l,   with hysteresis: engage at theta, release at
+    release_ratio * theta
+
+The hazard's G per maneuver comes from its precomputed funnel: the
+probability of clearing, from the funnel's sampled trajectories against the
+hazard belief, plus a habit prior of +3 nats on Continue.
+
+**A point to rule on.** With pi_mission and pi_tactical constant, as the
+spec implies, "most confident level flies" is exactly a threshold rule. The
+reflex takes over when
+
+    ln P_hazard > ln theta + (pi_tactical - pi_0) / kappa
+
+So the precision language adds nothing yet. It earns its place if the
+tactical precision tracks the tactical level's own confidence, for example
+pi_tactical = pi_T0 + ln max_pi q_T(pi). Then a confused tactical level
+hands over earlier, and that becomes testable as an extra ablation. The
+default here is constant, which matches the spec, and the page will call it
+a threshold.
+
+---
+
+## 9. Coupling
+
+- **Encounter cost per region:** Gamma(a, b) over the encounter rate
+  lambda. After n encounters in exposure time T, the posterior is
+  Gamma(a + n, b + T). The expected avoidance cost for crossing a region for
+  time t is E[lambda] t c_avoid = (a + n)/(b + T) * t * c_avoid. The mission
+  level adds this to C_time-like terms on every plan that crosses the
+  region.
+- **Activation report:** location, cause, fuel used, and the navigation
+  covariance after the dodge. These raise that region's Gamma posterior and
+  lower its theta.
+- **Deviation allowance:** a function of fuel margin, tight below
+  `mission.fuel_reserve` * 2 and loose above.
+
+---
+
+## 10. Scenario budget versus compute (decision pending)
+
+A 3 km cell takes about 150 s to sweep. Searching 70% of 400 cells (the
+spec's calm-air budget) is about 11.7 h of sweeping alone, about 420k
+3-DOF steps at 10 Hz. The spec's compute estimate assumes a 90-minute
+mission (54k steps). The two disagree by a factor of about 8.
+
+| coverage_fraction | Sweep time | 3-DOF steps |
+|---|---|---|
+| 0.25 (R1 default) | 4.2 h | 150k |
+| 0.50 | 8.3 h | 300k |
+| 0.70 (spec) | 11.7 h | 420k |
+
+Any fraction below 1 still makes headwinds bind. The default is 0.25, and
+the real cost per decision gets measured in N4 before the N5 grid is fixed.
+
+---
+
+## 11. Departures from the spec, each awaiting a ruling
+
+| # | Spec says | Problem | Proposal |
+|---|---|---|---|
+| a | N2: after one orbit with flow only, the wind-bias covariance shrinks 10x | b is unobservable to flow on every path (sec. 4.3) | Test that the rotation direction stays at its prior under flow only. Test the 10x shrink with GPS velocity at the edge, and with landmark fixes across a turn |
+| b | N4: with wind known and GPS everywhere, nav IG is 0 for every plan | GPS still shrinks position covariance at every update; b and k are still unknown | With w, b and k known and fixed, the 6-state IG equals a 2-state position-only filter's IG on the same path, to 1e-8 |
+| c | N4: the certainty-equivalent agent does not orbit | True by construction (its IG is 0), so it cannot fail | Keep the full agent's half. Replace the CE half with its consequence on the same fixture: higher P(fuel short) or more threat exposure |
+| d | Aerosonde set, all coefficients | The drag doesn't close with public speed and power | Derive C_D_p (sec. 3.2); keep the rest |
+| e | Wind-shear cells, aircraft at fixed altitude | Outflow is a low-altitude phenomenon | "approach" scope by default (sec. 3.3) |
+| f | 70% coverage; 90-minute compute estimate | These differ by about 8x | coverage 0.25 by default, measured in N4 (sec. 10) |
+| g | "Orbit about 1 min at a standard bank" | At cruise, 1 min needs about 46 deg; 30 deg takes 114 s | orbit_bank = 45 deg |
+| h | Precision arbitration | Equivalent to a threshold while the upper precisions are constant | Constant by default; offer confidence-tracking pi_tactical (sec. 8) |
+| i | IMM, "F equals surprise" in the free energy accounting | Exact only against the IMM's own merged prior | State it; the N8 enumeration test uses a tolerance |
+
+---
+
+## 12. Test map
+
+| Claim | Where | Status |
+|---|---|---|
+| Every parameter is public, setting or assumed; assumed values lie in their range | `test_config.py` | R1, passing |
+| Unit conversions and ISA | `test_config.py` | R1, passing |
+| Drag closure is physical; Aerosonde drag cannot reach V_max | `test_config.py` | R1, passing |
+| Cruise and orbit turns clear stall; a 60 deg turn at MTOW does not | `test_config.py` | R1, passing |
+| Observability table in sec. 4.3; flow's invariance under joint rotation | `test_r1_observability.py` | R1, passing |
+| Everything listed under N1 to N9 in the spec, as amended by sec. 11 | per milestone | to come |

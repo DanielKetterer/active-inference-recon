@@ -1,0 +1,472 @@
+"""Configuration for active-inference-recon.
+
+Every parameter declares where its value comes from, in field metadata:
+
+    public   a published source, named in SOURCES
+    setting  a scenario or design choice stated in the spec (a choice, not a
+             claim about any real aircraft or environment)
+    assumed  a value chosen here, with the range it may be swept over
+
+Quantities computed from other parameters live in `derived()`, never as
+free parameters, so each one traces to its inputs.
+
+Frames and units (shared with the replay viewer):
+    SI throughout; angles in radians unless the name ends in _deg.
+    World frame: x east, y north, psi (heading) counter-clockwise from east,
+    wrapped to (-pi, pi]. Search cell (c, r): column c from the west edge,
+    row r from the south edge, center ((c + 0.5) * cell, (r + 0.5) * cell).
+    Body frame: x forward, y left, z up (the right-handed planar convention
+    of the maze). The 6-DOF model (N7) uses aerospace NED/FRD internally and
+    converts at its boundary.
+"""
+
+from dataclasses import dataclass, field, fields, asdict, is_dataclass
+import math
+
+KT = 0.514444          # m/s per knot
+MPH = 0.44704          # m/s per mile per hour
+LB = 0.45359237        # kg per pound
+FT = 0.3048            # m per foot
+SHP = 745.69987        # W per shaft horsepower
+DEG = math.pi / 180.0
+G0 = 9.80665           # standard gravity (m/s^2)
+
+SOURCES = {
+    "usaf": "U.S. Air Force, MQ-9 Reaper fact sheet, af.mil Article 104470 "
+            "(current as of Jan 2025); same block on unit copies (162nd Wing)",
+    "usaf-holloman": "U.S. Air Force, MQ-9 Reaper fact sheet, Holloman AFB "
+                     "copy (Article 3730530): 'Max Speed: 240 KTAS'",
+    "nmusaf": "National Museum of the USAF, YMQ-9 Reaper fact sheet: "
+              "'cruising speed of about 230 mph'",
+    "bm": "Beard and McLain, Small Unmanned Aircraft: Theory and Practice "
+          "(Princeton, 2012), Aerosonde parameters as published in "
+          "byu-magicc/mavsim_public, mavsim_python/parameters/"
+          "aerosonde_parameters.py. Values only; no code is copied (GPL-3).",
+    "mil8785c": "MIL-F-8785C (1980), sec. 3.7.2.1 (Dryden form and scale "
+                "lengths) and Figure 7 (intensity vs altitude by probability "
+                "of exceedance), as transcribed in JSBSim FGWinds.cpp",
+    "ob88": "Oseguera and Bowles, A simple, analytic 3-dimensional downburst "
+            "model based on boundary layer stagnation flow, NASA TM-100632, "
+            "1988 (public, US Gov work)",
+    "bowles-f": "Bowles F-factor, F = (dW_x/dt)/g - w_h/V, as used in NASA "
+                "wind-shear work (e.g. NASA TM-100632 follow-ons)",
+    "isa": "International Standard Atmosphere, troposphere (ICAO Doc 7488)",
+    "spec": "Spec: Active inference for GPS-denied reconnaissance, "
+            "D. Ketterer, Dec 18 2026",
+}
+
+
+def _p(value, unit="", *, src=None, setting=None, assumed=None, note="", used=True):
+    kinds = [k for k, v in (("public", src), ("setting", setting), ("assumed", assumed))
+             if v is not None]
+    if len(kinds) != 1:
+        raise ValueError("a parameter needs exactly one of src, setting, assumed")
+    meta = {"unit": unit, "kind": kinds[0], "note": note, "used": used}
+    if src is not None:
+        meta["source"] = src
+    if setting is not None:
+        meta["setting"] = setting
+    if assumed is not None:
+        meta["range"] = tuple(assumed)
+    if isinstance(value, list):
+        return field(default_factory=lambda v=value: list(v), metadata=meta)
+    return field(default=value, metadata=meta)
+
+
+# ------------------------------------------------------------------ airframe
+@dataclass
+class Airframe:
+    """Public MQ-9 values. Everything else about the aircraft is generic."""
+    span: float = _p(20.1, "m", src="usaf")
+    length: float = _p(11.0, "m", src="usaf")
+    mass_empty: float = _p(2223.0, "kg", src="usaf")
+    mass_mtow: float = _p(4760.0, "kg", src="usaf")
+    fuel_capacity: float = _p(4000 * LB, "kg", src="usaf", note="4,000 lb")
+    power_max: float = _p(900 * SHP, "W", src="usaf", note="900 shp, sea level")
+    v_max_tas: float = _p(240 * KT, "m/s", src="usaf-holloman",
+                          note="240 KTAS; the spec cites the Marine Corps "
+                               "MQ-9A page, not re-checked in R1")
+    v_cruise: float = _p(230 * MPH, "m/s", src="nmusaf",
+                         note="230 mph = about 200 kt. The current af.mil "
+                              "sheet no longer lists cruise speed")
+    ceiling: float = _p(50000 * FT, "m", setting="spec, Aircraft model table",
+                        note="not on the current af.mil sheet; changes no "
+                             "decision (fixed altitude)", used=False)
+
+
+# ------------------------------------------------------------- aerodynamics
+@dataclass
+class Aero:
+    """Beard-McLain Aerosonde nondimensional coefficients, applied to the
+    Reaper-class span and mass. Geometry keeps the Aerosonde aspect ratio
+    (b^2/S = 2.8956^2/0.55). Drag is the exception: see C_D_p below."""
+    aerosonde_span: float = _p(2.8956, "m", src="bm")
+    aerosonde_area: float = _p(0.55, "m^2", src="bm")
+    aerosonde_mass: float = _p(11.0, "kg", src="bm")
+    aerosonde_Jx: float = _p(0.8244, "kg m^2", src="bm")
+    aerosonde_Jy: float = _p(1.135, "kg m^2", src="bm")
+    aerosonde_Jz: float = _p(1.759, "kg m^2", src="bm")
+    aerosonde_Jxz: float = _p(0.1204, "kg m^2", src="bm")
+    e_oswald: float = _p(0.9, "", src="bm")
+    # longitudinal
+    C_L_0: float = _p(0.23, "", src="bm")
+    C_L_alpha: float = _p(5.61, "1/rad", src="bm")
+    C_L_q: float = _p(7.95, "1/rad", src="bm")
+    C_L_delta_e: float = _p(0.13, "1/rad", src="bm")
+    C_D_delta_e: float = _p(0.0135, "1/rad", src="bm")
+    C_m_0: float = _p(0.0135, "", src="bm")
+    C_m_alpha: float = _p(-2.74, "1/rad", src="bm")
+    C_m_q: float = _p(-38.21, "1/rad", src="bm")
+    C_m_delta_e: float = _p(-0.99, "1/rad", src="bm")
+    stall_blend_M: float = _p(50.0, "", src="bm")
+    stall_alpha0: float = _p(0.47, "rad", src="bm")
+    C_D_p_aerosonde: float = _p(0.043, "", src="bm", used=False,
+                                note="kept for the record. With it the public "
+                                     "speeds and power do not close: "
+                                     "see derived()['C_D_p']")
+    C_L_max: float = _p(1.4, "", assumed=(1.2, 1.6),
+                        note="the Aerosonde set has no C_L,max; sets stall speed")
+    # lateral
+    C_Y_beta: float = _p(-0.98, "1/rad", src="bm")
+    C_Y_delta_a: float = _p(0.075, "1/rad", src="bm")
+    C_Y_delta_r: float = _p(0.19, "1/rad", src="bm")
+    C_ell_beta: float = _p(-0.13, "1/rad", src="bm")
+    C_ell_p: float = _p(-0.51, "1/rad", src="bm")
+    C_ell_r: float = _p(0.25, "1/rad", src="bm")
+    C_ell_delta_a: float = _p(0.17, "1/rad", src="bm")
+    C_ell_delta_r: float = _p(0.0024, "1/rad", src="bm")
+    C_n_beta: float = _p(0.073, "1/rad", src="bm")
+    C_n_p: float = _p(0.069, "1/rad", src="bm")
+    C_n_r: float = _p(-0.095, "1/rad", src="bm")
+    C_n_delta_a: float = _p(-0.011, "1/rad", src="bm")
+    C_n_delta_r: float = _p(-0.069, "1/rad", src="bm")
+
+
+# --------------------------------------------------------------- propulsion
+@dataclass
+class Propulsion:
+    eta_prop: float = _p(0.80, "", assumed=(0.75, 0.85), note="propulsive efficiency")
+    lapse_exponent: float = _p(0.7, "", assumed=(0.5, 0.9),
+                               note="available power = P_max (rho/rho_0)^n")
+    bsfc: float = _p(0.36 / 3.6e6, "kg/J", assumed=(0.30 / 3.6e6, 0.40 / 3.6e6),
+                     note="0.36 kg/kWh (about 0.59 lb/shp/h), generic small turboprop")
+    closure_mass_fraction: float = _p(0.5, "", assumed=(0.0, 1.0),
+                                      note="drag closure solved at MTOW minus "
+                                           "this fraction of full fuel")
+
+
+# ------------------------------------------------------------------- limits
+@dataclass
+class Limits:
+    bank_standard: float = _p(30 * DEG, "rad", assumed=(25 * DEG, 35 * DEG))
+    bank_steep: float = _p(45 * DEG, "rad", assumed=(40 * DEG, 50 * DEG))
+    bank_max: float = _p(60 * DEG, "rad", assumed=(50 * DEG, 65 * DEG))
+    load_factor_max: float = _p(2.5, "g", assumed=(2.0, 3.5))
+    stall_margin: float = _p(1.2, "", assumed=(1.15, 1.3),
+                             note="minimum airspeed = margin * stall speed at "
+                                  "current bank")
+    tau_phi: float = _p(1.0, "s", assumed=(0.5, 2.0), note="3-DOF bank lag")
+    tau_V: float = _p(8.0, "s", assumed=(5.0, 15.0), note="3-DOF airspeed lag")
+    aileron_max: float = _p(25 * DEG, "rad", assumed=(20 * DEG, 30 * DEG))
+    elevator_max: float = _p(25 * DEG, "rad", assumed=(20 * DEG, 30 * DEG))
+    rudder_max: float = _p(25 * DEG, "rad", assumed=(20 * DEG, 30 * DEG))
+    surface_rate_max: float = _p(60 * DEG, "rad/s", assumed=(40 * DEG, 100 * DEG))
+    servo_tau: float = _p(0.05, "s", assumed=(0.02, 0.1))
+    throttle_rate_max: float = _p(0.5, "1/s", assumed=(0.2, 1.0))
+
+
+# --------------------------------------------------------------- atmosphere
+@dataclass
+class Atmosphere:
+    altitude: float = _p(20000 * FT, "m", assumed=(15000 * FT, 25000 * FT),
+                         note="mission and tactical altitude; the spec fixes "
+                              "altitude but not its value")
+    rho_0: float = _p(1.225, "kg/m^3", src="isa")
+    T_0: float = _p(288.15, "K", src="isa")
+    lapse_rate: float = _p(0.0065, "K/m", src="isa")
+    # Dryden, medium/high altitude (> 2000 ft), MIL-F-8785C form:
+    #   H_u = s_u sqrt(2 L_u / (pi V)) / (1 + (L_u/V) s)
+    #   H_v = s_v sqrt(L_v / (pi V)) (1 + sqrt3 (L_v/V) s) / (1 + (L_v/V) s)^2
+    #   H_w likewise with L_w.
+    dryden_L: float = _p(1750 * FT, "m", src="mil8785c", note="L_u = L_v = L_w")
+    poe_altitudes_ft: tuple = _p((500.0, 1750.0, 3750.0, 7500.0, 15000.0, 25000.0,
+                                  35000.0, 45000.0), "ft", src="mil8785c")
+    poe_light_fps: tuple = _p((6.6, 6.9, 7.4, 6.7, 4.6, 2.7, 0.4, 0.0), "ft/s",
+                              src="mil8785c", note="probability of exceedance 1e-2")
+    poe_moderate_fps: tuple = _p((8.6, 9.6, 10.6, 10.1, 8.0, 6.6, 5.0, 4.2), "ft/s",
+                                 src="mil8785c", note="probability of exceedance 1e-3")
+
+
+# ---------------------------------------------------------------- wind shear
+@dataclass
+class Microburst:
+    """Oseguera-Bowles cells (N9). See mathematical_model.md sec. 3.3 for why
+    they sit on the approach to base by default."""
+    scope: str = _p("approach", setting="R1 default, pending Daniel's ruling",
+                    note="'approach': cells on the low-altitude return leg; "
+                         "'aloft': downdraft cores at mission altitude")
+    radius: float = _p(1000.0, "m", assumed=(600.0, 1500.0), note="downdraft radius R")
+    outflow_depth: float = _p(200.0, "m", assumed=(100.0, 400.0), note="z*")
+    boundary_layer: float = _p(30.0, "m", assumed=(20.0, 50.0), note="epsilon")
+    max_outflow: float = _p(15.0, "m/s", assumed=(8.0, 25.0),
+                            note="sets the scale lambda")
+    f_factor_alert: float = _p(0.105, "", assumed=(0.08, 0.15),
+                               note="hazard level of the F-factor; commonly "
+                                    "cited alert value, to confirm against "
+                                    "a public source in N9")
+
+
+# ------------------------------------------------------------------- sensors
+@dataclass
+class Sensors:
+    gps_pos_std: float = _p(5.0, "m", setting="spec, Sensors table")
+    gps_vel_std: float = _p(0.2, "m/s", setting="spec, Sensors table")
+    gps_rate: float = _p(1.0, "Hz", assumed=(1.0, 5.0))
+    airspeed_scale_max: float = _p(0.04, "", setting="spec, Sensors table",
+                                   note="k ~ U(-max, max); V_meas = (1 + k) V")
+    airspeed_noise: float = _p(0.5, "m/s", setting="spec, Sensors table")
+    heading_bias_max: float = _p(3 * DEG, "rad", setting="spec, Sensors table",
+                                 note="b ~ U(-max, max); psi_meas = psi + b")
+    heading_noise: float = _p(0.5 * DEG, "rad", setting="spec, Sensors table")
+    air_rate: float = _p(10.0, "Hz", assumed=(5.0, 20.0))
+    inertial_rate_noise: float = _p(0.002, "rad/s", assumed=(0.0005, 0.01))
+    inertial_accel_noise: float = _p(0.05, "m/s^2", assumed=(0.01, 0.2))
+    inertial_drift_tau: float = _p(600.0, "s", assumed=(300.0, 3600.0))
+    flow_rel_std: float = _p(0.05, "", setting="spec, Sensors table",
+                             note="per-axis std = 5% of airspeed")
+    flow_interval: float = _p(2.0, "s", assumed=(1.0, 5.0))
+    flow_dropout: float = _p(0.0, "", setting="spec, sweep 0 / 0.2 / 0.5")
+    flow_max_bank: float = _p(35 * DEG, "rad", assumed=(25 * DEG, 45 * DEG),
+                              note="no flow above this bank (spec: high bank "
+                                   "interrupts optical flow)")
+    landmark_std: float = _p(30.0, "m", setting="spec, Sensors table")
+    landmark_range: float = _p(2000.0, "m", setting="spec, Sensors table")
+    camera_pd: float = _p(0.85, "", setting="spec, Sensors table")
+    camera_pfa: float = _p(0.02, "", setting="spec, Sensors table")
+    camera_swath: float = _p(1000.0, "m", assumed=(500.0, 1500.0),
+                             note="chosen so a racetrack covers a 3 km cell "
+                                  "in about 2.5 min at cruise")
+    camera_look_interval: float = _p(5.0, "s", assumed=(2.0, 10.0))
+    traffic_range_std: float = _p(50.0, "m", setting="spec, Sensors table")
+    traffic_bearing_std: float = _p(1 * DEG, "rad", setting="spec, Sensors table")
+    traffic_max_range: float = _p(10000.0, "m", setting="spec, Sensors table")
+    traffic_half_fov: float = _p(110 * DEG, "rad", setting="spec, Sensors table")
+    traffic_rate: float = _p(1.0, "Hz", setting="spec, Sensors table")
+    traffic_pd_near: float = _p(0.99, "", assumed=(0.95, 1.0))
+    traffic_pd_far: float = _p(0.5, "", assumed=(0.3, 0.8),
+                               note="Pd falls linearly from near to far over range")
+
+
+# ------------------------------------------------------------------ scenario
+@dataclass
+class Scenario:
+    area: float = _p(60000.0, "m", setting="spec, Scenario")
+    cells: int = _p(20, "", setting="spec, Scenario")
+    jammed_zones: tuple = _p((1, 2), "", setting="spec, Scenario")
+    jammed_size: tuple = _p((15000.0, 25000.0), "m", setting="spec, Scenario")
+    threat_zones: tuple = _p((2, 4), "", setting="spec, Scenario")
+    threat_radius: tuple = _p((4000.0, 8000.0), "m", setting="spec, Scenario")
+    landmarks: tuple = _p((3, 6), "", setting="spec, Scenario",
+                          note="at least 2 inside jammed zones")
+    targets: tuple = _p((4, 8), "", setting="spec, Scenario")
+    wind_speed: tuple = _p((0.0, 25.0), "m/s", setting="spec, Scenario")
+    intruders: tuple = _p((0, 3), "", setting="spec, Scenario")
+    coverage_fraction: float = _p(0.25, "", setting="R1 default, pending Daniel's "
+                                  "ruling (spec says 0.70)",
+                                  note="share of the area the on-station budget "
+                                       "can search in calm air; see "
+                                       "mathematical_model.md sec. 8")
+
+
+# ----------------------------------------------------------- navigation EKF
+@dataclass
+class NavFilter:
+    wind_tau: float = _p(600.0, "s", assumed=(300.0, 1800.0), note="Gauss-Markov")
+    wind_std: float = _p(2.0, "m/s", assumed=(1.0, 5.0),
+                         note="stationary std of the wind's drift around its mean")
+    bias_rw: float = _p(1e-5, "rad/sqrt(s)", assumed=(1e-6, 1e-4))
+    scale_rw: float = _p(1e-6, "1/sqrt(s)", assumed=(1e-7, 1e-5))
+    init_wind_std: float = _p(10.0, "m/s", assumed=(5.0, 15.0))
+    nees_band: float = _p(0.95, "", setting="spec, N2")
+
+
+# ---------------------------------------------------------------- planning
+@dataclass
+class Mission:
+    horizon: int = _p(3, "", setting="spec, Mission level")
+    beam_width: int = _p(50, "", setting="spec, Mission level")
+    gamma: float = _p(4.0, "", assumed=(1.0, 16.0), note="as in the maze")
+    orbit_bank: float = _p(45 * DEG, "rad", assumed=(30 * DEG, 50 * DEG),
+                           note="the spec's 'about 1 min' orbit at cruise "
+                                "needs about 46 deg; 30 deg takes about 2 min")
+    covariance_step: float = _p(5.0, "s", assumed=(1.0, 10.0),
+                                note="step of the planner's covariance rollout")
+    confirm_threshold: float = _p(0.95, "", setting="spec, Mission level")
+    pref_confirm: float = _p(3.0, "nats", assumed=(1.0, 6.0))
+    cost_threat_per_min: float = _p(2.0, "nats/min", assumed=(0.5, 5.0))
+    cost_fuel_short: float = _p(50.0, "nats", assumed=(20.0, 200.0))
+    cost_time_per_min: float = _p(0.05, "nats/min", assumed=(0.0, 0.2))
+    threat_dwell_limit: float = _p(300.0, "s", assumed=(60.0, 600.0),
+                                   note="mission failure when exceeded")
+    fuel_reserve: float = _p(0.10, "", assumed=(0.05, 0.2),
+                             note="share of the budget that must remain at landing")
+
+
+@dataclass
+class Tactical:
+    decision_period: float = _p(1.5, "s", setting="spec, Tactical (1 to 2 s)")
+    segment: float = _p(10.0, "s", setting="spec, Tactical")
+    horizon: int = _p(3, "", setting="spec, Tactical")
+    climb_step: float = _p(150.0, "m", setting="spec, Tactical")
+    sep_horizontal: float = _p(2000.0, "m", setting="spec, Tactical")
+    sep_vertical: float = _p(150.0, "m", setting="spec, Tactical")
+    risk_samples: int = _p(200, "", assumed=(100, 1000))
+    cost_los: float = _p(30.0, "nats", assumed=(10.0, 100.0))
+    encounter_prior_a: float = _p(1.0, "", assumed=(0.5, 2.0), note="Gamma shape")
+    encounter_prior_b: float = _p(3600.0, "s", assumed=(1800.0, 7200.0), note="Gamma rate")
+    intent_dwell_min: float = _p(20.0, "s", assumed=(10.0, 60.0))
+
+
+@dataclass
+class Reflex:
+    rate: float = _p(50.0, "Hz", setting="spec, Reflex (50 to 100 Hz)")
+    T_h: float = _p(5.0, "s", setting="spec, Reflex (3 to 10 s)")
+    habit_continue: float = _p(3.0, "nats", assumed=(1.0, 6.0))
+    pi_0: float = _p(0.0, "", assumed=(0.0, 0.0), note="reflex base precision")
+    kappa: float = _p(1.0, "1/nat", assumed=(0.5, 4.0))
+    theta_default: float = _p(0.05, "", assumed=(0.005, 0.3))
+    release_ratio: float = _p(0.3, "", assumed=(0.1, 0.8),
+                              note="release threshold = ratio * engage threshold")
+    pi_mission: float = _p(1.0, "", assumed=(0.5, 2.0))
+    pi_tactical: float = _p(2.0, "", assumed=(1.0, 4.0))
+
+
+# ---------------------------------------------------------------- simulation
+@dataclass
+class Sim:
+    dt_3dof: float = _p(0.1, "s", setting="spec, Compute (10 Hz)")
+    dt_6dof: float = _p(0.01, "s", assumed=(0.005, 0.02))
+    seeds: int = _p(50, "", setting="spec, Statistics")
+    bootstrap: int = _p(10000, "", assumed=(2000, 20000))
+
+
+@dataclass
+class Config:
+    airframe: Airframe = field(default_factory=Airframe)
+    aero: Aero = field(default_factory=Aero)
+    propulsion: Propulsion = field(default_factory=Propulsion)
+    limits: Limits = field(default_factory=Limits)
+    atmosphere: Atmosphere = field(default_factory=Atmosphere)
+    microburst: Microburst = field(default_factory=Microburst)
+    sensors: Sensors = field(default_factory=Sensors)
+    scenario: Scenario = field(default_factory=Scenario)
+    nav: NavFilter = field(default_factory=NavFilter)
+    mission: Mission = field(default_factory=Mission)
+    tactical: Tactical = field(default_factory=Tactical)
+    reflex: Reflex = field(default_factory=Reflex)
+    sim: Sim = field(default_factory=Sim)
+
+    def to_dict(self):
+        return asdict(self)
+
+    def provenance(self):
+        """[(group.name, value, unit, kind, source/setting/range, note)] for
+        every parameter: the table the page and README print."""
+        rows = []
+        for gf in fields(self):
+            group = getattr(self, gf.name)
+            for f in fields(group):
+                m = f.metadata
+                origin = m.get("source") or m.get("setting") or m.get("range")
+                rows.append((f"{gf.name}.{f.name}", getattr(group, f.name),
+                             m["unit"], m["kind"], origin, m["note"]))
+        return rows
+
+
+# ------------------------------------------------------------------ derived
+def isa_density(cfg, h):
+    a = cfg.atmosphere
+    T = a.T_0 - a.lapse_rate * h
+    return a.rho_0 * (T / a.T_0) ** (G0 / (287.053 * a.lapse_rate) - 1.0)
+
+
+def turbulence_sigma(cfg, intensity="light", h=None):
+    """MIL-F-8785C Figure 7 intensity at altitude h, linear in altitude."""
+    a = cfg.atmosphere
+    h_ft = (a.altitude if h is None else h) / FT
+    row = a.poe_light_fps if intensity == "light" else a.poe_moderate_fps
+    xs = a.poe_altitudes_ft
+    if h_ft <= xs[0]:
+        return row[0] * FT
+    for i in range(len(xs) - 1):
+        if h_ft <= xs[i + 1]:
+            w = (h_ft - xs[i]) / (xs[i + 1] - xs[i])
+            return ((1 - w) * row[i] + w * row[i + 1]) * FT
+    return row[-1] * FT
+
+
+def derived(cfg=None):
+    """Every quantity computed from parameters, with its formula."""
+    cfg = cfg or Config()
+    af, ae, pr, li = cfg.airframe, cfg.aero, cfg.propulsion, cfg.limits
+    out = {}
+    AR = ae.aerosonde_span ** 2 / ae.aerosonde_area
+    S = af.span ** 2 / AR
+    out["aspect_ratio"] = (AR, "b^2/S of the Aerosonde")
+    out["wing_area"] = (S, "span^2 / AR")
+    out["chord"] = (S / af.span, "S / span")
+    k_ind = 1.0 / (math.pi * ae.e_oswald * AR)
+    out["k_induced"] = (k_ind, "1 / (pi e AR)")
+    j = ae.aerosonde_mass * ae.aerosonde_span ** 2
+    scale = af.mass_mtow * af.span ** 2 / j
+    for n in ("Jx", "Jy", "Jz", "Jxz"):
+        out[n] = (getattr(ae, "aerosonde_" + n) * scale,
+                  "Aerosonde value * (m b^2)_Reaper / (m b^2)_Aerosonde")
+    rho = isa_density(cfg, cfg.atmosphere.altitude)
+    out["rho"] = (rho, "ISA at mission altitude")
+    p_av = af.power_max * (rho / cfg.atmosphere.rho_0) ** pr.lapse_exponent * pr.eta_prop
+    out["power_available"] = (p_av, "P_max sigma^n eta_prop")
+    m_c = af.mass_mtow - pr.closure_mass_fraction * af.fuel_capacity
+    W = m_c * G0
+    V = af.v_max_tas
+    q = 0.5 * rho * V * V
+    CL = W / (q * S)
+    # Closure: at full available power, level flight at the public maximum
+    # airspeed.  P = q S V (C_D_p + k C_L^2)  ->  solve for C_D_p.
+    cdp = p_av / (q * S * V) - k_ind * CL * CL
+    out["C_D_p"] = (cdp, "solved so that level flight at v_max_tas uses all "
+                         "available power at mission altitude")
+
+    def p_req(v, mass=m_c, n=1.0):
+        qq = 0.5 * rho * v * v
+        cl = n * mass * G0 / (qq * S)
+        return qq * S * v * (cdp + k_ind * cl * cl)
+
+    out["power_cruise_fraction"] = (p_req(af.v_cruise) / p_av,
+                                    "P_req(v_cruise) / P_available")
+    out["L_over_D_cruise"] = (W * af.v_cruise / p_req(af.v_cruise), "W V / P_req")
+    out["fuel_flow_cruise"] = (p_req(af.v_cruise) / pr.eta_prop * pr.bsfc,
+                               "P_req / eta_prop * bsfc")
+    out["v_stall_mtow"] = (math.sqrt(2 * af.mass_mtow * G0 / (rho * S * ae.C_L_max)),
+                           "level, at MTOW")
+    out["v_min_power"] = (math.sqrt(2 * W / (rho * S)) * (k_ind / (3 * cdp)) ** 0.25,
+                          "minimum-power speed at closure mass")
+    for name, phi in (("standard", li.bank_standard), ("steep", li.bank_steep),
+                      ("orbit", cfg.mission.orbit_bank)):
+        r = af.v_cruise ** 2 / (G0 * math.tan(phi))
+        out[f"turn_radius_{name}"] = (r, "V^2 / (g tan phi), air-relative")
+        out[f"turn_period_{name}"] = (2 * math.pi * r / af.v_cruise, "2 pi r / V")
+    out["turbulence_sigma_light"] = (turbulence_sigma(cfg, "light"), "MIL-F-8785C Fig. 7")
+    out["turbulence_sigma_moderate"] = (turbulence_sigma(cfg, "moderate"),
+                                        "MIL-F-8785C Fig. 7")
+    return out
+
+
+if __name__ == "__main__":
+    cfg = Config()
+    for k, (v, how) in derived(cfg).items():
+        print(f"{k:28s} {v:12.5g}   {how}")
+    kinds = {}
+    for row in cfg.provenance():
+        kinds[row[3]] = kinds.get(row[3], 0) + 1
+    print(kinds)
