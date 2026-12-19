@@ -463,3 +463,12 @@ row (ag, ah, ai) each removed a real defect and exposed the next one
 underneath. Each was hidden by the fixtures' hot cells, and only a run on
 generated maps, scored against a written prediction, showed it. Proposal
 aj is in sec. 11.
+
+**H5.8 and the end of N5 (Dec 19 2026).** After aj, the planners beat the
+lawnmower: 30, 39 and 38 targets against 17, each significant by sign test.
+Three of four predictions held; repeats fell from 57% to 30%, short of
+<= 20%. What surprised me: the full active-inference agent found the
+fewest targets of the three planners. Its information terms buy
+calibration and map certainty, which saved it in the threat-drift scene,
+but on open search they cost detections. N5 ends with that tension stated,
+not resolved.

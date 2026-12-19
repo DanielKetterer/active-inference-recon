@@ -461,3 +461,36 @@ H5.7:
 - **H5.8c:** repeat sweeps are **<= 20%** of the full agent's sweeps,
   pooled.
 - **H5.8d:** every planner's total threat dwell is below the lawnmower's.
+
+
+### Results H5.8 (Dec 19 2026; `documentation/results/n5_grid_h58.jsonl`; 80 full missions, sweeps logged in the same runs)
+
+| Agent | True targets (of 119) | W/T/L against the lawnmower | Sign test (one-sided) | Threat dwell total | Repeat sweeps |
+|---|---|---|---|---|---|
+| lawnmower | 17 | | | 7515 s (9/20) | |
+| full | 30 | 12/4/4 | p = 0.038 | 330 s (5/20) | 30% |
+| goal-only | **39** | 14/4/2 | p = 0.002 | 215 s (6/20) | 30% |
+| CE | 38 | 12/6/2 | p = 0.007 | 96 s (4/20) | 28% |
+
+- **H5.8a supported:** 12/20, at the threshold, and 30 against 17 in total.
+- **H5.8b supported:** 14/20.
+- **H5.8c not supported:** 30% repeats against <= 20%. This is down from
+  57% in H5.7.
+- **H5.8d supported:** every planner's dwell is far below the
+  lawnmower's.
+- **Not predicted, and the most important result of N5:** the full agent
+  finds *fewer* targets than the agents without information terms.
+  Goal-only beat it in 7 scenarios and lost in 3 (p = 0.17); CE beat it in
+  8 and lost in 3 (p = 0.11). In total: full 30, goal-only 39, CE 38. It
+  also has the most threat dwell of the three planners.
+  - On this metric, information-seeking costs target finding: what the
+    full agent spends on IG_nav and IG_search does not come back as
+    detections.
+  - H5.1 and H5.6 show where epistemic value pays: calibrating before a
+    GPS-denied leg kept the full agent out of a threat the
+    certainty-equivalent agent drifted into.
+  - The comparison is about the balance of preferences
+    (pref_detect = 3 against the information terms at weight 1), and it is
+    for Daniel to weigh before release 1.
+- With 20 scenarios the differences among the three planners are not
+  significant; their advantage over the lawnmower is.

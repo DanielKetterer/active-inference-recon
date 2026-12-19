@@ -15,7 +15,7 @@ project: Python computes, the page replays.
 | N2: navigation filter | done (NEES criterion ruled: never overconfident) |
 | N3: search map | done |
 | N4: mission EFE | done; rulings r to ab recorded (model sec. 11); scene results at gamma 4 and gamma 64 in `hypotheses.md` |
-| N5: mission comparison | in progress: H5.1 to H5.4 run (`hypotheses.md`); H5.5 grid fixed, not yet run; lawnmower baseline built; planner hot loops in C |
+| N5: mission comparison | done: H5.1 to H5.8 run (`hypotheses.md`); rulings ac to aj; planners beat the lawnmower (H5.8); the full agent finds fewer targets than goal-only and CE |
 | N6b: play mode | added to the plan: `documentation/plan.md` |
 
 N1 contains:
