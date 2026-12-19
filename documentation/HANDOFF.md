@@ -16,8 +16,8 @@
   Pending for Daniel: whether scene 1, which occurred in threat_drift,
   is reinstated; H5.5 has run: the planners do not out-search the lawnmower
   (search-layer failures: re-sweeping, and wandering under a flat V_togo).
-  ah ruled; ai (discounted timeliness) built and on, pending a ruling;
-  H5.7 (the re-run) is pre-registered and waits on ai. Remaining: run H5.5 (`python -m experiments.n5_grid`,
+  ah ruled; ai (discounted timeliness) ruled Dec 19;
+  H5.7 (the re-run) is pre-registered. Remaining: run H5.5 (`python -m experiments.n5_grid`,
   about 3 core-hours), then N6 (release 1), then N6b, N7, N8, N9.
 - **Rulings v to aa are recorded** (model sec. 11): v, w, x, y accepted as
   built; z built (fuel shadow price plus timeliness, tau 2 h); aa built as a

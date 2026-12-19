@@ -379,8 +379,7 @@ class Mission:
                                      "returning becomes free that much before the reserve")
     timeliness: bool = _p(True, setting="sec. 11 z (ruled Dec 18 2026): unswept cells "
                           "lose value with half-life timeliness_half_life")
-    timeliness_mode: str = _p("discount", setting="sec. 11 ai (proposed Dec 18 2026, pending a "
-                              "ruling): 'discount' discounts each gain by 2^(-t/tau) at the "
+    timeliness_mode: str = _p("discount", setting="sec. 11 ai (ruled Dec 19 2026): 'discount' discounts each gain by 2^(-t/tau) at the "
                               "time it is collected; 'rate' is z as built, a per-minute charge "
                               "(ln 2 / tau) x stake, which exceeded the attainable collection "
                               "rate on generated maps")
