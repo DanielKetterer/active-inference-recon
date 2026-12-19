@@ -1,6 +1,13 @@
 # N6 Flight lab and archive review
 
-## What does a fix buy?
+## Current teaching recordings
+
+The timed search planner supersedes the six original teaching clips described
+below. See [Early credit](early-credit.md) for the current eight flights,
+first GPS fixes, new decision times and experimental limits. The earlier
+teaching records are preserved in `web/traces/three-move/`.
+
+## Original N6 review · What does a fix buy?
 
 The Flight lab opens at 01:35 in a simulated GPS outage. Choose **Before GPS**
 to compare Full and Goal-only. Both update their estimates. Full also gives a

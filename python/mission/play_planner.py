@@ -89,9 +89,10 @@ class RouteGuide:
 class PlayPlanner(Planner):
     """Replan after each move. Every mode gets the same route generator."""
 
-    def __init__(self, ctx, terms, cfg=None):
-        super().__init__(ctx, terms, cfg)
+    def __init__(self, ctx, terms, cfg=None, *, information="all", search_until=None):
+        super().__init__(ctx, terms, cfg, information=information)
         self.guide = RouteGuide(ctx)
+        self.search_until = search_until
 
     def _targets(self, node, priority, remaining, visited, limit):
         # Shortlist from the current belief only. A diagonal uses one move,
@@ -104,7 +105,11 @@ class PlayPlanner(Planner):
                 candidates.append((-value, distance, (c, r)))
         return [cell for _, _, cell in sorted(candidates)[:limit]]
 
-    def evaluate(self, m, P, x, y, psi_hat, phi, fuel_burned, t=0.0, *, moves_left):
+    def evaluate(self, m, P, x, y, psi_hat, phi, fuel_burned, t=0.0, *, moves_left=None):
+        # Teaching flights operate on a search clock instead of Play turns.
+        # A positive-duration move takes at least one rollout second.
+        if moves_left is None and self.search_until is not None:
+            moves_left = max(1, int(self.search_until - t))
         if not isinstance(moves_left, int) or moves_left < 1:
             raise ValueError("At least one player move must remain")
         start = time.perf_counter()
@@ -138,6 +143,8 @@ class PlayPlanner(Planner):
                     if parent is root or child.state.fuel <= budget:
                         leaves.append(child)
                     continue
+                if self.search_until is not None and child.state.t > self.search_until:
+                    continue
                 if child.state.fuel > budget:
                     continue
                 seen = visited[parent]
@@ -169,6 +176,11 @@ class PlayPlanner(Planner):
                         goals[child].setdefault(path[0], set()).add(path[1:])
                 options[child].extend(sorted(goals[child]))
         plans = [route(leaf) for leaf in leaves]
+        if self.search_until is not None:
+            # A partial transit with no subsequent search cannot extend the
+            # search window. Always compare with going straight home.
+            plans = [seq for seq in plans if len(seq) == 1 or
+                     any(n.sweep is not None for n in seq)]
         if not plans:
             raise RuntimeError("No return path from the current state")
         tree_done = time.perf_counter()

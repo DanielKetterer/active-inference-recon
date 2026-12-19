@@ -24,43 +24,42 @@ def check_lab(page):
         }""")
 
     assert page.is_visible("#lab")
-    assert page.input_value("#clock") == "95"
-    assert "00:00" in page.inner_text("#decisionLabel")
-    assert "Sweep" in page.inner_text("#score h2")
-    assert page.input_value("#alternative") == "Exit"
-    page.select_option("#alternative", "Landmark")
-    assert "Landmark" in page.inner_text("#score th:last-child >> nth=0")
+    assert page.input_value("#clock") == "346.7"
+    assert "05:46.7" in page.inner_text("#decisionLabel")
+    assert "Sweep K17" in page.inner_text("#maps")
+    page.select_option("#alternative", "Return")
+    assert "Return" in page.inner_text("#score th:last-child >> nth=0")
     page.click("#compareToggle")
     painted()
-    assert page.input_value("#peer") == "goal_only"
-    seek(109.9)
-    assert "126.9 m" in page.inner_text("#historyKey")
-    page.click("#moments [data-t='110']")
-    assert "0.28 kg more" in page.inner_text("#pairedCost")
-    assert page.locator(".mapHead span").all_text_contents() == ["GPS available", "No GPS"]
-    assert "126.9 m to 5.0 m" in page.inner_text("#observed")
+    assert page.input_value("#peer") == "full_early"
+    seek(92.9)
+    assert "100.6 m" in page.inner_text("#historyKey")
+    page.click("#moments [data-t='93']")
+    assert page.locator(".mapHead span").all_text_contents() == ["No GPS", "GPS available"]
+    assert "100.6 m to 5.0 m" in page.inner_text("#observed")
     assert "5.0 m" in page.inner_text("#historyKey")
-    page.click("#inspectTabs button:last-child")
-    assert "01:41.2" in page.inner_text("#decisionLabel")
-    assert page.input_value("#clock") == "110"
+    page.click("#inspectTabs button:first-child")
+    assert "01:22.2" in page.inner_text("#decisionLabel")
+    assert page.input_value("#clock") == "93"
     page.click("#jumpPrev")
-    assert page.input_value("#clock") == "101.2"
+    assert page.input_value("#clock") == "82.2"
     page.keyboard.press("ArrowRight")
-    assert page.input_value("#clock") == "130.2"
+    assert page.input_value("#clock") == "110.6"
     page.keyboard.press("ArrowLeft")
     page.check("#stepPause")
     page.select_option("#rate", "60")
     page.click("#go")
-    page.wait_for_function("document.querySelector('#clock').value === '130.2'")
+    page.wait_for_function("document.querySelector('#clock').value === '110.6'")
     assert page.get_attribute("#go", "aria-label") == "Play"
     page.uncheck("#stepPause")
     page.locator("#question").click()
     page.keyboard.press("Space")
-    page.wait_for_function("+document.querySelector('#clock').value > 130.2")
+    page.wait_for_function("+document.querySelector('#clock').value > 110.6")
     page.keyboard.press("Space")
-    assert page.get_attribute("#go", "aria-label") == "Play"
-    seek(251)
-    assert page.locator(".mapHead span").all_text_contents() == ["No GPS", "GPS available"]
+    seek(232)
+    assert page.locator(".mapHead span").all_text_contents() == ["GPS available", "No GPS"]
+    seek(500.4)
+    assert "153.7 seconds" in page.inner_text("#pairedCost")
     for layer in ("truth", "belief", "heat"):
         before = page.locator("#maps canvas").first.evaluate("c=>c.toDataURL()")
         page.uncheck("#" + layer)
@@ -73,10 +72,11 @@ def check_lab(page):
     assert "CE" in page.inner_text("#maps")
     page.select_option("#lessonSelect", "calibrate_edge")
     assert page.input_value("#clock") == "0"
-    page.click("#moments [data-t='310.2']")
+    page.click("#moments [data-t='895']")
     assert "Possible target" in page.inner_text(".camera >> nth=0")
     page.locator("#clock").press("End")
     assert page.input_value("#clock") == "1650"
+    assert "Only one move" in page.inner_text("#score")
     page.locator("#clock").press("Home")
     assert page.input_value("#clock") == "0"
     page.click("#explain")
@@ -137,7 +137,7 @@ def check_pilot(page):
     move(12)
     assert "Target confirmed" in page.inner_text("#result")
     assert "1 / 1" in page.inner_text("#ratings")
-    for agent in ("ce", "goal_only", "full"):
+    for agent in ("ce", "goal_only", "full_early", "full"):
         page.select_option("#comparePilot", agent)
         assert page.locator(".replayPair svg").count() == 2
     page.click("#watch")
@@ -188,12 +188,122 @@ def check_pilot(page):
     no_overflow()
 
 
+def check_cost(page):
+    page.click("[data-view=cost]")
+    assert page.is_visible("#timing")
+    assert "153.7 seconds" in page.inner_text("#timing")
+    assert "Northeast leads by 0.015" in page.inner_text("#turnWinner")
+    page.locator("#turnWeight").press("Home")
+    assert "North leads by 0.028" in page.inner_text("#turnWinner")
+    page.locator("#turnWeight").press("End")
+    assert "Northeast leads" in page.inner_text("#turnWinner")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.click("#watchTurn")
+    assert page.input_value("#clock") == "80.4"
+    assert page.locator(".mapHead b").all_text_contents() == ["Full · Transit NE", "Goal-only · Transit N"]
+    page.click("[data-view=cost]")
+    page.click("#watchFix")
+    assert page.input_value("#clock") == "500.4"
+    assert "4.62 kg" in page.inner_text("#pairedCost")
+    page.click("[data-view=cost]")
+    page.click("#showOriginal")
+    assert page.is_hidden("#outcomes")
+    assert "Orbit leads" in page.inner_text("#leader")
+    page.click("[data-weight='0']")
+    assert "Northeast leads" in page.inner_text("#leader")
+    assert "96.73%" in page.inner_text("#odds")
+    page.click("#tipPoint")
+    assert "Orbit leads" in page.inner_text("#leader")
+    page.locator("#bonus").press("ArrowLeft")
+    assert "Northeast leads" in page.inner_text("#leader")
+    for width in (1280, 980, 768, 390, 320):
+        page.set_viewport_size(dict(width=width, height=820))
+        for turn in (2, 11):
+            page.click(f"[data-turn='{turn}']")
+            assert page.is_hidden("#outcomes")
+            page.click("#scoreMath summary")
+            page.click("#reveal")
+            if turn == 2:
+                assert "1.31 kg more" in page.inner_text("#outcomes")
+                page.click("#outcomes summary")
+                assert page.locator("#outcomes tbody tr").count() == 12
+            else:
+                assert "Sweep leads" in page.inner_text("#leader")
+                assert "K13" in page.inner_text("#outcomes")
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+    page.click("#showPolicy")
+    for width in (1300, 768, 390, 320):
+        page.set_viewport_size(dict(width=width, height=840))
+        for scene in ("headwind_fuel", "reacquire_gps", "landmark_detour", "calibrate_edge"):
+            page.select_option("#policyScene", scene)
+            if scene == "reacquire_gps":
+                assert "98.73%" in page.inner_text("#policyForecast")
+            page.click("#policyForecast summary")
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+            page.select_option("#policyTurn", "11")
+            assert "like Goal-only" in page.inner_text("#policyForecast")
+    page.click("#watchEarly")
+    assert page.is_hidden("#cost")
+    assert page.input_value("#pilot") == "full"
+    assert page.input_value("#peer") == "full_early"
+    for scene, move in (("denied_launch_3", "Sweep"), ("calibrate_edge", "Sweep")):
+        page.select_option("#lessonSelect", scene)
+        page.click("[data-early]")
+        assert move in page.inner_text("#score h2")
+        assert "last planned sweep" in page.inner_text("#score")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+def check_recordings(page):
+    page.click("[data-view=compare]")
+    assert page.is_visible("#currentComparison")
+    for width in (1280, 320):
+        page.set_viewport_size(dict(width=width, height=820))
+        for lesson in ("denied_launch_3", "calibrate_edge"):
+            page.select_option("#reviewLesson", lesson)
+            assert page.locator("#currentComparison tbody tr").count() == 4
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            for agent in ("full", "full_early", "goal_only", "ce"):
+                page.click(f"[data-mode={agent}][data-tab=sweep]")
+                assert page.input_value("#run") == agent
+                for mode in ("sweep", "scene"):
+                    if mode == "scene":
+                        page.click("[data-view=scene]")
+                    page.evaluate("""([lesson,agent,mode])=>{
+                      const trace=JSON.parse(document.getElementById("traces").textContent)[lesson+"_"+agent];
+                      const events=trace.decisions.filter(d=>mode==="scene"||d.chosen==="Sweep");
+                      const seek=document.getElementById("seek");
+                      if(+seek.max!==events.length || seek.disabled!==(events.length===1))throw Error("event count");
+                      events.forEach((d,i)=>{
+                        seek.value=i+1;
+                        seek.dispatchEvent(new Event("input"));
+                        if(mode==="scene" && document.getElementById("event").innerText!==d.chosen)
+                          throw Error("wrong decision "+d.chosen);
+                        if(document.documentElement.scrollWidth>innerWidth)throw Error("overflow");
+                      });
+                    }""", [lesson, agent, mode])
+                    assert page.input_value("#run") == agent
+                page.click("#inspectFlight")
+                assert page.input_value("#lessonSelect") == lesson
+                assert page.input_value("#pilot") == agent
+                assert "Return" in page.inner_text("#score")
+                page.click("[data-view=compare]")
+    page.select_option("#reviewLesson", "denied_launch_3")
+    page.click("[data-mode=full_early][data-tab=sweep]")
+    page.click("#singleSweep button")
+    assert page.input_value("#clock") == "500.4"
+    assert "Sweep K17" in page.inner_text("#maps")
+    page.click("[data-view=compare]")
+    page.click("#archiveSource")
+
+
 def check(page):
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.set_content(PAGE.read_text(encoding="utf8"))
     check_lab(page)
-    page.click("[data-view=compare]")
+    check_cost(page)
+    check_recordings(page)
     assert "3 runs, tied in 10" in page.locator("#paired").inner_text()
     page.click("#example")
     page.select_option("#speed", "4")
@@ -251,4 +361,4 @@ if __name__ == "__main__":
         pilot.close()
         check(browser.new_page())
         browser.close()
-    print("Checked pilot missions, Flight lab at six widths and all 170 replay sequences at four widths.")
+    print("Checked pilot missions, Flight lab at six widths and all eight teaching flights plus 170 archived sequences at four widths.")

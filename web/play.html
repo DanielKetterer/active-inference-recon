@@ -1,6 +1,6 @@
 <section id="game" hidden aria-label="Pilot a mission">
   <div class="labTitle">
-    <div><div class="eyebrow">Pilot seat &nbsp; / &nbsp; Seed 0</div>
+    <div><div class="eyebrow">Play · 12 moves after approach · Seed 0</div>
       <h1 id="missionName"></h1><p id="brief"></p>
     </div>
     <div class="labTools"><select id="sceneChoice" aria-label="Choose a mission"></select>
@@ -28,7 +28,7 @@
     </div>
   </div>
   <section id="debrief" hidden>
-    <div class="row"><h2 id="result"></h2><div class="labTools"><label>Compare with <select id="comparePilot"><option value="full">Full</option><option value="goal_only">Goal-only</option><option value="ce">CE</option></select></label><button id="retry">Fly again</button></div></div>
+    <div class="row"><h2 id="result"></h2><div class="labTools"><label>Compare with <select id="comparePilot"><option value="full">Full</option><option value="full_early">Early credit</option><option value="goal_only">Goal-only</option><option value="ce">CE</option></select></label><button id="retry">Fly again</button></div></div>
     <p id="takeaway"></p>
     <div class="replayPair"><div id="yourTrack"></div><div id="agentTrack"></div></div>
     <div class="key"><span><i>━</i> Actual path</span><span><i>┄</i> Estimated path</span><span><i>◎</i> True target</span></div>
@@ -45,5 +45,5 @@
   <p><b>Protect your reserve.</b> The 65 kg budget includes the approach. Aim to return with at least 6.5 kg and avoid the red circles. After 12 moves the autopilot heads home. You can return early. Fuel estimates use estimated wind and a straight trip home. Turns and gusts can cost more.</p>
   <p><b>Pay for a better fix.</b> In striped areas GPS is jammed. A nearby landmark gives a position reading within 2 km. Exit seeks the nearest GPS boundary. Orbit can help estimate wind, but a turn alone cannot reveal heading bias without an external fix.</p>
   <p>The gold ellipse shows a 95% position region. The zoom has its own scale. Wind uncertainty is the root mean square of the two axis standard deviations. The map shows your estimate until debrief.</p>
-  <p>Full rewards learning directly. Goal-only weighs uncertainty in mission risks without that bonus. CE scores routes using a single position estimate. All three learn from observations. At every turn each agent compares a shortlist of routes that fit the remaining moves and include a flight home. A detour can cost you the chance to fit in another sweep. The replay uses the recorded choices from that comparison.</p>
+  <p>Full rewards learning throughout a plan. Early credit is a version of Full that rewards only information available before the last planned sweep. Both still value detections on that sweep. Goal-only weighs uncertainty in mission risks without that bonus. CE scores routes using a single position estimate. All four learn from observations. At every turn each agent compares a shortlist of routes that fit the remaining moves and include a flight home. A detour can cost you the chance to fit in another sweep. The replay uses the recorded choices from that comparison.</p>
 </dialog>

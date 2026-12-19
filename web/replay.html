@@ -78,12 +78,39 @@ details p{max-width:80ch;margin:10px 0}
 @media(max-width:480px){header,main{padding-inline:10px}header{padding-top:14px}nav button{font-size:13px}label{font-size:14px}select{max-width:210px}.controls{padding:10px;gap:5px}#seek{order:-1;flex-basis:100%}.controls select{margin-left:auto}.legend{gap:8px;font-size:11px}th,td{padding:8px 3px;font-size:12px}.stage{padding:12px 9px}.metrics b{font-size:19px}.intro p{font-size:14px}}
 __LAB_CSS__
 __PLAY_CSS__
+__COST_CSS__
+#reviewTools{margin:0 0 16px}
+#reviewLesson{margin-left:auto}
+#currentComparison button,#context button,#timing button{font-size:14px;color:var(--teal);font-weight:600}
+#context button,#timing button{margin-top:14px}
+#currentComparison td span{display:none}
+#timing .costGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#timing table{margin:12px 0}
+#timing label{justify-content:space-between}
+#timing output{color:var(--teal);font-weight:700}
+#timing input{display:block;width:100%;margin:5px 0}
+#turnWinner{background:#e2f5ef;padding:10px;border-radius:8px;color:#075e56}
+#singleSweep{padding:14px;text-align:center}
+#timing .costBody{height:100%}
+@media(max-width:740px){
+ #timing .costGrid{grid-template-columns:1fr}
+ #reviewLesson{margin-left:0;max-width:100%}
+ #currentComparison thead{display:none}
+ #currentComparison tr{display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;padding:12px 0;border-bottom:1px solid var(--line)}
+ #currentComparison td{text-align:left;border:0;padding:0;font-size:14px}
+ #currentComparison td span{display:block;font-size:12px;color:var(--soft)}
+ #currentComparison td:nth-child(4){grid-column:1/-1;grid-row:3}
+ #currentComparison td:nth-child(5){grid-row:2;grid-column:2}
+ #currentComparison td:last-child{grid-column:1/-1;display:flex;gap:18px}
+ #timing th,#timing td{font-size:12px}
+}
 </style>
 <header>
 <div class="brand"><svg viewBox="0 0 36 36" fill="none" stroke="#00766d" stroke-width="2"><circle cx="18" cy="18" r="15"/><ellipse cx="18" cy="18" rx="8" ry="15" transform="rotate(40 18 18)"/><circle cx="18" cy="18" r="3" fill="#00766d"/></svg>Active inference <span class="tag">/ N6</span></div>
-<nav aria-label="Replay"><button data-view="lab">Flight lab</button><button data-view="pilot">Play</button><button data-view="compare">Comparison</button><button data-view="sweep">Sweeps</button><button data-view="scene">Decisions</button></nav>
+<nav aria-label="Replay"><button data-view="lab">Flight lab</button><button data-view="cost">Information cost</button><button data-view="pilot">Play</button><button data-view="compare">Comparison</button><button data-view="sweep">Sweeps</button><button data-view="scene">Decisions</button></nav>
 </header>
 __LAB_HTML__
+__COST_HTML__
 __PLAY_HTML__
 <script type="application/json" id="gameData">__GAME_DATA__</script>
 <script>
@@ -92,10 +119,15 @@ __PLAY_UI__
 </script>
 <main hidden>
 <div class="intro"><div class="eyebrow" id="source"></div><h1 id="heading"></h1><p id="subtitle"></p></div>
+<div id="reviewTools" class="labTools">
+<button id="liveSource">Teaching flights</button><button id="archiveSource">N4/N5 archive</button>
+<select id="reviewLesson" aria-label="Teaching flight"></select>
+</div>
+<section id="currentComparison" hidden></section>
 <section id="player">
 <div class="filters">
 <label for="run"><span id="runlabel">Agent</span><select id="run"></select></label>
-<label>Seed <select id="seed"></select></label>
+<label id="seedFilter">Seed <select id="seed"></select></label>
 </div>
 <div class="layout">
 <div class="panel">
@@ -104,7 +136,8 @@ __PLAY_UI__
 <svg id="map" role="img" viewBox="0 0 440 440" aria-label="Recorded positions"></svg>
 <div class="legend" id="legend"></div>
 </div>
-<div class="controls">
+<div id="singleSweep" hidden><button>Watch the only sweep in Flight lab</button></div>
+<div class="controls" id="eventControls">
 <button id="prev" aria-label="Previous event">Back</button><button id="play">Play</button><button id="next" aria-label="Next event">Next</button>
 <input type="range" id="seek" aria-label="Event number" min="1" value="1">
 <select id="speed" aria-label="Playback speed"><option value="1">1x</option><option value="2">2x</option><option value="4">4x</option></select>
@@ -131,7 +164,8 @@ __PLAY_UI__
 <p>The full agent includes information gain. Goal-only retains uncertainty in scoring but removes the information rewards. Certainty-equivalent (CE) scores using a point estimate.</p>
 <p>The 20 pairs leave the full versus goal-only difference inconclusive. Repeated sweeps occur under all three planners. The logs cannot establish why a cell was chosen again.</p></article>
 </section>
-<footer>
+<footer id="teachingNotes">Seed 0 · Timed Python flights. Cells use the pilot’s estimated position at the decision. A camera reading is one observation. The recording ends at the search deadline.</footer>
+<footer id="archiveNotes">
 <details><summary>Data sources and limits</summary>
 <p>H5.8 uses n5_grid_h58.jsonl. Cells are the estimated position at each Sweep decision. Transit and other actions can occur between sweeps. The grid does not record a continuous track, coverage footprint or detection times.</p>
 <p>Decision records come from n4_scenes.jsonl and n5_scenes.jsonl. N4 uses the most probable action and N5 samples actions. The plotted points are estimates at decision times. Position uncertainty is the fourth root of the determinant of the two-dimensional position covariance. The records omit full policy scores, true positions and uncertainty ellipses.</p>
@@ -145,6 +179,8 @@ Active inference recon &nbsp; / &nbsp; Recorded simulations &nbsp; / &nbsp; N5 a
 <script>
 "use strict";
 __FLIGHT_JS__
+__COST_JS__
+__POLICY_JS__
 const $ = id => document.getElementById(id);
 const data = JSON.parse($('archive').textContent);
 const names = {full:'Full',goal_only:'Goal-only',ce:'CE',lawnmower:'Lawnmower'};
@@ -158,26 +194,43 @@ const modes = {
  compare:['H5.8 / Paired results','Mission comparison','Four agents flew the same 20 scenarios. Totals include all runs, including ties.']
 };
 let view,frames=[],index=0,timer=null;
+__RECORDINGS_JS__
 function option(value,label){return new Option(label,value)}
 function stop(){clearInterval(timer);timer=null;$('play').textContent=index===frames.length-1?'Replay':'Play'}
 function play(){
+ if(frames.length<2)return;
  if(timer){stop();return}
  if(index===frames.length-1) draw(0);
  $('play').textContent='Pause';
  timer=setInterval(()=>{draw(index+1);if(index===frames.length-1)stop()},800/Number($('speed').value));
 }
 function openView(mode,agent='full',seed=0){
- stop();view=mode;
+ stop();
+ if(view==='lab'){
+   $('reviewLesson').value=$('lessonSelect').value;
+   reviewMode=$('pilot').value;
+   archive=false;
+ }
+ view=mode;
  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===mode));
  flight.pause();
  $('lab').hidden=mode!=='lab';
  $('game').hidden=mode!=='pilot';
- document.querySelector('main').hidden=mode==='lab'||mode==='pilot';
+ $('cost').hidden=mode!=='cost';
+ document.querySelector('main').hidden=['lab','pilot','cost'].includes(mode);
  if(mode==='pilot'){pilotGame.open();return}
  pilotGame.pause();
+ if(mode==='cost')return;
  if(mode==='lab'){flight.paint();return}
+ $('liveSource').setAttribute('aria-pressed',!archive);
+ $('archiveSource').setAttribute('aria-pressed',archive);
+ $('reviewLesson').hidden=$('teachingNotes').hidden=archive;
+ $('seedFilter').hidden=$('archiveNotes').hidden=!archive;
+ $('currentComparison').hidden=archive||mode!=='compare';
+ $('player').hidden=mode==='compare';
+ $('comparison').hidden=!archive||mode!=='compare';
+ if(!archive){showRecordings(mode);return}
  ['source','heading','subtitle'].forEach((id,i)=>$(id).textContent=modes[mode][i]);
- $('player').hidden=mode==='compare';$('comparison').hidden=mode!=='compare';
  if(mode==='compare')return;
  const sweep=mode==='sweep';
  $('runlabel').textContent=sweep?'Agent':'Case';
@@ -203,14 +256,18 @@ function results(seed){
 function loadRun(){
  stop();
  const sweep=view==='sweep',seed=Number($('seed').value),id=$('run').value;
- const rec=(sweep?data.grid:data.scenes)[id][seed];
- frames=rec.frames;
+ if(!archive)reviewMode=id;
+ const rec=archive?(sweep?data.grid:data.scenes)[id][seed]:recording($('reviewLesson').value,id);
+ $('play').disabled=$('speed').disabled=$('seek').disabled=!archive&&sweep&&rec.sweeps.length===1;
+ frames=archive?rec.frames:sweep?rec.sweeps:rec.decisions;
+ $('singleSweep').hidden=!$('seek').disabled;
+ $('eventControls').hidden=$('seek').disabled;
  $('maplabel').textContent=sweep?'Sweep cells / 20 x 20':'Position estimates / km';
  $('legend').innerHTML=sweep?Object.keys(kinds).map(k=>`<span style="--mark:${colors[k]}">${kinds[k]}</span>`).join(''):
  '<span style="--mark:var(--new)">Earlier decision</span><span style="--mark:var(--same)">Current decision</span>';
- $('context').innerHTML=sweep?`<h2>Seed ${seed} / final results</h2>${results(seed)}<p>Select a planner to replay its sweeps from the start. The recorded cells show estimates at the start of each sweep.</p>`:
+ if(archive)$('context').innerHTML=sweep?`<h2>Seed ${seed} / final results</h2>${results(seed)}<p>Select a planner to replay its sweeps from the start. The recorded cells show estimates at the start of each sweep.</p>`:
  `<h2></h2><p>${names[rec.mode]} agent. ${rec.sampled?'Sampled from action probabilities.':'Chose the most probable action.'}</p><p>Probability refers to the chosen action. Uncertainty measures the spread of the position estimate. Actual error is unavailable at these steps.</p><p>Time is shown at each decision. Playback advances in equal steps.</p>`;
- if(!sweep)$('context').querySelector('h2').textContent=rec.fixture.replaceAll('_',' ');
+ if(archive&&!sweep)$('context').querySelector('h2').textContent=rec.fixture.replaceAll('_',' ');
  $('seek').max=frames.length;
  $('strip').innerHTML=frames.map(f=>`<i style="background:${sweep?ink[f.kind]:ink.new};height:${sweep?100:Math.max(4,100*f.p)}%"></i>`).join('');
  $('striplabel').textContent=sweep?'Sweep order by visit type':'Selected action probability, 0 to 100%';
@@ -234,7 +291,7 @@ function draw(n){
    if(cell&&cell.visits>1)svg+=`<text x="${cx+8.5}" y="${cy+12}" text-anchor="middle" font-size="10" fill="#102d35">${cell.visits}</text>`;
    if(cell===f)svg+=`<rect x="${cx-2}" y="${cy-2}" width="21" height="21" rx="3" fill="none" stroke="white" stroke-width="2"/>`;
   }
-  for(let i of [0,5,10,15,19])svg+=`<text x="${31+20*i}" y="436" text-anchor="middle">${i}</text><text x="16" y="${415-20*i}" text-anchor="end">${i}</text>`;
+  for(let i of [0,5,10,15,19])svg+=`<text x="${31+20*i}" y="436" text-anchor="middle">${archive?i:String.fromCharCode(65+i)}</text><text x="16" y="${415-20*i}" text-anchor="end">${archive?i:i+1}</text>`;
   $('where').textContent='Column '+f.x+' / Row '+f.y;
   $('event').textContent=kinds[f.kind]+(f.visits>1?' · visit '+f.visits:'');
   metrics=[['Distinct cells',visited.size],['Same as last',seen.filter(v=>v.kind==='same').length],['Revisits',seen.filter(v=>v.kind==='back').length]];
@@ -249,6 +306,7 @@ function draw(n){
   $('event').textContent=actions[f.action];
   metrics=[['Probability',(100*f.p).toFixed(2)+'%'],['Uncertainty',f.sigma.toFixed(1)+' m'],['Decision',index+1]];
  }
+ if(!archive)describeEvent(f,sweep);
  map.innerHTML='<g fill="#b4cdcf" font-family="monospace" font-size="13">'+svg+'</g>';
  map.setAttribute('aria-label',$('counter').textContent+', '+$('event').textContent+', '+(sweep?$('where').textContent:`Estimated position ${f.x.toFixed(1)}, ${f.y.toFixed(1)} metres`));
  $('metrics').innerHTML=metrics.map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join('');
@@ -266,7 +324,13 @@ diffs.forEach((d,i)=>{
  b.innerHTML=`<small>Seed ${i}</small><b>${d>0?'+':''}${d}</b>`;b.dataset.sign=Math.sign(d);
  b.onclick=()=>{openView('sweep','full',i);$('run').focus()};$('seeds').append(b);
 });
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>openView(b.dataset.view));
+$('singleSweep').querySelector('button').onclick=()=>$('inspectFlight').click();
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+ if(b.dataset.view==='lab'&&!archive&&modes[view]&&
+     ($('reviewLesson').value!==$('lessonSelect').value||reviewMode!==$('pilot').value)){
+   watch($('reviewLesson').value,reviewMode,view==='compare'?0:frames[index].t);
+ }else openView(b.dataset.view);
+});
 $('context').onclick=e=>{const a=e.target.dataset.agent;if(a){$('run').value=a;loadRun();$('run').focus()}};
 $('run').onchange=$('seed').onchange=loadRun;
 $('play').onclick=play;
@@ -276,6 +340,13 @@ $('seek').oninput=()=>{stop();draw(Number($('seek').value)-1)};
 $('speed').onchange=()=>{if(timer){stop();play()}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
 flight.init();
-openView(location.hash==='#play'?'pilot':'lab');
+const routes={'#comparison':'compare','#sweeps':'sweep','#decisions':'scene'};
+function reviewLink(){
+ const mode=routes[location.hash];
+ if(mode){archive=false;openView(mode)}
+}
+window.addEventListener('hashchange',reviewLink);
+if(routes[location.hash])reviewLink();
+else openView(location.hash==='#play'?'pilot':['#cost','#policy','#orbit'].includes(location.hash)?'cost':'lab');
 </script>
 </html>

@@ -93,7 +93,7 @@ a direction or neighboring square, read the forecast, then click **Fly**.
 Use Sweep in a promising square. Return before you spend your reserve.
 
 Each of four seed-0 missions gives you up to 12 decisions. At debrief, compare
-your track with Full, Goal-only and CE. Drag the timeline to see how each
+your track with Full, Early credit, Goal-only and CE. Drag the timeline to see how each
 pilot spent the same amount of time. [Rules and verification](documentation/play.md)
 describes the shortened flights, scoring and checks against Python.
 The [planning check](documentation/play-check.md) shows how the 12-move
@@ -102,22 +102,39 @@ limit and fuel needed to fly home change which searches are worth taking.
 ## Flight lab
 
 From `python/`, run `python -m demos.demo_n6` and open `out/n6/index.html`
-in a browser. The standard-library exporter embeds six recorded teaching
+in a browser. The standard-library exporter embeds eight recorded teaching
 flights and a separate historical archive. Rebuilding uses the checked-in
 traces without running a mission.
 
-Select **Before GPS** and press Play. Full values learning directly.
-Goal-only learns from the same kinds of sensors but gives learning no
-separate bonus. At 01:50 Full gets a brief fix during a camera sweep.
-Read the position spread and the actual error separately, then compare
-fuel used by the two aircraft. Could better bearings change the next move
-enough to justify the cost?
+Choose **Compare Early credit** in Flight lab to watch the revised Python
+pilot alongside Full on the same timed search. Open **Information cost → Play · Full flights**
+to see the four paired Play missions, including the confirmation gained
+and lost. [Planner rule and reproducibility](documentation/early-credit.md).
+
+**Information cost** opens on the two timed examples. Try lowering the learning
+reward on Full’s plans at 01:20.4, then choose **Watch the turn** to see the
+recorded choices. The slider holds the two plans fixed. Its scores exclude
+the prior and sampling, and it does not rerun either flight.
+
+Select **Information cost → Play · One move** to compare two real decisions from the simulated
+Play flight in Search in the dark. Try 28% and 29% learning reward, then
+reveal what happened after each first move. On turn 11, see how circling
+costs a sweep. [Method and results](documentation/information-cost.md).
+
+Select **Launch** to replay the flight from K5. Full flies north to K17
+and gets GPS on the way. Early credit takes a detour and gets GPS sooner
+but starts searching 153.7 seconds later. Both routes now include explicit
+searches and a return. The previous three-move teaching recordings are
+preserved in `web/traces/three-move/`.
 
 The forecast compares two plans at the inspected agent's last decision.
 The map and timeline show what followed. Use left and right arrows to
 step through decisions and Space to play or pause on the page. The slider
 supports arrows, Home and End. The second lesson follows camera searches.
-Comparison, Sweeps and Decisions retain the N4/N5 archive. See
+Comparison, Sweeps and Decisions use the same eight recordings by default.
+Open `#comparison`, `#sweeps` or `#decisions` directly. Choose **N4/N5 archive**
+in any of those views for the historical experiments. Play uses its separate
+12-move missions. See
 [coverage and limits](documentation/n6_review.md).
 
 ## Run

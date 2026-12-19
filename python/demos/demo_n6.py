@@ -92,7 +92,7 @@ def archive(directory=RESULTS):
 def teaching_runs():
     traces = {}
     for name in ("denied_launch_3", "calibrate_edge"):
-        for mode in ("full", "goal_only", "ce"):
+        for mode in ("full", "full_early", "goal_only", "ce"):
             key = f"{name}_{mode}"
             run = json.loads((ROOT / "web/traces" / (key + ".json")).read_text())
             f = run["frames"]
@@ -110,7 +110,7 @@ def game_data():
     # The browser reconstructs agent tracks from committed actions and the shared tape.
     for name, sc in world["scenes"].items():
         sc["runs"] = {}
-        for mode in ("full", "goal_only", "ce"):
+        for mode in ("full", "full_early", "goal_only", "ce"):
             record = json.loads((root / f"{name}-{mode}.json").read_text())
             if record["name"] != name or record["mode"] != mode or record["commands"][:8] != [2]*8:
                 raise ValueError(f"Incorrect play record for {name} {mode}")
@@ -123,9 +123,15 @@ def build(dest=DEFAULT):
     for marker, filename in (("__LAB_HTML__", "lab.html"), ("__LAB_CSS__", "lab.css"),
                              ("__FLIGHT_JS__", "flight.js"), ("__PLAY_HTML__", "play.html"),
                              ("__PLAY_CSS__", "play.css"), ("__PLAY_MODEL__", "play-model.js"),
-                             ("__PLAY_UI__", "play.js")):
+                             ("__PLAY_UI__", "play.js"), ("__COST_HTML__", "cost.html"),
+                             ("__COST_CSS__", "cost.css"), ("__COST_JS__", "cost.js"),
+                             ("__RECORDINGS_JS__", "recordings.js"), ("__POLICY_JS__", "policy.js")):
         source = source.replace(marker, (ROOT / "web" / filename).read_text(encoding="utf8"))
     source = source.replace("__GAME_DATA__", game_data())
+    for name in ("decisions", "sensitivity", "information"):
+        data = json.loads((ROOT / "web/play-data" / f"{name}.json").read_text())
+        payload = json.dumps(data, separators=(",", ":"), allow_nan=False)
+        source = source.replace(f"__{name.upper()}__", payload.replace("<", r"\u003c"))
     traces = json.dumps(teaching_runs(), separators=(",", ":"), allow_nan=False)
     source = source.replace("__TRACES__", traces.replace("<", r"\u003c"))
     payload = json.dumps(archive(), separators=(",", ":"), allow_nan=False).replace("<", r"\u003c")

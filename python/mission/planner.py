@@ -81,7 +81,10 @@ def _qmc_normal(n, seed=7):
 
 
 class Planner:
-    def __init__(self, ctx, terms, cfg=None):
+    def __init__(self, ctx, terms, cfg=None, *, information="all"):
+        if information not in ("all", "before_last_sweep"):
+            raise ValueError(f"Unknown information rule: {information}")
+        self.information = information
         self.cfg = cfg or Config()
         self.ctx, self.terms = ctx, terms
         self.p = NavParams.from_config(self.cfg)
@@ -333,7 +336,9 @@ class Planner:
                 ig[r, c], cr[r, c], fd[r, c] = self.terms.cell_value(c, r, bk)
                 _, cr_ce[r, c], fd_ce[r, c] = self.terms.cell_value(c, r, -1)
         goal = cfg.pref_confirm * cr + cfg.pref_detect * fd
-        return {"full": ig + goal, "goal_only": goal,
+        # A hypothetical sweep beyond the horizon has no explicit follow-up.
+        # Keep its mission value, including in the fuel and time prices.
+        return {"full": ig + goal if self.information == "all" else goal.copy(), "goal_only": goal,
                 "ce": cfg.pref_confirm * cr_ce + cfg.pref_detect * fd_ce}
 
     def _togo(self, plans, values, wind, V_hat, mass0, rates):
@@ -390,6 +395,21 @@ class Planner:
                 out[k][i] = max(0.0, float(v.max()))
         return out
 
+    def _before_last_sweep(self, seq, sweeps):
+        """Credit only readings available when a later search can be revised.
+
+        This is an opportunity proxy, not a prediction of a policy switch.
+        Navigation increments telescope to the start of the last explicit
+        sweep. Evaluate earlier looks jointly to avoid double counting.
+        The mission terms and their delay still include every sweep.
+        """
+        if not sweeps:
+            return 0.0, 0.0
+        last = max(i for i, node in enumerate(seq) if node.sweep is not None)
+        nav = sum(node.ig_nav for node in seq[:last])
+        search = self.terms.plan_terms(sweeps[:-1])[0]
+        return nav, search
+
     def _score(self, plans, values=None, wind=(0.0, 0.0), V_hat=None, mass0=None,
                rates=None):
         cfg = self.cfg.mission
@@ -399,12 +419,15 @@ class Planner:
         T = {k: {t: np.zeros(n) for t in TERMS} for k in MODES}
         for i, seq in enumerate(plans):
             dur = sum(s.duration for s in seq)
-            ig = sum(s.ig_nav for s in seq)
             thr = sum(s.threat for s in seq)
             thr_ce = sum(s.threat_ce for s in seq)
             sw = [s.sweep for s in seq if s.sweep is not None]
             sw_ce = [s.sweep_ce for s in seq if s.sweep_ce is not None]
             igs, cross, found = self.terms.plan_terms(sw)
+            if self.information == "before_last_sweep":
+                ig, igs = self._before_last_sweep(seq, sw)
+            else:
+                ig = sum(s.ig_nav for s in seq)
             _, cross_ce, found_ce = self.terms.plan_terms(sw_ce)
             last = seq[-1]
             ct = cfg.cost_time_per_min * dur / 60.0 if cfg.time_cost == "constant" else 0.0

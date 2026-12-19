@@ -27,7 +27,7 @@ TOP_PLANS = 8
 
 
 class MissionAgent:
-    def __init__(self, known, cfg=None, mode="full", decide="sample", seed=0, t0=0.0):
+    def __init__(self, known, cfg=None, mode="full", decide="sample", seed=0, t0=0.0, *, information="all"):
         assert mode in MODES
         assert decide in ("sample", "mode")
         self.cfg = cfg or Config()
@@ -38,7 +38,7 @@ class MissionAgent:
         self.ekf = NavEKF(self.ctx.base, t0=t0, cfg=self.cfg)
         self.smap = SearchMap(np.asarray(self.known["intel_prior"]), self.known["cell"], self.cfg)
         self.terms = SearchTerms(self.smap, self.cfg)
-        self.planner = Planner(self.ctx, self.terms, self.cfg)
+        self.planner = Planner(self.ctx, self.terms, self.cfg, information=information)
         self.V_cmd = self.cfg.airframe.v_cruise
         self.prim = None
         self.prim_t0 = 0.0

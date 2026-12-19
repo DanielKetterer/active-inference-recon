@@ -15,7 +15,9 @@ you work out which patch the camera actually saw. If you are about to head
 home through clear air, the same reduction in uncertainty might change
 very little. Full gives credit for learning itself. Goal-only can still
 benefit when a better estimate reduces risk. CE scores its routes using
-the estimated position as a point. All three update their beliefs.
+the estimated position as a point. Early credit is a version of Full that rewards information only before
+the last planned sweep. All four update their beliefs. See the [paired
+policy experiment](early-credit.md).
 
 - Transit to an adjacent cell, sweep the current cell, orbit, head toward
   the nearest landmark, exit the current GPS outage or return. The same
@@ -41,7 +43,7 @@ the estimated position as a point. All three update their beliefs.
   readings can cover one target. A positive report can still leave the
   probability below 95%.
 - The true paths and target locations appear in the debrief. Move lists
-  for Full, Goal-only and CE come from the Python planner sampling on
+  for Full, Early credit, Goal-only and CE come from the Python planner sampling on
   these short scenarios. Both maps share one elapsed clock. A completed
   flight stays at its last position. Repeating a scene repeats the hidden
   layout and draws, so later attempts can benefit from memory.
@@ -101,7 +103,7 @@ node web/compare_play.cjs
 python web/check_replay.py
 ```
 
-The Node check compares all 277 Python checkpoints across twelve agent
+The Node check compares all 365 Python checkpoints across sixteen agent
 flights and one scripted flight that exercises Orbit. It checks all 13
 moves. Tick, look count and exposure ticks must agree exactly. Absolute
 tolerances in model units are 1e-6 for aircraft state and filter mean,
@@ -111,4 +113,4 @@ also verifies that forecasts leave the flight state unchanged.
 Normal builds read the existing files. To deliberately replace the game
 references, run `python -m demos.play_export` from `python/`. This takes
 several minutes. Use `--resume` only to finish an interrupted export with
-unchanged settings. The six N6 teaching recordings and archive are separate.
+unchanged settings. The eight N6 teaching recordings and archive are separate.
