@@ -412,3 +412,37 @@ new results file; H5.5's file is kept). Same metrics as H5.5. Predictions:
   (the one H5.5 result that held).
 
 No prediction between full and goal-only: H5.5 gave no basis for one.
+
+
+### Results H5.7 (Dec 19 2026; `documentation/results/n5_grid_h57.jsonl`, 80 missions; sweep logs from re-flown full missions in `n5_h57_full_sweeps.jsonl`, which reproduce the grid exactly)
+
+| Agent | True targets (of 119) | W/T/L against the lawnmower | Threat dwell total | > 0 in |
+|---|---|---|---|---|
+| lawnmower | 17 | | 7515 s | 9/20 |
+| full | 21 | 8/9/3 (sign test p = 0.11) | 787 s | 7/20 |
+| goal-only | 22 | 7/10/3 (p = 0.17) | 256 s | 3/20 |
+| CE | 23 | 9/7/4 (p = 0.13) | 132 s | 3/20 |
+
+- **H5.7a not supported:** full beat the lawnmower in 8/20 (>= 12/20
+  predicted), though more in total (21 against 17).
+- **H5.7b not supported:** goal-only 7/20.
+- **H5.7c not supported:** **57% of the full agent's sweeps were repeats**
+  (632 of 1113; <= 20% predicted). The share grows through the mission:
+  19%, 53%, 77%, 79% by quarter of its sweeps. On seed 17 it swept one cell
+  41 times and its neighbour 29.
+- **H5.7d supported:** every planner's total dwell is below the
+  lawnmower's.
+- Ties are common because the lawnmower finds nothing in 10 of the 20
+  scenarios and the planners often find one target. All planners
+  improved on H5.5 (15 to 17 targets, now 21 to 23).
+- The full agent's dwell is mostly one run (seed 12, 599 s).
+
+**Diagnosis (sec. 11 aj, proposed):** U_detect (ad) rewards the
+probability mass a sweep finds, without excluding mass already found. In 15
+of 20 runs the full agent's most-swept cell is the neighbour of a true
+target's cell. A sweep of the neighbour catches the target with the swath's
+edge, a true detection raises the map there, and every re-sweep is paid
+about 0.85 x 3 nats again for re-finding it, so the loop does not end.
+Seed 12's dwell is the same magnet beside a threat. The fixtures and the
+2-hour checks did not show it, because it starts after the first detection
+and grows from there.

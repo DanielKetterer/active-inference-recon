@@ -451,3 +451,15 @@ fixtures could not show it, because a 0.5 hot cell is worth more than any
 time charge. Discounting gains instead of charging time (ai) fixes both on
 the two seeds tested. Built and on, pending Daniel's ruling. H5.7 (the H5.5
 re-run) is pre-registered and waits on it.
+
+**H5.7 (Dec 19 2026).** With ai, every planner found more targets than in
+H5.5 (21 to 23 against 15 to 17; lawnmower 17), but none beat the lawnmower
+per scenario as predicted, and 57% of the full agent's sweeps were repeats.
+The cause is U_detect, my ruling ad: it pays for re-finding a target already
+found. The tell was where the agent got stuck. Not on the target's cell, as
+I first guessed, but its neighbour in 15/20 runs, where the swath's edge
+keeps re-detecting the same target. What surprised me: three fixes in a
+row (ag, ah, ai) each removed a real defect and exposed the next one
+underneath. Each was hidden by the fixtures' hot cells, and only a run on
+generated maps, scored against a written prediction, showed it. Proposal
+aj is in sec. 11.
