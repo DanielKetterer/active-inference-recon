@@ -299,12 +299,45 @@ cases (the covariance drives it, as in H4.6).
   lawnmower in >= 14/20 paired scenarios.
 
 
-### H5.5: not run (Dec 18 2026)
+### Results H5.5 (Dec 18 2026; `documentation/results/n5_grid.jsonl`; 80 full missions after ruling ag)
 
-The first 57 runs of the grid are set aside as
-`results/n5_grid_invalid_early_return.jsonl`: every planning agent turned
-home within minutes on 13 of 14 maps (sec. 11 ag). The grid and H5.5a to c
-stand as written. They run after ag is ruled on.
+The first 57 runs before ag are kept as `n5_grid_invalid_early_return.jsonl`.
+
+| Agent | True targets detected (of 119) | Threat dwell total | > 0 in | Landing error median |
+|---|---|---|---|---|
+| lawnmower | 17 | 7515 s | 9/20 | 2 m |
+| full | 15 | 250 s | 1/20 | 2 m |
+| goal-only | 17 | 145 s | 2/20 | 2 m |
+| CE | 16 | 303 s | 3/20 | 3 m |
+
+- **H5.5a met as written (17/20), but it says nothing:** 16 of 20 pairs tie;
+  full beat goal-only once and lost three times.
+- **H5.5b met as written** (CE 303 s against full 250 s; > 0 in 3 against
+  1), on numbers too small to carry it.
+- **H5.5c not supported:** full beat the lawnmower in 5/20, goal-only in
+  7/20, CE in 6/20, against >= 14/20.
+- **The planners' one clear win is safety:** 145 to 303 s of threat dwell
+  against the lawnmower's 7515 s.
+
+**The prior was worth exploiting; the planners did not.** The 90
+highest-prior cells hold 59 of the 119 targets; the lawnmower's first 90
+cells hold 23 (random: 27). Two failures, from flying seeds 1 and 3 again
+with logging:
+1. **Re-sweeping:** seed 1, full agent, 50 sweeps of only 14 distinct
+   cells (goal-only: 11). It picks high-prior cells (median prior rank
+   20, against the lawnmower's 178), then sweeps them 3 to 4 times. After
+   a miss a cell's value does not fall below the cost of flying to a fresh
+   one.
+2. **Wandering:** seed 3, full agent, 5 sweeps in the whole mission and
+   about 5 h of transits in every direction near base. Every top plan is
+   pure transit with V_togo flat at about 0.24 and no sweep. V_togo
+   credits a plan the best reachable cell's value wherever the plan ends,
+   and the trip is charged at a rate (about 0.03 nats/min) too small to
+   reward getting closer. Nothing pulls the agent to the cell, so it
+   drifts. This is a defect of sec. 11 v (accepted) as it combines with z.
+
+N5's headline comparison is not meaningful until the search layer is
+fixed. Both failures are recorded, not tuned (rule 8).
 
 
 ### H5.6 scene 1 reinstated as a new hypothesis (written Dec 18 2026, before any run)

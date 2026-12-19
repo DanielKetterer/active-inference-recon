@@ -428,3 +428,15 @@ does. What surprised me: I expected a cutoff by 8 km, and my own measure
 nearly reported one. The agent had simply taken the side door. A
 pre-registered number can be met by a flawed measure, so it is reported
 with the check that exposed it.
+
+**H5.5 (Dec 18 2026): the planners do not out-search a lawnmower.** On 20
+generated maps, every planning agent found 15 to 17 of 119 targets; the
+lawnmower found 17. Their one clear advantage is threat avoidance, about
+25 to 50 times less dwell. The prior is informative (its top 90 cells hold
+half the targets), so this is a failure of the search layer. Two failures
+are diagnosed, both in `hypotheses.md`: re-sweeping the same few cells,
+and wandering when V_togo is flat. What surprised me most: the fixtures
+had hidden both. Their 0.5 hot cells give values so far above the
+background that any terminal value points the right way. On a graded
+prior of about 3x contrast, the planner's arithmetic no longer has a
+gradient. Every N4 and N5 fixture result should be read with that in mind.
