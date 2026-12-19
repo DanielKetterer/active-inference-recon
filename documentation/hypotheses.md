@@ -305,3 +305,33 @@ The first 57 runs of the grid are set aside as
 `results/n5_grid_invalid_early_return.jsonl`: every planning agent turned
 home within minutes on 13 of 14 maps (sec. 11 ag). The grid and H5.5a to c
 stand as written. They run after ag is ruled on.
+
+
+### H5.6 scene 1 reinstated as a new hypothesis (written Dec 18 2026, before any run)
+
+Scene 1 was cut (sec. 11 ac), then appeared unpredicted in threat_drift:
+the full agent stepped out of the zone to calibrate on GPS in 20/20 runs.
+An observation found that way does not count as a confirmation, so it is
+tested here on fresh fixtures (`denied_launch_1`, `_3`, `_5`, `_8`):
+- the base is inside a jammed zone whose GPS edge is d km south;
+- the hot cells are north, beyond the zone;
+- there is no threat and no landmark near the route.
+
+So the only reason to step out is calibration, and the detour is about 2d
+km. 10 seeds per distance per agent, decisions sampled, defaults after
+rulings v to ag.
+
+**Measured:** the agent "steps out" if its true track leaves the zone
+southward before first reaching 5 km north of base.
+
+Predictions:
+- **H5.6a:** the full agent steps out at 1 km in **>= 8/10** and at 3 km
+  in **>= 5/10**.
+- **H5.6b:** the full agent's step-out count does not increase with
+  distance, and is **<= 2/10** at 8 km: past some distance the detour
+  costs more than the drift it prevents.
+- **H5.6c:** the certainty-equivalent agent steps out in **<= 1/10** at
+  every distance.
+
+The distance where the full agent stops stepping out is reported as the
+agent's price of calibration, not predicted beyond H5.6a and b.

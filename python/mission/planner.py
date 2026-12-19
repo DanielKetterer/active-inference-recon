@@ -285,8 +285,8 @@ class Planner:
         """Per-mode time-cost rates for this decision (sec. 11 z).
 
         On-station time left: T = (budget - burned - reserve - fuel to fly
-        straight home) / ff, and n = T / cell_sweep_time sweeps (fractional)
-        are still affordable. With each mode's one-sweep cell values sorted
+        straight home) / ff, and n = T / cell_sweep_time - return_margin_sweeps
+        sweeps (fractional, at least 0) are still affordable. With each mode's one-sweep cell values sorted
         down, v_1 >= v_2 >= ...:
             shadow (nats/s) = v_ceil(n) / cell_sweep_time, the marginal sweep
             S (nats)        = v_1 + ... + v_floor(n) + frac(n) v_ceil(n)
@@ -305,7 +305,9 @@ class Planner:
         home = float(self._trip_time(x, y, ctx.base[0], ctx.base[1], wind, V_hat))
         left = ctx.budget - fuel_burned - reserve - ff * home
         t_sw = cfg.scenario.cell_sweep_time
-        n_sw = max(left, 0.0) / ff / t_sw if np.isfinite(home) else 0.0
+        # one sweep's fuel held back (sec. 11 ag), so Return is free before the reserve line
+        n_sw = (max(left / ff / t_sw - cfg.mission.return_margin_sweeps, 0.0)
+                if np.isfinite(home) else 0.0)
         for k in MODES:
             v = np.sort(np.maximum(values[k].ravel(), 0.0))[::-1]
             nk = min(n_sw, float(v.size))

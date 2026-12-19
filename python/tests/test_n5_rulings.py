@@ -57,7 +57,7 @@ def test_rates_follow_their_definition(setup):
     ctx = pl.ctx
     ff = r["full"]["ff"]
     left = ctx.budget - 100.0 - cfg.mission.fuel_reserve * ctx.budget   # at base: no trip home
-    n = left / ff / cfg.scenario.cell_sweep_time
+    n = left / ff / cfg.scenario.cell_sweep_time - cfg.mission.return_margin_sweeps
     for k in MODES:
         v = np.sort(np.maximum(values[k].ravel(), 0))[::-1]
         w, f = int(n), n - int(n)
@@ -84,7 +84,7 @@ def test_shadow_price_rises_and_stake_falls_as_fuel_runs_down():
                  cfg)
     values = pl._cell_values(np.diag([25.0, 25.0]))
     budget = pl.ctx.budget
-    fr = (0.0, 0.3, 0.6, 0.85, 0.895, 0.9)
+    fr = (0.0, 0.3, 0.6, 0.85, 0.89, 0.9)
     rs = [_rates(pl, values, cfg, fuel=f * budget)["full"] for f in fr]
     sh = [r["shadow"] for r in rs[:-1]]
     st = [r["stake"] for r in rs]
@@ -425,3 +425,20 @@ def fly_mission_short(sc, cfg, minutes):
     from sim.mission import fly_mission
     return fly_mission(sc, mode="goal_only", seed=0, cfg=cfg, decide="sample",
                        max_time=minutes * 60)
+
+
+def test_denied_launch_geometry():
+    """H5.6 fixtures: base inside the zone, its GPS edge d km south, the hot
+    cells north of the zone, no threat, no landmark within 15 km of the route."""
+    from world.scenario import fixture as fx, DENIED_LAUNCH
+    for name in DENIED_LAUNCH:
+        sc = fx(name)
+        z = sc.zones.jammed[0]
+        d = float(name.split("_")[-1]) * 1000.0
+        assert z.contains(*sc.base)
+        assert sc.base[1] - z.vertices[:, 1].min() == pytest.approx(d)
+        assert not z.contains(sc.base[0], sc.base[1] - d - 100.0)
+        assert not sc.zones.threats
+        assert all(abs(l.position[0] - sc.base[0]) > 15000 for l in sc.zones.landmarks)
+        for c, r in sc.targets:
+            assert not z.contains(*sc.cell_center(c, r))

@@ -241,9 +241,28 @@ def fixture(name, cfg=None):
             prior[r_, c] = 0.5
         sc.name, sc.intel_prior = name, prior
         return sc
+    if name.startswith("denied_launch_"):
+        # N5, H5.6 (scene 1 reinstated as a new hypothesis, Dec 18 2026): the
+        # base sits inside a jammed zone whose southern (GPS) edge is d km
+        # away; the hot cells lie north, beyond the zone. No threat and no
+        # landmark near the route, so calibration has one source: GPS
+        # outside the zone, a detour of about 2d km.
+        d_km = float(name[len("denied_launch_"):])
+        cell = cfg.scenario.area / cfg.scenario.cells
+        x0, y0 = (cfg.scenario.cells // 2 + 0.5) * cell, 4.5 * cell
+        south = y0 - 1000.0 * d_km
+        north = y0 + 24000.0
+        jam = np.array([[x0 - 12000, south], [x0 + 12000, south],
+                        [x0 + 12000, north], [x0 - 12000, north]])
+        sc = _fixture(name, [jam], [], [(5000.0, 55000.0), (55000.0, 55000.0), (5000.0, 5000.0)],
+                      [(10, 16), (10, 17), (11, 17)], wind=(4.0, 3.0), b_deg=2.5, k=0.02,
+                      cfg=cfg)
+        sc.base = np.array([x0, y0])
+        return sc
     raise KeyError(f"unknown fixture {name!r} (scenes 5 and 6 come with N8, N9)")
 
 
+DENIED_LAUNCH = ("denied_launch_1", "denied_launch_3", "denied_launch_5", "denied_launch_8")
 FIXTURES = ("calibrate_edge", "landmark_detour", "reacquire_gps", "headwind_fuel")
 N5_FIXTURES = ("threat_drift", "threat_drift_mirror", "headwind_fuel_graded")   # sec. 11 ae, af
 VARIANTS = ("calibrate_edge_noflow", "landmark_detour_noflow")      # sec. 11 t
