@@ -1,32 +1,96 @@
-# Handoff: after N5 (Dec 19 2026)
+# Flight lab handoff after N6 and N6b
 
-N5 (mission comparison) is complete. **Do not start N6 without Daniel.**
-The spec PDF is Daniel's ("Spec: Active inference for GPS-denied
-reconnaissance"); attach it again in a new chat.
+The Flight lab, Play and timed Python recordings are merged into
+[main at 8ea3ac2](https://github.com/DanielKetterer/active-inference-recon/commit/8ea3ac2ce1861c13fd826040d65a3fde60d02012).
+The central question is when Full's reward for learning earns back the
+time, fuel or search opportunity it costs.
 
-## Where things stand
+## Open the lab
 
-- Repo: https://github.com/DanielKetterer/active-inference-recon, branch `main`.
-- Done: R1, N1, N2, N3, N4, **N5**.
-- Next, in order: **N6** (release 1: the replay page), **N6b** (play mode,
-  `documentation/plan.md`), **N7** (vertical gust), **N8** (intruder
-  motion), **N9** (microburst cells). Scenes 5 and 6 get their fixtures
-  with N8 and N9.
-- Every departure from the spec, and its ruling, is in
-  `documentation/mathematical_model.md` sec. 11 (a to aj). Treat it as
-  binding. Every hypothesis, written before its run, and every result is in
-  `documentation/hypotheses.md`. What each milestone built and what
-  surprised me is in `documentation/milestone_notes.md`.
+From the repository root, build the offline page from the saved recordings.
 
-## Read first, in this order
+```sh
+(cd python && python -m demos.demo_n6)
+```
 
-1. `README.md`: status, layout, how to run.
-2. `documentation/mathematical_model.md`: every equation; sec. 6 is the
-   mission EFE; sec. 11 the rulings.
-3. `documentation/hypotheses.md`: N4 and N5, predictions and results.
-4. `documentation/milestone_notes.md`: the N5 entries explain why the model
-   changed six times during N5.
-5. `documentation/plan.md`: N6b.
+Open `python/out/n6/index.html` in a browser. Select **Information cost**
+or append `#cost` to the URL. Start with **Watch the turn** and **Compare
+at K17** to connect the forecast to what each aircraft actually did.
+
+## Two decisions worth watching
+
+**Searching the map at 01:20.4.** Full turns northeast and Goal-only
+continues north. Full's northeast plan gives up 0.028 nats of mission
+value after costs and gains 0.043 nats for learning. The two plans tie
+at about 64.2% of the learning reward. Move the slider across that point
+to see the ranking change. It rescores two fixed plans before the route
+prior and sampling. It does not rerun the flight. After further replanning,
+Full starts searching 89.8 seconds later and sweeps three cells. Goal-only
+also sweeps K16. The first turn alone cannot explain the whole difference.
+
+**Finding a GPS fix from K5.** Full flies north. Early credit turns
+southeast to get GPS sooner. Open `#early` to compare their K17 sweeps.
+
+| Recorded event | Full | Early credit |
+|---|---:|---:|
+| First GPS fix | 03:52 | 01:33 |
+| First sweep at K17 | 05:46.7 | 08:20.4 |
+| Fuel used by sweep start | 9.96 kg | 14.58 kg |
+| Camera readings | 48 | 48 |
+
+Early credit got GPS 139 seconds sooner. Both pilots had a fix before
+searching. The detour cost 153.7 seconds and about 4.62 kg without buying
+an extra sweep. A camera reading alone does not establish a detection.
+
+## What changed in Python
+
+The old three-move planner could keep circling near launch while still
+counting a distant search in its forecast. The teaching planner now
+schedules explicit sweeps inside a 13-minute or 27.5-minute search window,
+checks fuel for the trip home and replans after each move. The recordings
+end during Return. Fuel at the deadline is not fuel at home.
+
+Full rewards expected navigation and search information. Early credit
+(`full_early`) rewards learning only before the last planned sweep. That
+sweep still earns detection and confirmation value. Goal-only updates its
+beliefs without a separate learning reward. CE scores from a point estimate.
+
+- **Flight lab**, **Information cost**, **Comparison**, **Sweeps** and
+  **Decisions** default to the same eight seed-0 recordings in `web/traces/`.
+  Open `#comparison`, `#sweeps` or `#decisions` to inspect either lesson.
+  The last three views also offer the **N4/N5 archive**. The original
+  short-horizon clips remain in `web/traces/three-move/`.
+- **Play** (`#play`) has four separate missions with 12 moves after the
+  approach. Under **Information cost**, **Play - One move** (`#orbit`)
+  examines a single decision and **Play - Full flights** (`#policy`)
+  compares independently flown routes. Full and Early credit each
+  confirmed 2 of 5 targets across the original four missions. Each had
+  a win the other missed. These examples establish no overall winner.
+
+## Rebuilding and checking recordings
+
+For changes to flight behaviour, start with `python/mission/play_planner.py`
+and `python/demos/n6_traces.py`. From `python/`, run
+`python -m demos.n6_traces` to regenerate the teaching flights, then
+`python -m demos.demo_n6` to rebuild the page. The HTML build alone
+reuses existing traces.
+
+The browser check covered Play, eight teaching flights and 170 archived
+sequences. Run `python web/check_replay.py` from the repository root with
+Playwright and Chromium installed. See [Early credit](early-credit.md)
+for the full regeneration procedure, [Information cost](information-cost.md)
+for the single-decision experiment and [Play](play.md) for mission rules.
+
+## Project background
+
+R1 and N1 through N6b are complete. The remaining roadmap lists N7
+(vertical gust), N8 (intruder motion) and N9 (microburst cells). Scenes
+5 and 6 get their fixtures with N8 and N9.
+
+The [mathematical model](mathematical_model.md) covers mission scoring in
+section 6 and the N5 rulings in section 11. See the [hypotheses](hypotheses.md)
+and [milestone notes](milestone_notes.md) for the original experiments.
+The following N5 results describe the archived runs.
 
 ## N5 results in brief
 
@@ -43,9 +107,8 @@ reconnaissance"); attach it again in a new chat.
 
 The finding to carry forward: in H5.8 the full active-inference agent finds
 fewer targets than goal-only and CE (30 against 39 and 38; not significant
-at 20 scenarios), and has the most threat dwell of the three. Its epistemic
-value pays where calibration matters (H5.1, H5.6), and costs detections in
-open search.
+at 20 scenarios), and has the most threat dwell of the three. H5.1 and H5.6 show where calibration helps. H5.8 leaves the
+effect of rewarding information on open search unresolved.
 
 ## Rulings made during N5 (sec. 11; all accepted unless marked)
 
@@ -64,11 +127,11 @@ open search.
 - ai: timeliness discounts gains by 2^(-t/tau) instead of charging time.
 - aj: U_detect counts only mass not yet truly detected (`SearchMap.U`).
 
-## Outstanding decisions for Daniel
+## Open N5 research questions
 
 1. **The balance of epistemic and pragmatic value** (H5.8): the full agent
    trails goal-only and CE in targets found. Options include keeping it as
-   the honest result for release 1, examining pref_detect against the
+   the archived result, examining pref_detect against the
    information terms (a ruling, then a fresh pre-registered run), or more
    scenarios to resolve the difference. Nothing has been tuned.
 2. **Repeat sweeps** remain at about 30% for all planners (H5.8c). Their
@@ -78,10 +141,8 @@ open search.
    measure; not yet pre-registered.
 4. **H5.4/H5.6 scope:** both use fixtures; generated-map versions were not
    run.
-5. Before N6: whether the replay page shows N5's comparison, and which
-   runs. Do not start N6 without Daniel.
 
-## Reproducing the results
+## Reproducing the N5 results
 
 Environment: Python 3 with numpy, scipy, pytest; gcc (the planner's hot
 loops compile to `python/mission/_build/` on first use and fall back to
@@ -136,7 +197,7 @@ From `python/`:
 - Daniel's style: no em dashes, en dashes or curly quotes; straight quotes
   and hyphens. Push back with full weight. Report failures plainly.
 
-## Environments (as of Dec 19 2026)
+## Historical N5 environments (Dec 19 2026)
 
 - The cloud workspace has 2 cores; a foreground command may run 10
   minutes, and background jobs end when a reply ends. Runners therefore run
