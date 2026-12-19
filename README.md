@@ -2,9 +2,10 @@
 
 A Reaper-class fixed-wing UAV agent that flies a reconnaissance mission
 through GPS-denied zones. Every decision, from mission routing to sub-second
-hazard response, comes from active inference, and a browser replay will show
-why each one was made. This is the successor to the active-inference maze
-project: Python computes, the page replays.
+hazard response, comes from active inference, and the Flight lab shows how the aircraft weighs
+learning against mission outcomes and costs. This is the successor to the active-inference maze
+project. Python records the agent flights. Play mode runs the aircraft and
+belief updates in the browser.
 
 ## Status
 
@@ -16,7 +17,8 @@ project: Python computes, the page replays.
 | N3: search map | done |
 | N4: mission EFE | done; rulings r to ab recorded (model sec. 11); scene results at gamma 4 and gamma 64 in `hypotheses.md` |
 | N5: mission comparison | done: H5.1 to H5.8 run (`hypotheses.md`); rulings ac to aj; planners beat the lawnmower (H5.8); the full agent finds fewer targets than goal-only and CE |
-| N6b: play mode | added to the plan: `documentation/plan.md` |
+| N6: browser replay | Flight lab and run archive available. [Coverage and limitations](documentation/n6_review.md) |
+| N6b: play mode | four playable missions. [Rules and verification](documentation/play.md) |
 
 N1 contains:
 
@@ -82,6 +84,41 @@ Not yet built, as stated limitations:
 - microburst cells (N9)
 - intruder motion (N8)
 - fixtures for scenes 5 and 6
+
+## Play a mission
+
+From `python/`, run `python -m demos.demo_n6` and open `out/n6/index.html`.
+Choose **Play** or use the `#play` link. The page is self-contained. Select
+a direction or neighboring square, read the forecast, then click **Fly**.
+Use Sweep in a promising square. Return before you spend your reserve.
+
+Each of four seed-0 missions gives you up to 12 decisions. At debrief, compare
+your track with Full, Goal-only and CE. Drag the timeline to see how each
+pilot spent the same amount of time. [Rules and verification](documentation/play.md)
+describes the shortened flights, scoring and checks against Python.
+The [planning check](documentation/play-check.md) shows how the 12-move
+limit and fuel needed to fly home change which searches are worth taking.
+
+## Flight lab
+
+From `python/`, run `python -m demos.demo_n6` and open `out/n6/index.html`
+in a browser. The standard-library exporter embeds six recorded teaching
+flights and a separate historical archive. Rebuilding uses the checked-in
+traces without running a mission.
+
+Select **Before GPS** and press Play. Full values learning directly.
+Goal-only learns from the same kinds of sensors but gives learning no
+separate bonus. At 01:50 Full gets a brief fix during a camera sweep.
+Read the position spread and the actual error separately, then compare
+fuel used by the two aircraft. Could better bearings change the next move
+enough to justify the cost?
+
+The forecast compares two plans at the inspected agent's last decision.
+The map and timeline show what followed. Use left and right arrows to
+step through decisions and Space to play or pause on the page. The slider
+supports arrows, Home and End. The second lesson follows camera searches.
+Comparison, Sweeps and Decisions retain the N4/N5 archive. See
+[coverage and limits](documentation/n6_review.md).
 
 ## Run
 

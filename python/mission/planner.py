@@ -157,12 +157,12 @@ class Planner:
         return float(ndtr((mean + reserve - left) / sd)), ce
 
     # ------------------------------------------------------------ expansion
-    def _expand(self, parents, wind, V_hat, b_hat, mass0):
+    def _expand(self, parents, wind, V_hat, b_hat, mass0, actions=None):
         """Children of every parent, rolled out in one batch."""
         kids = []
         for par in parents:
             par.children = []
-            for k in range(N_PRIM):
+            for k in (range(N_PRIM) if actions is None else actions[par]):
                 path = plan_path_fast(k, par.state, self.ctx, wind, V_hat, b_hat,
                                       self.g3, mass0)
                 if not path.feasible or path.duration <= 0:

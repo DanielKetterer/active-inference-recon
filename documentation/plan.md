@@ -2,6 +2,8 @@
 
 ## N6b. Play mode (added Dec 18 2026)
 
+Implemented in the Play tab. See [rules and verification](play.md).
+
 Visitors play the four mission scenes themselves by choosing the agent's
 moves, then compare their run with the agents' runs on the same seed.
 

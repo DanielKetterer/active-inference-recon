@@ -1,0 +1,98 @@
+<section id="lab" aria-label="Interactive flight lab">
+  <div class="labTitle">
+    <div>
+      <div class="eyebrow">Flight lab &nbsp; / &nbsp; Simulated examples &nbsp; · &nbsp; Seed 0</div>
+      <h1 id="question"></h1>
+      <p id="lesson"></p>
+    </div>
+    <div class="labTools">
+      <select id="lessonSelect" aria-label="Example">
+        <option value="denied_launch_3">01 · Finding a GPS fix</option>
+        <option value="calibrate_edge">02 · Searching the map</option>
+      </select>
+      <button id="explain">How to read this</button>
+    </div>
+  </div>
+  <div class="labLayout">
+    <div class="flight">
+      <div class="mapPanel">
+        <div class="mapBar">
+          <div class="labTools">
+            <select id="pilot" aria-label="First agent"></select>
+            <button id="compareToggle" aria-pressed="false">Compare agents</button>
+            <select id="peer" aria-label="Second agent" hidden></select>
+          </div>
+          <div class="labTools layers">
+            <label><input type="checkbox" id="truth" checked>Truth</label>
+            <label><input type="checkbox" id="belief" checked>Belief</label>
+            <label><input type="checkbox" id="heat" checked>Search</label>
+          </div>
+        </div>
+        <div class="tour"><b>Compare Full and Goal-only</b><div id="moments"></div></div>
+        <div id="maps"></div>
+        <div class="mapLegend">
+          <span><i class="trackKey"></i>True path</span>
+          <span><i class="beliefKey"></i>Estimated path</span>
+          <span><i class="gpsKey"></i>GPS unavailable</span>
+          <span><i class="heatKey"></i>Target probability</span>
+        </div>
+        <div class="timePanel">
+          <div class="timeline">
+            <div id="ticks"></div>
+            <input type="range" min="0" step="0.1" value="0" id="clock" aria-label="Elapsed simulation time">
+          </div>
+          <div class="transport">
+            <div class="labTools">
+              <button id="jumpPrev" aria-label="Previous decision" title="Previous decision"><svg viewBox="0 0 24 24"><path d="M5 4h2v16H5zM19 4v16L8 12z"/></svg></button>
+              <button id="go" aria-label="Play"></button>
+              <button id="jumpNext" aria-label="Next decision" title="Next decision"><svg viewBox="0 0 24 24"><path d="M17 4h2v16h-2zM5 4v16l11-8z"/></svg></button>
+              <span id="timer"></span>
+            </div>
+            <div class="labTools">
+              <label class="auto"><input id="stepPause" type="checkbox">Pause at decisions</label>
+              <select id="rate" aria-label="Playback rate">
+                <option value="1">1x</option><option value="5">5x</option>
+                <option value="15" selected>15x</option><option value="30">30x</option><option value="60">60x</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="after"><strong id="nowTime"></strong><p id="observed"></p><p id="pairedCost"></p></div>
+      <div class="eventPanel">
+        <div class="row"><h2>Position uncertainty</h2><span class="tag">Metres · 1σ</span></div>
+        <canvas id="history" aria-label="Position uncertainty for each agent across the clip"></canvas>
+        <div id="historyKey"></div>
+        <p class="hint">Spread measures how uncertain the agent is. Error measures how far its estimate is from the true position. The inset changes scale, so check its radius.</p>
+      </div>
+    </div>
+    <div class="inspector">
+      <div class="tag">Plan forecast</div>
+      <div class="row"><div id="decisionLabel" class="eyebrow"></div><div id="inspectTabs"></div></div>
+      <div id="score"></div>
+    </div>
+  </div>
+  <footer>
+    <details><summary>What was recorded?</summary>
+      <p>These are fresh, fixed-duration teaching runs with N5 code, separate from the archived experiments. Each pair starts with the same fixture and seed. Sensor draws can diverge once the agents take different actions. Only the agent's own observations enter its decisions.</p>
+      <p>The browser interpolates one-second samples from Python. GPS status changes at whole seconds. The estimated state holds its last sample just before a GPS fix returns. Camera readings use their recorded times. A positive report can be a false alarm. Belief and fuel at a decision use the most recent whole-second sample. Wind arrows show the agent's estimate of steady wind. The tinted cells show its current search probabilities. The white dot is truth and the gold dot is the estimate. The zoom circle uses the position covariance and a separate metre scale. Aircraft icons are enlarged.</p>
+      <p>The comparison, sweeps and decisions tabs retain the original N4 and N5 archive. These examples do not explain the aggregate detection difference in H5.8.</p>
+    </details>
+  </footer>
+</section>
+<dialog id="guide">
+  <div class="row"><div class="eyebrow">Active inference / Field guide</div><button id="dismiss">Close</button></div>
+  <h2>What is learning worth?</h2>
+  <p>Suppose you are unsure where you are. You could keep flying and update your estimate as readings arrive. You could also turn toward GPS coverage to get a better reading. That second possibility is central to active inference. What you do changes what you can learn.</p>
+  <p>Full gives credit for reducing uncertainty. The practical test is harder. Would the new reading change a later choice enough to repay the fuel and delay? If you would fly the same route anyway, even a precise fix might have little practical value.</p>
+  <h3>1. Follow the two positions</h3>
+  <p>The white aircraft shows simulated truth. The gold ring marks the agent's best estimate. In the magnified view the ellipse shows its 95% Gaussian position region. A tight ellipse can still miss the true position. The chart shows a one-number summary of spread, not the distance between the two positions.</p>
+  <h3>2. Compare the expected trade</h3>
+  <p>Information gain measures how much the agent expects to learn about navigation or the search map. It is measured in nats. One bit equals about 0.693 nats. Preferences convert task outcomes and costs to the same scoring units. These are predictions at the time of choice.</p>
+  <p>Lower G is preferred. The future-value estimate is a planning heuristic that can also include information. The final score here extends the usual expected free energy objective.</p>
+  <h3>3. Watch a second agent</h3>
+  <p>Full values information directly. Goal-only still estimates uncertainty but has no information reward. CE (certainty equivalent) uses a point estimate for scoring. All three update beliefs from observations. Their clocks are synchronized, but their decisions occur at different times.</p>
+  <h3>Try this</h3>
+  <p>In example 01, choose Before GPS and play. At 01:50, Full briefly gets GPS during a sweep. Goal-only first gets GPS at 04:11. Compare how much each has burned at the same time. The two flights alone cannot tell us which strategy finds more targets.</p>
+  <h3>Controls</h3><p>Space plays or pauses with focus on the page. Left and right arrows step through the inspected agent's decisions. On the time slider use arrows to scrub, Home for launch and End for the last frame. The short timeline marks belong to the other agent. The comparison shortcuts always load Full and Goal-only. Select its name above the forecast to switch.</p>
+</dialog>

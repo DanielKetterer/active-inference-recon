@@ -1,0 +1,49 @@
+<section id="game" hidden aria-label="Pilot a mission">
+  <div class="labTitle">
+    <div><div class="eyebrow">Pilot seat &nbsp; / &nbsp; Seed 0</div>
+      <h1 id="missionName"></h1><p id="brief"></p>
+    </div>
+    <div class="labTools"><select id="sceneChoice" aria-label="Choose a mission"></select>
+      <button id="restart">Restart</button><button id="rules">How to play</button></div>
+  </div>
+  <div id="cockpit">
+    <div class="chartBox">
+      <div class="chartTop"><b id="fixStatus"></b><span id="cellName"></span><span id="gameTime"></span></div>
+      <div id="pilotMap"></div>
+      <div class="key"><span><i>◆</i> Landmark</span><span><i>▨</i> No GPS</span><span><i>◯</i> Threat</span><span><i>■</i> Target chance</span><span><i>┄</i> Forecast</span></div>
+      <div id="readings"></div>
+      <div id="likely"></div>
+    </div>
+    <div class="orders">
+      <div class="row"><b class="eyebrow" id="turnNo"></b><span id="reserveMeter"></span></div>
+      <h2>Choose your next move</h2>
+      <div class="actionGrid">
+        <div id="directions" aria-label="Fly to a neighboring cell"></div>
+        <div id="operations"></div>
+      </div>
+      <div id="forecast"></div>
+      <button id="commitMove"></button>
+      <div id="lastMove" aria-live="polite"></div>
+      <details><summary>Flight log</summary><div id="turnLog"></div></details>
+    </div>
+  </div>
+  <section id="debrief" hidden>
+    <div class="row"><h2 id="result"></h2><div class="labTools"><label>Compare with <select id="comparePilot"><option value="full">Full</option><option value="goal_only">Goal-only</option><option value="ce">CE</option></select></label><button id="retry">Fly again</button></div></div>
+    <p id="takeaway"></p>
+    <div class="replayPair"><div id="yourTrack"></div><div id="agentTrack"></div></div>
+    <div class="key"><span><i>━</i> Actual path</span><span><i>┄</i> Estimated path</span><span><i>◎</i> True target</span></div>
+    <div class="labTools scrub"><button id="watch">Replay</button><input type="range" id="duelClock" aria-label="Elapsed time since takeover" min="0" step="1"><output id="duelTime"></output></div>
+    <div id="ratings"></div><div id="routes"></div>
+  </section>
+  <footer>Four simulated missions · 12 moves each · Same weather and sensor draws for every pilot. Progress saves on this device when storage is available.</footer>
+</section>
+<dialog id="pilotHelp">
+  <div class="row"><b class="eyebrow">Pilot briefing</b><button id="closeHelp">Close</button></div>
+  <h2>Which observation is worth the trip?</h2>
+  <p>You take over after eight northbound legs. Each grid square is 3 km across. Select a compass direction or an adjacent square, check the dotted forecast, then fly. Head for the green squares and use Sweep to search the cell you start in.</p>
+  <p><b>Find a target and get home.</b> A camera report can be a false alarm. A cell counts as confirmed at 95% belief at the end. The debrief checks which confirmed cells really contain targets. Each search updates the odds, even when the camera sees nothing.</p>
+  <p><b>Protect your reserve.</b> The 65 kg budget includes the approach. Aim to return with at least 6.5 kg and avoid the red circles. After 12 moves the autopilot heads home. You can return early. Fuel estimates use estimated wind and a straight trip home. Turns and gusts can cost more.</p>
+  <p><b>Pay for a better fix.</b> In striped areas GPS is jammed. A nearby landmark gives a position reading within 2 km. Exit seeks the nearest GPS boundary. Orbit can help estimate wind, but a turn alone cannot reveal heading bias without an external fix.</p>
+  <p>The gold ellipse shows a 95% position region. The zoom has its own scale. Wind uncertainty is the root mean square of the two axis standard deviations. The map shows your estimate until debrief.</p>
+  <p>Full rewards learning directly. Goal-only weighs uncertainty in mission risks without that bonus. CE scores routes using a single position estimate. All three learn from observations. At every turn each agent compares a shortlist of routes that fit the remaining moves and include a flight home. A detour can cost you the chance to fit in another sweep. The replay uses the recorded choices from that comparison.</p>
+</dialog>

@@ -95,11 +95,12 @@ class MissionAgent:
         return x, y, psi_hat
 
     # ----------------------------------------------------------- deciding
-    def plan(self):
+    def plan(self, *, moves_left=None):
         self.ekf.predict_to(self.t)
         x, y, psi = self.view()
+        options = {} if moves_left is None else {"moves_left": moves_left}
         r = self.planner.evaluate(self.ekf.m, self.ekf.P, x, y, psi, self.phi_est,
-                                  self.fuel, self.t)
+                                  self.fuel, self.t, **options)
         gamma = self.cfg.mission.gamma
         lnE = habit_prior(r["plans"], self.tail, self.cfg.mission.commit_bonus)
         rec = {"t": self.t, "x": x, "y": y, "psi": psi, "m": self.ekf.m.copy(),
