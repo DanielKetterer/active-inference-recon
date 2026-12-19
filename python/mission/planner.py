@@ -20,6 +20,9 @@ the belief and scored (nats, lower is better):
     C_timely   timeliness (sec. 11 z): (ln 2 / tau) * S * duration of the
                non-Return primitives, S = value of the sweeps the fuel still
                affords. A stated preference; mission.timeliness switches it off
+    C_forfeit  the stake S a plan that returns abandons (sec. 11 ag, pending): the
+               value of the sweeps the fuel still affords, 0 when none are.
+               Without it Return was the only plan that paid nothing for time
     C_time     cost_time_per_min * duration, only when mission.time_cost is
                'constant' (reproduces N4); 0 otherwise
     V_togo     value to go at the plan's end (sec. 11 v, accepted): the best
@@ -29,7 +32,7 @@ the belief and scored (nats, lower is better):
                mission.value_to_go switches it off.
 
 epistemic = IG_nav + IG_search; pragmatic = U_confirm + U_detect + V_togo - C_threat
-- C_fuel - C_shadow - C_timely - C_time; G = -(epistemic + pragmatic).
+- C_fuel - C_shadow - C_timely - C_forfeit - C_time; G = -(epistemic + pragmatic).
 
 The tree is expanded one depth at a time, all nodes of a depth in one
 batched covariance rollout (prefix sharing: 13 + 169 + 2,197 nodes at most;
@@ -57,10 +60,10 @@ from mission.search_terms import bucket_of
 
 MODES = ("full", "goal_only", "ce")
 TERMS = ("ig_nav", "ig_search", "u_confirm", "u_detect", "v_togo", "c_threat", "c_fuel", "c_shadow",
-         "c_timely", "c_time")
+         "c_timely", "c_forfeit", "c_time")
 EPISTEMIC = ("ig_nav", "ig_search")
 PRAGMATIC_GAIN = ("u_confirm", "u_detect", "v_togo")
-PRAGMATIC_COST = ("c_threat", "c_fuel", "c_shadow", "c_timely", "c_time")
+PRAGMATIC_COST = ("c_threat", "c_fuel", "c_shadow", "c_timely", "c_forfeit", "c_time")
 
 
 class Node:
@@ -396,6 +399,8 @@ class Planner:
                 ff = rates[k].get("ff", 1.0)
                 T[k]["c_shadow"][i] = rates[k]["shadow"] / ff * burn
                 T[k]["c_timely"][i] = rates[k]["timely"] * dur_on
+                if cfg.return_forfeit and seq[-1].terminal:
+                    T[k]["c_forfeit"][i] = rates[k].get("stake", 0.0)
             for k in ("full", "goal_only"):
                 T[k]["u_confirm"][i] = cfg.pref_confirm * cross
                 T[k]["u_detect"][i] = cfg.pref_detect * found

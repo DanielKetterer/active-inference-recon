@@ -14,7 +14,8 @@
   lawnmower baseline is built, both hot loops are in C (1.1 s per
   decision), and H5.5's grid is fixed (20 generated seeds, 4 agents).
   Pending for Daniel: whether scene 1, which occurred in threat_drift,
-  is reinstated. Remaining: run H5.5 (`python -m experiments.n5_grid`,
+  is reinstated; ruling ag (forfeit on Return, and its reserve buffer),
+  which H5.5 waits on. Remaining: run H5.5 (`python -m experiments.n5_grid`,
   about 3 core-hours), then N6 (release 1), then N6b, N7, N8, N9.
 - **Rulings v to aa are recorded** (model sec. 11): v, w, x, y accepted as
   built; z built (fuel shadow price plus timeliness, tau 2 h); aa built as a

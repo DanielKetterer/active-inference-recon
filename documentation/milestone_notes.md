@@ -407,3 +407,14 @@ foreground command stops at 10 minutes. The laptop's VM kills a job when its
 3-minute command returns. Every single mission fits in 10 minutes now, and
 the runners resume from their results files, so long protocols run here
 in chunks within one turn.
+
+**H5.5 stopped (sec. 11 ag).** The grid showed every planning agent
+returning within minutes on generated maps. z charged every plan for time
+except Return, which abandons the remaining stake for free. My error: when
+building z I noted that Return's flight ends the mission's value and stopped
+there, instead of charging the value it gives up. The fixtures hid it (hot
+cells at 0.5 outweighed the time cost). A forfeit term is built, on by
+default, pending Daniel's ruling. It flies full missions, but to the reserve
+line with no buffer (two of four landed 0.1 and 0.2 kg under). H5.1 to H5.4
+are unaffected: H5.1 to H5.3 stop before any Return would matter, and
+H5.4's hot cells kept both agents out to 5.1 h.

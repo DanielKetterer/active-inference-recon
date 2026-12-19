@@ -397,3 +397,31 @@ def test_rollout_in_c_matches_numpy():
     b = RO.rollout(m0, P0, bl, V, p, R0=R0, use_c=False)
     for key in ("P_end", "m_end", "P_xy", "ig_nav", "ig_nav_step"):
         assert np.allclose(a[key], b[key], rtol=1e-7, atol=1e-6), key   # summation order
+
+
+# ------------------------------------------------------------- ag (pending)
+def test_return_is_charged_the_stake_it_forfeits(two_evals):
+    _, r = two_evals["derived"]
+    for k in MODES:
+        S = r["rates"][k]["stake"]
+        for i, p in enumerate(r["plans"]):
+            want = S if p[-1] == RETURN else 0.0
+            assert r["terms"][k]["c_forfeit"][i] == pytest.approx(want)
+    assert r["rates"]["full"]["stake"] > 1.0
+    _, rc = two_evals["constant"]                       # N4 settings: no forfeit
+    assert all(np.all(rc["terms"][k]["c_forfeit"] == 0) for k in MODES)
+
+
+def test_no_early_return_on_a_generated_map():
+    """Before ag, every planning agent turned home within minutes on 13 of
+    14 generated maps (timeliness charged every plan but Return)."""
+    from mission.guidance import RETURN as R_
+    cfg = Config()
+    out = fly_mission_short(generate(0, cfg), cfg, minutes=45)
+    assert R_ not in [d["action"] for d in out["decisions"]]
+
+
+def fly_mission_short(sc, cfg, minutes):
+    from sim.mission import fly_mission
+    return fly_mission(sc, mode="goal_only", seed=0, cfg=cfg, decide="sample",
+                       max_time=minutes * 60)

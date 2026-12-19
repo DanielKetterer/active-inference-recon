@@ -65,7 +65,7 @@ def test_G_equals_sum_of_terms_and_decomposition_identities(evaluated):
         T = r["terms"][mode]
         G = G_of(r["terms"], mode)
         direct = (-T["ig_nav"] - T["ig_search"] - T["u_confirm"] - T["u_detect"] - T["v_togo"]
-                  + T["c_threat"] + T["c_fuel"] + T["c_shadow"] + T["c_timely"]
+                  + T["c_threat"] + T["c_fuel"] + T["c_shadow"] + T["c_timely"] + T["c_forfeit"]
                   + T["c_time"])
         assert np.allclose(G, direct, atol=1e-10)
         epi, prag = epistemic_pragmatic(r["terms"], mode)

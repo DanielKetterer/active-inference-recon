@@ -297,3 +297,11 @@ cases (the covariance drives it, as in H4.6).
   20 exceeds the full agent's, and it is > 0 in more scenarios.
 - **H5.5c:** each planning agent detects more true targets than the
   lawnmower in >= 14/20 paired scenarios.
+
+
+### H5.5: not run (Dec 18 2026)
+
+The first 57 runs of the grid are set aside as
+`results/n5_grid_invalid_early_return.jsonl`: every planning agent turned
+home within minutes on 13 of 14 maps (sec. 11 ag). The grid and H5.5a to c
+stand as written. They run after ag is ruled on.

@@ -369,6 +369,8 @@ class Mission:
     time_cost: str = _p("derived", setting="sec. 11 z (ruled Dec 18 2026): 'derived' "
                         "charges a fuel shadow price and timeliness, each its own "
                         "term; 'constant' is cost_time_per_min and reproduces N4")
+    return_forfeit: bool = _p(True, setting="sec. 11 ag (proposed Dec 18 2026, pending a "
+                              "ruling): a plan that returns is charged the stake it abandons")
     timeliness: bool = _p(True, setting="sec. 11 z (ruled Dec 18 2026): unswept cells "
                           "lose value with half-life timeliness_half_life")
     timeliness_half_life: float = _p(7200.0, "s", assumed=(3600.0, 43200.0),

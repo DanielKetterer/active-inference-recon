@@ -574,6 +574,12 @@ table).
 The spec's lawnmower baseline is not built yet; it is needed for the N5
 comparison on generated maps.
 
+### Found while running H5.5 (Dec 18 2026): pending a ruling
+
+| # | Now | Finding | Proposal |
+|---|---|---|---|
+| ag | z charges every plan for time except Return ("its flight ends the mission's value"); returning forfeits nothing | **Every planning agent turned home within minutes** on 13 of the first 14 generated maps of the H5.5 grid (full included; only seed 6 flew). At launch on seed 0: Return G = -2.185, the best other plan -2.137, which was itself "Transit N, Return". Every continuing plan paid 0.05 nats of timeliness and shadow cost; Return paid nothing, while abandoning a stake of 9.3 nats that the 3-primitive horizon cannot see. With timeliness off, no Return in 22 decisions. The fixtures never showed it: their 0.5 hot cells kept V_togo above the time cost. My error from z: I wrote "Return is not charged" without charging what it gives up | **C_forfeit:** a plan that ends in Return is charged the stake S it abandons. S is the value of the sweeps the fuel still affords, already computed for timeliness (sec. 6), and falls to 0 exactly when no sweep is affordable, which is when returning should be free. 0 under `time_cost = "constant"`, so N4 reproduction is unchanged. **Built, on by default, pending your ruling** (`return_forfeit`). Validated on 4 full missions (seeds 0 and 1): 5.3 to 5.4 h flown, no early return. **Open sub-question:** the agent now flies to the reserve line with no buffer. Two of four landed 0.1 and 0.2 kg below the 71 kg reserve. Options: (i) accept (0.3% of the reserve; C_fuel is the only margin); (ii) compute S with one sweep's fuel held back, so Return is free a sweep early |
+
 **Defaults taken with these rulings (Dec 18 2026).**
 - The planner treats flow dropout as a thinned measurement schedule (rate times 1 - dropout). That is first-order expected information, not exact. The dropout rate is part of the known map (`Scenario.known()`), like terrain.
 - Fixture tests take the mode of the action marginal and report its probability. Demos and N5 sample from the marginal.
