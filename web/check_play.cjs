@@ -5,7 +5,7 @@ const {Flight}=require('./play-model.js')(world);
 const near=(v,w,eps,label)=>assert.ok(Math.abs(v-w)<=eps,label+' '+v+' vs '+w);
 let checks=0;
 const used=new Set();
-for(const name in world.scenes)for(const mode of ['full','goal_only','ce','script']){
+for(const name in world.scenes)for(const mode of ['full','full_early','goal_only','ce','script']){
   if(mode==='script'&&name!=='calibrate_edge')continue;
   const record=require('./play-data/'+name+'-'+mode+'.json');
   assert.equal(record.name,name);assert.equal(record.mode,mode);
@@ -35,4 +35,29 @@ for(const name in world.scenes)for(const mode of ['full','goal_only','ce','scrip
   assert.equal(f.end,'Returned');
 }
 assert.equal(used.size,13);
-console.log('Matched '+checks+' Python checkpoints across 12 agent flights and one scripted flight.');
+console.log('Matched '+checks+' Python checkpoints across 16 agent flights and one scripted flight.');
+
+// Independently replay the five matched branches from the common approach.
+const examples=require('./play-data/decisions.json');
+const original=require('./play-data/reacquire_gps-full.json');
+for(const c of Object.values(examples))for(const r of c.routes){
+  const f=new Flight(original.name);
+  f.approach();
+  for(const k of original.commands.slice(8,8+c.turn-1))f.fly(k);
+  const o=r.result, start=f.snapshot();
+  near(65-start.fuel,c.fuel,1e-6,'fork fuel');
+  const first=f.fly(o.moves[0]);
+  near(first.fuel-start.fuel,o.first.fuel,1e-6,'first fuel');
+  near(first.windSD,o.first.windSpread,1e-8,'wind spread');
+  for(const k of o.moves.slice(1))f.fly(k);
+  assert.equal(f.end,'Returned');
+  assert.equal(f.covered,o.covered);
+  assert.equal(f.realReports,o.genuine);
+  assert.equal(f.exposure,0);
+  assert.equal(o.false,0);
+  near((f.i-start.i)/10,o.seconds,1e-6,'elapsed');
+  near(65-f.state[5],o.fuel,1e-6,'fuel');
+  for(const [j,label] of [[249,'J13'],[270,'K14']])
+    near(f.map.probs[j],o.belief[label],1e-8,label);
+}
+console.log('Matched all five decision outcomes.');

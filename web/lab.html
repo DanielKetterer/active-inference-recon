@@ -28,7 +28,7 @@
             <label><input type="checkbox" id="heat" checked>Search</label>
           </div>
         </div>
-        <div class="tour"><b>Compare Full and Goal-only</b><div id="moments"></div></div>
+        <div class="tour"><b>Jump to a decision</b><div id="moments"></div></div>
         <div id="maps"></div>
         <div class="mapLegend">
           <span><i class="trackKey"></i>True path</span>
@@ -74,7 +74,7 @@
   </div>
   <footer>
     <details><summary>What was recorded?</summary>
-      <p>These are fresh, fixed-duration teaching runs with N5 code, separate from the archived experiments. Each pair starts with the same fixture and seed. Sensor draws can diverge once the agents take different actions. Only the agent's own observations enter its decisions.</p>
+      <p>All four pilots compare routes that finish searching within 13 minutes in the first example and 27 minutes 30 seconds in the second. The return flight can extend past the recording. Each pair starts with the same fixture and seed. Sensor draws can diverge once the agents take different actions. Only the agent's own observations enter its decisions.</p>
       <p>The browser interpolates one-second samples from Python. GPS status changes at whole seconds. The estimated state holds its last sample just before a GPS fix returns. Camera readings use their recorded times. A positive report can be a false alarm. Belief and fuel at a decision use the most recent whole-second sample. Wind arrows show the agent's estimate of steady wind. The tinted cells show its current search probabilities. The white dot is truth and the gold dot is the estimate. The zoom circle uses the position covariance and a separate metre scale. Aircraft icons are enlarged.</p>
       <p>The comparison, sweeps and decisions tabs retain the original N4 and N5 archive. These examples do not explain the aggregate detection difference in H5.8.</p>
     </details>
@@ -89,10 +89,10 @@
   <p>The white aircraft shows simulated truth. The gold ring marks the agent's best estimate. In the magnified view the ellipse shows its 95% Gaussian position region. A tight ellipse can still miss the true position. The chart shows a one-number summary of spread, not the distance between the two positions.</p>
   <h3>2. Compare the expected trade</h3>
   <p>Information gain measures how much the agent expects to learn about navigation or the search map. It is measured in nats. One bit equals about 0.693 nats. Preferences convert task outcomes and costs to the same scoring units. These are predictions at the time of choice.</p>
-  <p>Lower G is preferred. The future-value estimate is a planning heuristic that can also include information. The final score here extends the usual expected free energy objective.</p>
+  <p>Lower G is preferred. The planner includes the cost and risk of flying home. Each new observation can change the next plan.</p>
   <h3>3. Watch a second agent</h3>
-  <p>Full values information directly. Goal-only still estimates uncertainty but has no information reward. CE (certainty equivalent) uses a point estimate for scoring. All three update beliefs from observations. Their clocks are synchronized, but their decisions occur at different times.</p>
+  <p>Full values information directly. Goal-only still estimates uncertainty but has no information reward. CE (certainty equivalent) uses a point estimate for scoring. Early credit uses Full’s scoring with an information bonus only before the last explicit sweep in each route. All four update beliefs from observations. Their clocks are synchronized, but their decisions occur at different times.</p>
   <h3>Try this</h3>
-  <p>In example 01, choose Before GPS and play. At 01:50, Full briefly gets GPS during a sweep. Goal-only first gets GPS at 04:11. Compare how much each has burned at the same time. The two flights alone cannot tell us which strategy finds more targets.</p>
-  <h3>Controls</h3><p>Space plays or pauses with focus on the page. Left and right arrows step through the inspected agent's decisions. On the time slider use arrows to scrub, Home for launch and End for the last frame. The short timeline marks belong to the other agent. The comparison shortcuts always load Full and Goal-only. Select its name above the forecast to switch.</p>
+  <p>Choose Early fix. Early credit gets GPS at 01:33. Full gets it at 03:52 while heading north. Compare their arrival at K17. Each spends one sweep there, even though the first fixes were more than two minutes apart.</p>
+  <h3>Controls</h3><p>Space plays or pauses with focus on the page. Left and right arrows step through the inspected agent's decisions. On the time slider use arrows to scrub, Home for launch and End for the last frame. The short timeline marks belong to the other agent. Example 01 compares the two versions of Full. Example 02 also offers comparisons with Goal-only. Select its name above the forecast to switch.</p>
 </dialog>

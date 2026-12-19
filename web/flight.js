@@ -2,7 +2,7 @@
 const flight = (() => {
   const traces = JSON.parse(document.getElementById('traces').textContent);
   const el = id => document.getElementById(id);
-  const agents = {full:'Full',goal_only:'Goal-only',ce:'CE'};
+  const agents = {full:'Full',full_early:'Early credit',goal_only:'Goal-only',ce:'CE'};
   const hues = ['#007e73','#8651bf'];
   const yellow = '#ffc26d';
   const stamp = t => clock(t)+(t%1 ? '.'+(Math.round(t*10)%10) : '');
@@ -11,6 +11,7 @@ const flight = (() => {
   const idx = (items,t) => items.findLastIndex(d=>d.t<=t+1e-7);
   const fmt = v => (Math.abs(v)<.0005?0:v).toFixed(3);
   const spread = (xx,xy,yy) => Math.pow(Math.max(0,xx*yy-xy*xy),.25);
+  const cellName=(x,y)=>String.fromCharCode(65+Math.floor(x/3000))+(1+Math.floor(y/3000));
   const sum = (v,keys) => keys.reduce((s,k)=>s+v.terms[k],0);
   const learning = ['ig_nav','ig_search'], utility=['u_confirm','u_detect'];
   const costs=['c_threat','c_fuel','c_shadow','c_timely','c_forfeit','c_time'];
@@ -58,7 +59,10 @@ const flight = (() => {
     const gps=pane.querySelector('.mapHead span');
     gps.textContent=s.gps?'GPS available':'No GPS';
     gps.className=s.gps?'':'off';
-    pane.querySelector('.mapHead b').textContent=agents[trace.mode]+' · '+trace.decisions[idx(trace.decisions,time)].chosen;
+    const action=trace.decisions[idx(trace.decisions,time)];
+    const step=Math.floor(action.t);
+    pane.querySelector('.mapHead b').textContent=agents[trace.mode]+' · '+action.chosen+
+      (action.chosen==='Sweep'?' '+cellName(f.mx[step],f.my[step]):'');
     const footer=pane.querySelectorAll('.mapFoot b');
     footer[0].textContent=truth&&belief?s.error.toFixed(1)+' m':'Hidden';
     footer[1].textContent=belief?s.sigma.toFixed(1)+' m':'Hidden';
@@ -199,9 +203,8 @@ const flight = (() => {
     const leading=costs.slice().sort((x,y)=>a.terms[y]-a.terms[x])[0];
     const price=sum(a,costs),other=sum(b,costs);
     const learn=sum(a,learning)-sum(b,learning);
-    const opening=r.fixture==='denied_launch_3'&&r.mode==='full'&&d.t===0&&b.action==='Exit';
-    const lesson=opening?
-      'Both plans expect to learn about the wind and sensor errors. Sweep searches for targets while the aircraft checks its bearings. Exit heads for GPS first.':
+    const lesson=r.mode==='full_early'?
+      'Only information available before the last planned sweep earns a bonus. The final sweep still counts for detection and confirmation.':
       r.mode!=='full'?
       agents[r.mode]+' updates its beliefs, but gives learning no direct reward. '+(r.mode==='ce'?'It scores routes as if its estimated position were exact.':'It still accounts for position uncertainty when scoring risks.'):
       Math.abs(learn)<.0005?'The two plans predict almost equal learning.':
@@ -217,10 +220,10 @@ const flight = (() => {
       a.action+' costs '+fmt(Math.abs(delta))+' nats'+(delta>0?' more':' less')+' than '+b.action+'.';
     const lead=Object.keys(termNames).map(k=>({k,d:(a.terms[k]-b.terms[k])*(costs.includes(k)?-1:1)}))
       .sort((x,y)=>Math.abs(y.d)-Math.abs(x.d))[0];
-    const why=opening?'Sweep expects slightly more learning and a better chance of detection. ':
+    const why=
       Math.abs(lead.d)<.0005?'':'The largest difference is '+termNames[lead.k].toLowerCase()+', favoring '+(lead.d>0?a.action:b.action)+'. ';
     return `<p class="beliefNow">At the decision · ${belief}</p>
-      <div class="reason">${opening?'':`<p><b>${move(a.action)}.</b> The alternative is to ${move(b.action)[0].toLowerCase()+move(b.action).slice(1)}.</p>`}
+      <div class="reason"><p><b>${move(a.action)}.</b> The alternative is to ${move(b.action)[0].toLowerCase()+move(b.action).slice(1)}.</p>
       <p>${lesson}</p><p>${trade} ${costDiff}</p></div>
       <p class="verdict">${why}${verdict}</p>`;
   }
@@ -241,8 +244,13 @@ const flight = (() => {
       const diff=s.fuel-frame(peer.frames,time).fuel;
       note=Math.abs(diff)<.005?'Fuel use differs by less than 0.005 kg.':
         'Since launch, '+agents[r.mode]+' has burned '+Math.abs(diff).toFixed(2)+' kg '+(diff>0?'more':'less')+' than '+agents[peer.mode]+'.';
-      if(r.fixture==='denied_launch_3'&&time>=110&&time<251&&runs.some(v=>v.mode==='full')){
-        note+=' Full got an earlier fix. The fuel difference covers both routes, including camera work. A fix pays off if it improves later choices enough to justify the cost.';
+      if(runs.some(v=>v.mode==='full_early') && runs.some(v=>v.mode==='full')){
+        if(r.fixture==='denied_launch_3'){
+          if(time>=93 && time<232)note+=' Early credit turned southeast for a fix. Full kept heading north toward K17.';
+          if(time>=232 && time<346.7)note+=' Full got GPS on the way north. Both pilots are now heading toward K17.';
+          if(time>=346.7 && time<500.4)note+=' Full is sweeping K17 while Early credit is still on the way.';
+          if(time>=500.4)note='At the start of the K17 sweep, Full had burned about 9.96 kg and Early credit 14.58 kg. The detour cost 4.62 kg and 153.7 seconds. Both pilots had GPS before the camera switched on.';
+        }else note+=' The two rules gave different move probabilities, but the sampled routes match in this flight.';
       }
     }
     el('pairedCost').textContent=note;
@@ -257,13 +265,18 @@ const flight = (() => {
     const a=opts.find(o=>o.action===d.chosen),others=opts.filter(o=>o!==a);
     const b=others.find(o=>o.action===against)||others[0];
     el('decisionLabel').textContent='Decision '+(i+1)+' / '+steps().length+' at '+stamp(d.t);
+    if(!b){
+      el('score').innerHTML=`<h2>Return</h2><div class="reason"><p>No further search route fits the remaining time and reserve. The pilot starts home. The recording ends at the search deadline.</p></div>
+        <p class="footnote">Only one move remains. Its probability is 100%.</p>`;
+      return;
+    }
     const open=Array.from(el('score').querySelectorAll('details')).map(v=>v.open);
     const max=Math.max(...[a,b].flatMap(o=>[sum(o,learning),sum(o,utility),o.terms.v_togo,sum(o,costs)]),.001);
     const td=(v,color)=>`<td class="number">${fmt(v)}${color?`<div class="mini"><i style="width:${Math.abs(v)/max*100}%;background:${color}"></i></div>`:''}</td>`;
     const line=(label,fn,color)=>`<tr><td>${label}</td>${td(fn(a),color)}${td(fn(b),color)}</tr>`;
     const head=`<thead><tr><th>Forecast · nats</th><th>${a.action}</th><th>${b.action}</th></tr></thead>`;
     const plan=o=>`<div class="plan"><b>${o===a?'Selected move':'Alternative'} · ${pct(o.p)} across ${o.count} plans</b>
-      ${o.plan.join(' → ')}<br><small>Plan probability ${pct(o.q)} · log prior ${o.prior.toFixed(1)}</small></div>`;
+      ${o.plan.map(name=>name.replace('Transit ','')).join(' → ')}<br><small>Plan probability ${pct(o.q)} · log prior ${o.prior.toFixed(1)}</small></div>`;
     const sampled=opts[0]!==a?`The agent sampled ${a.action}. ${opts[0].action} was more probable at ${pct(opts[0].p)}.`:
       'This was the most probable first move.';
     el('score').innerHTML=`
@@ -276,7 +289,6 @@ const flight = (() => {
         ${line('Navigation learning',o=>o.terms.ig_nav,'#14857b')}
         ${line('Search learning',o=>o.terms.ig_search,'#14857b')}
         ${line('Task gain',o=>sum(o,utility),'#487eac')}
-        ${line('Future estimate',o=>o.terms.v_togo,'#8b71bd')}
         ${line('Total costs',o=>sum(o,costs),'#c17538')}
         ${costs.filter(k=>a.terms[k]>0||b.terms[k]>0).sort((x,y)=>a.terms[y]-a.terms[x]).slice(0,2)
           .map(k=>line('<small class="costPart">'+termNames[k]+'</small>',o=>o.terms[k])).join('')}
@@ -287,14 +299,14 @@ const flight = (() => {
         <table>${head}<tbody>${Object.keys(termNames).map(k=>line(termNames[k],o=>o.terms[k])).join('')}</tbody></table>
         <p>A nat measures information. Resolving one fair yes-or-no question gives about 0.693 nats. The model assigns weights to mission outcomes so it can compare them with learning.</p>
         <p>Navigation learning concerns wind and sensor calibration. Search learning concerns the contents of map cells. Goal-only and CE assign both a score of zero, even when observations teach them something.</p>
-        <p>Task gains reward predicted detections and confirmations. Future value estimates what a later sweep could earn. It can include search information and is a heuristic.</p>
-        <p>A kilogram burned now can cost the last sweep the aircraft could otherwise afford. Delay reduces the value of later discoveries, even if there is enough fuel. Returning early gives up the remaining search.</p>
+        <p>Task gains reward predicted detections and confirmations. Searches must fit before the deadline. Every route includes the forecast flight home.</p>
+        <p>Time spent detouring can cost the last sweep. Delay also reduces the value of later discoveries.</p>
         <p>Threat exposure and the risk of running short of fuel carry separate penalties. The fixed time charge is off in these runs.</p>
       </details>
       <details><summary>From plan scores to choices</summary>
         <p>Each column represents the most probable continuation for that first move. Later decisions can revise the plan.</p>
         ${plan(a)}${plan(b)}
-        <div class="formula">G = costs − information gain − task gain − future estimate<br>
+        <div class="formula">G = costs − credited learning − task gain<br>
           P(plan) ∝ exp(log prior − ${r.gamma} × G)</div>
         <p>The prior rewards continuing a previous plan. The move probability sums the probabilities of every plan that starts with that move. Rounding can hide small differences.</p>
       </details>`;
@@ -372,12 +384,13 @@ const flight = (() => {
   }
   function loadLesson(reset){
     const name=el('lessonSelect').value,fix=name==='denied_launch_3';
-    el('question').textContent=fix?'What is a GPS fix worth?':'Is another sweep worth the time?';
-    el('lesson').textContent=fix?'Full can choose a route for what it expects to learn. Goal-only also learns, but gives no bonus for it. What does an earlier fix cost?':
-      'A camera pass can narrow the search. Does it change the next move enough to justify the fuel and delay?';
-    el('moments').innerHTML=(fix?[[95,'Before GPS'],[110,'Full gets GPS'],[251,'Goal-only gets GPS']]:
-      [[0,'Start'],[310.2,'Full camera report'],[316,'Full replans']]).map(([t,label])=>
-      `<button data-t="${t}">${clock(t)} · ${label}</button>`).join('');
+    el('question').textContent=fix?'Is an earlier GPS fix worth the detour?':'Which cells can you sweep before time runs out?';
+    el('lesson').textContent=fix?'Full flies north from K5 to K17. Early credit turns southeast for GPS. Compare when each one starts searching.':
+      'Full and Goal-only both reach L14. Follow the next sweeps to see how each uses the remaining time.';
+    const tour=fix?[[0,'Launch'],[93,'Early fix'],[232,'Full gets GPS'],[346.7,'Sweep K17'],[500.4,'Compare Early credit']]:
+      [[0,'Launch'],[528.3,'Sweep L14'],[895,'Camera report'],[1342.6,'Compare Early credit']];
+    el('moments').innerHTML=tour.map(([t,label],i)=>
+      `<button ${i===tour.length-1?'data-early':''} data-t="${t}">${stamp(t)} · ${label}</button>`).join('');
     if(el('peer').value===el('pilot').value)el('peer').value=el('pilot').value==='full'?'goal_only':'full';
     el('peer').hidden=!split;
     for(const opt of el('peer').options)opt.disabled=opt.value===el('pilot').value;
@@ -403,7 +416,7 @@ const flight = (() => {
     bounds={left:Math.min(...xs)-1700,right:Math.max(...xs)+1700,bottom:Math.min(...ys)-1500,top:Math.max(...ys)+1500};
     maxSigma=Math.max(6,2*Math.ceil(Math.max(...runs.flatMap(r=>r.sigmas))/2));
     end=Math.min(...runs.map(r=>r.frames.t.at(-1)));el('clock').max=end;
-    if(reset)time=fix?95:0;
+    time=reset?(fix?346.7:0):Math.min(time,end);
     pause();selectAgent(0);
   }
   function init(){
@@ -415,13 +428,14 @@ const flight = (() => {
       const button=e.target.closest('button');
       if(!button)return;
       const t=+button.dataset.t;
-      if(!split||el('pilot').value!=='full'||el('peer').value!=='goal_only'){
-        split=true;el('pilot').value='full';el('peer').value='goal_only';loadLesson(false);
-      }
-      selectAgent(el('lessonSelect').value==='denied_launch_3' && t===251 ? 1 : 0);
+      const fix=el('lessonSelect').value==='denied_launch_3';
+      const early=button.hasAttribute('data-early') || fix;
+      split=true;el('pilot').value='full';el('peer').value=early?'full_early':'goal_only';
+      loadLesson(false);
+      selectAgent(button.hasAttribute('data-early') || (fix&&t===93)?1:0);
       seek(t);
     };
-    el('peer').value='goal_only';
+    el('peer').value='full_early';
     el('lessonSelect').onchange=()=>loadLesson(true);
     el('compareToggle').onclick=()=>{split=!split;loadLesson(false)};
     for(const id of ['truth','belief','heat'])el(id).onchange=paint;
@@ -445,6 +459,15 @@ const flight = (() => {
     });
     document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
     loadLesson(true);
+    if(location.hash==='#early')el('moments').querySelector('[data-early]').click();
   }
-  return {init,pause,paint};
+  function openRecording(fixture,mode,t,peer){
+    split=!!peer;
+    el('lessonSelect').value=fixture;
+    el('pilot').value=mode;
+    if(peer)el('peer').value=peer;
+    time=t;
+    loadLesson(false);
+  }
+  return {init,pause,paint,openRecording,traces,agents,frame,cellName,stamp};
 })();

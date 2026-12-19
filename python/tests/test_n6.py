@@ -56,9 +56,9 @@ def test_teaching_clips():
     from demos.demo_n6 import teaching_runs
 
     runs = teaching_runs()
-    assert len(runs) == 6
+    assert len(runs) == 8
     for fixture, end in (("denied_launch_3", 779), ("calibrate_edge", 1650)):
-        for mode in ("full", "goal_only", "ce"):
+        for mode in ("full", "full_early", "goal_only", "ce"):
             r = runs[f"{fixture}_{mode}"]
             assert (r["fixture"], r["mode"], r["seed"]) == (fixture, mode, 0)
             f = r["frames"]
@@ -73,14 +73,26 @@ def test_teaching_clips():
             assert all(0 <= x < 20 and 0 <= y < 20 and 0 <= p <= 1
                        for look in r["looks"] for x, y, p in look["cells"])
             changes = [i for i in range(1, end+1) if f["gps"][i] != f["gps"][i-1]]
+            # Every pilot must actually reach the high-prior search area.
+            sweeps = [d for d in r["decisions"] if d["chosen"] == "Sweep"]
+            assert sweeps and r["looks"]
+            assert r["decisions"][-1]["chosen"] == "Return"
+            start = int(sweeps[0]["t"])
+            col, row = int(f["mx"][start]//r["cell"]), int(f["my"][start]//r["cell"])
+            assert r["prior"][row][col] >= .5
+            assert f["my"][start] - r["base"][1] > 33000
             if fixture == "denied_launch_3":
-                assert not f["gps"][0]
-                assert changes == ([110, 123, 271, 410, 429, 565, 607, 747, 767]
-                                   if mode == "full" else [251])
-                assert r["decisions"][0]["chosen"] == ("Sweep" if mode == "full" else "Transit NW")
+                assert changes[0] == (93 if mode == "full_early" else 232)
+                assert len(sweeps) == 1
+                if mode == "full":
+                    assert (col, row) == (10, 16) and sweeps[0]["t"] == 346.7
+                    assert all(d["chosen"] == "Transit N" for d in r["decisions"][:12])
+                if mode == "full_early":
+                    assert (col, row) == (10, 16) and sweeps[0]["t"] == 500.4
             else:
-                assert f["gps"][0]
-                assert changes[:2] == ([] if mode == "full" else [200, 395])
+                assert (col, row) == (11, 13)
+                assert changes[0] == (236 if mode.startswith("full") else 226)
+                assert len(sweeps) >= 3
 
 
 def test_teaching_plan_scores():
@@ -90,16 +102,20 @@ def test_teaching_plan_scores():
         for d in r["decisions"]:
             options = d["options"]
             ps = {o["action"]: o["p"] for o in options}
-            assert len(ps) == len(options) >= 2
+            assert len(ps) == len(options) >= 1
+            if len(ps) == 1:
+                assert ps == {"Return": 1}
             assert sum(ps.values()) == pytest.approx(1, abs=1e-12)
             assert ps[d["chosen"]] > 0
             assert list(ps.values()) == sorted(ps.values(), reverse=True)
             for o in options:
                 assert o["plan"][0] == o["action"] and o["count"] >= 1
                 assert 0 <= o["q"] <= o["p"] + 1e-12 <= 1 + 2e-12
+                assert o["plan"][-1] == "Return"
+                assert o["plan"] == ["Return"] or "Sweep" in o["plan"]
                 terms = o["terms"]
                 assert terms["c_time"] == 0
-                if r["mode"] != "full":
+                if not r["mode"].startswith("full"):
                     assert terms["ig_nav"] == terms["ig_search"] == 0
                 costs = sum(terms[k] for k in ("c_threat", "c_fuel", "c_shadow",
                                                 "c_timely", "c_forfeit", "c_time"))
@@ -120,7 +136,7 @@ def test_play_export(tmp_path):
     assert set(data["scenes"]) == {"calibrate_edge", "landmark_detour", "reacquire_gps", "headwind_fuel"}
     assert len(base64.b64decode(data["inputs"])) == 32000 * 14 * 4
     for sc in data["scenes"].values():
-        assert set(sc["runs"]) == {"full", "ce", "goal_only"}
+        assert set(sc["runs"]) == {"full", "full_early", "ce", "goal_only"}
         assert sc["fuel_budget"] == 65
         for actions in sc["runs"].values():
             assert len(actions) <= data["turns"] + 1

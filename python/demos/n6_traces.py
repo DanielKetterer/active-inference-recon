@@ -1,17 +1,19 @@
-"""Record small teaching examples from the existing simulator. No model overrides."""
+"""Record small teaching examples from the simulator, including the experimental Full pilot."""
 import json
 from pathlib import Path
 
 import numpy as np
 from config import Config
 from mission.guidance import NAMES
+from mission.agent import MissionAgent
 from mission.planner import TERMS
+from mission.play_planner import PlayPlanner
 from sim.mission import fly_mission
 from world.scenario import fixture
 
 TRACES = Path(__file__).resolve().parents[2] / 'web/traces'
 EXAMPLES = {'denied_launch_3': 780, 'calibrate_edge': 1650}
-MODES = ('full', 'goal_only', 'ce')
+MODES = ('full', 'full_early', 'goal_only', 'ce')
 
 
 def decision(d, mode, gamma):
@@ -38,7 +40,12 @@ def decision(d, mode, gamma):
 def record(name, mode, seed=0):
     cfg = Config()
     sc = fixture(name, cfg)
-    out = fly_mission(sc, mode=mode, seed=seed, cfg=cfg, decide='sample',
+    pilot = 'full' if mode == 'full_early' else mode
+    rule = 'before_last_sweep' if mode == 'full_early' else 'all'
+    agent = MissionAgent(sc.known(), cfg, mode=pilot, seed=seed, information=rule)
+    agent.planner = PlayPlanner(agent.ctx, agent.terms, cfg, information=rule,
+                                search_until=EXAMPLES[name])
+    out = fly_mission(sc, mode=pilot, seed=seed, cfg=cfg, decide='sample', agent=agent,
                       max_time=EXAMPLES[name])
     # Use the default log cadence. Remove the possible extra tick from float drift.
     n = min(len(out['t']), EXAMPLES[name]+1)
@@ -54,7 +61,7 @@ def record(name, mode, seed=0):
     looks = [dict(t=round(v['t'], 2), report=bool(v['detect']),
                   cells=[[int(i) for i in c['cell']] + [round(c['post'], 6)]
                          for c in v['cells']]) for v in out['looks']]
-    decisions = [decision(d, mode, cfg.mission.gamma) for d in out['decisions']
+    decisions = [decision(d, pilot, cfg.mission.gamma) for d in out['decisions']
                  if round(d['t'], 2) <= frames['t'][-1]]
     return dict(fixture=name, seed=seed, mode=mode, gamma=cfg.mission.gamma,
                 zone=sc.known()['jammed'][0].tolist(), cell=sc.cell, base=sc.base.tolist(),

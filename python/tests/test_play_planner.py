@@ -80,3 +80,18 @@ def test_detour_is_a_candidate_not_a_constraint():
         assert guide.clear(cell, nxt)
         cell = nxt
     assert cell == end
+
+
+def test_teaching_clock_requires_an_explicit_search(fourth):
+    from mission.play_planner import PlayPlanner
+    a = fourth
+    args = (a.ekf.m, a.ekf.P, *a.view(), a.phi_est, a.fuel, a.t)
+    tight = PlayPlanner(a.ctx, a.terms, search_until=a.t + 10)
+    assert tight.evaluate(*args)['plans'] == [(RETURN,)]
+    until = a.t + 450
+    result = PlayPlanner(a.ctx, a.terms, search_until=until).evaluate(*args)
+    assert (SWEEP, RETURN) in result['plans']
+    for plan, path in zip(result['plans'], result['paths']):
+        assert plan[-1] == RETURN
+        assert len(plan) == 1 or SWEEP in plan
+        assert all(n.state.t <= until for n in path[:-1])

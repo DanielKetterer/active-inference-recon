@@ -1,0 +1,76 @@
+<section id="cost" hidden aria-label="Information cost">
+  <div class="labTools" style="margin-top:16px">
+    <button id="showTiming">Teaching flights</button>
+    <button id="showOriginal">Play · One move</button>
+    <button id="showPolicy">Play · Full flights</button>
+  </div>
+  <div id="timing" hidden></div>
+  <div id="policy" hidden>
+    <div class="labTitle">
+      <div>
+        <div class="eyebrow">Python planner experiment · Play</div>
+        <h1>Can you still use what you learn?</h1>
+        <p>Early credit is a version of Full. It rewards information only before the last planned sweep.<br>That sweep can still find and confirm a target. Readings on the way home earn no bonus.</p>
+      </div>
+      <div class="labTools"><select id="policyScene" aria-label="Policy comparison mission"></select>
+        <button id="watchEarly">Watch the teaching flights</button></div>
+    </div>
+    <div class="costGrid">
+      <div class="panel" id="policyFlights"></div>
+      <div class="panel costBody"><div class="row"><h2>Same decision</h2><select id="policyTurn" aria-label="Rescore Full’s turn"></select></div>
+        <div id="policyForecast"></div>
+      </div>
+    </div>
+    <div class="panel costBody" style="margin-top:18px"><h2>One gain, one loss</h2>
+      <p>Both pilots confirmed 2 of 5 targets across the four seed-0 missions. Early credit gained J16 in The way home and lost J14 in Crosswind crossing. Both kept their 6.5 kg reserve on every flight. Neither entered a threat zone or falsely confirmed a target.</p>
+      <p>Each pilot chose freely and replanned after every move. A later sweep gives the pilot a chance to use a reading. This rule cannot tell whether that reading actually improved the choice.</p>
+    </div>
+  </div>
+  <div id="originalStudy">
+  <div class="labTitle">
+    <div>
+      <div class="eyebrow">Search in the dark &nbsp; / &nbsp; Play · Seed 0</div>
+      <h1>Is one orbit worth a move?</h1>
+      <p id="costPrompt"></p>
+    </div>
+    <div class="labTools" aria-label="Recorded decision">
+      <button data-turn="2">Turn 2 · 11 moves left</button>
+      <button data-turn="11">Turn 11 · 2 moves left</button>
+    </div>
+  </div>
+  <div class="costGrid">
+    <div class="panel">
+      <div class="flightBoard">
+        <div class="row"><h2>Planned routes</h2><span id="forkState"></span></div>
+        <div id="strips"></div>
+        <div class="stripKey"><span>One box per move</span><span>Green cells mark sweeps</span><span>Return is automatic · 6.5 kg reserve</span></div>
+      </div>
+      <div class="costBody">
+        <h2 id="tradeTitle"></h2>
+        <p id="tradeText"></p>
+        <details id="scoreMath"><summary>How the two routes score</summary><div id="mathBody"></div></details>
+      </div>
+    </div>
+    <div class="panel costBody">
+      <div class="row"><h2><label for="bonus">Reward for learning</label></h2><output for="bonus" id="weight"></output></div>
+      <input type="range" id="bonus" min="0" max="100" value="100" step="1">
+      <div class="labTools"><button data-weight="0">Goal-only · 0%</button><button id="tipPoint" data-weight="29">Try 29%</button><button data-weight="100">Full · 100%</button></div>
+      <p id="controlsNote"></p>
+      <div class="tag">Chance of choosing each move</div>
+      <div id="odds"></div>
+      <div class="costNote" aria-live="polite" id="leader"></div>
+      <p id="sampleNote"></p>
+    </div>
+  </div>
+  <div class="panel costBody" id="experiment">
+    <div class="row"><div><div class="eyebrow">After the decision</div><h2>What happened when we flew each option?</h2><p class="fine">Reveals target locations for this Play mission.</p></div>
+      <button id="reveal" aria-expanded="false" aria-controls="outcomes">Show flight results</button>
+    </div>
+    <div id="outcomes" hidden></div>
+  </div>
+  <footer>These are fixed examples from Full’s flight. Moving the slider changes the forecast probabilities at this decision only. Your Play mission stays separate.</footer>
+  </div>
+</section>
+<script type="application/json" id="policyData">__INFORMATION__</script>
+<script type="application/json" id="forkData">__DECISIONS__</script>
+<script type="application/json" id="pairedData">__SENSITIVITY__</script>

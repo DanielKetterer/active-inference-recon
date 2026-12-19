@@ -6,7 +6,7 @@ const pilotGame=(()=>{
     reacquire_gps:['Search in the dark','Your camera sees a narrow strip. When you lose track of your position, even a useful report can be hard to place. Decide when to leave for GPS.'],
     headwind_fuel:['The way home','The wind can carry you north quickly and slow your return. How many camera passes can you afford before you need to head home?']
   };
-  const labels={full:'Full',goal_only:'Goal-only',ce:'CE'};
+  const labels={full:'Full',full_early:'Early credit',goal_only:'Goal-only',ce:'CE'};
   const dirs=['E','NE','N','NW','W','SW','S','SE'];
   const tips=[
     'Search this cell in three passes. The camera can report false alarms. Even a miss changes the odds.',
