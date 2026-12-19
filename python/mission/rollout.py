@@ -168,7 +168,64 @@ def resolution(cfg):
     return np.diag([s_w ** 2, s_w ** 2, s_a ** 2, s_a ** 2])
 
 
-def rollout(m0, P0, blocks, V_meas, p, samples_per_s=10.0, R0=None):
+_RLIB = None
+
+
+def _rlib():
+    """Compile mission/_rollout.c once and load it; None without a compiler
+    (the numpy version is then used). Same pattern as guidance._lib."""
+    global _RLIB
+    if _RLIB is not None:
+        return _RLIB or None
+    import ctypes
+    import os
+    import subprocess
+    here = os.path.dirname(os.path.abspath(__file__))
+    src = os.path.join(here, "_rollout.c")
+    so = os.path.join(here, "_build", "_rollout.so")
+    try:
+        if not os.path.exists(so) or os.path.getmtime(so) < os.path.getmtime(src):
+            os.makedirs(os.path.dirname(so), exist_ok=True)
+            tmp = so + f".{os.getpid()}.tmp"
+            subprocess.run(["gcc", "-O3", "-march=native", "-shared", "-fPIC", "-o", tmp,
+                            src, "-lm"], check=True, capture_output=True)
+            os.replace(tmp, so)
+        lib = ctypes.CDLL(so)
+    except (OSError, subprocess.CalledProcessError):
+        _RLIB = False
+        return None
+    P = ctypes.POINTER(ctypes.c_double)
+    lib.rollout.argtypes = [ctypes.c_int, ctypes.c_int, P, P, P, P, P, ctypes.c_double, P,
+                            P, P, P, P, P]
+    lib.rollout.restype = None
+    _RLIB = lib
+    return lib
+
+
+def rollout(m0, P0, blocks, V_meas, p, samples_per_s=10.0, R0=None, use_c=True):
+    """The covariance rollout: in C (mission/_rollout.c) when a compiler is
+    available, else rollout_np. use_c=False forces numpy (tests)."""
+    lib = _rlib() if use_c else None
+    if lib is None or blocks.shape[2] < 6:
+        return rollout_np(m0, P0, blocks, V_meas, p, samples_per_s, R0)
+    import ctypes
+    B, T = blocks.shape[0], blocks.shape[1]
+    D = lambda a: a.ctypes.data_as(ctypes.POINTER(ctypes.c_double))
+    c = lambda a: np.ascontiguousarray(a, dtype=float)
+    m0, P0, V = c(m0), c(P0), c(np.broadcast_to(V_meas, (B,)))
+    bl = np.zeros((B, T, 8))
+    bl[:, :, :min(8, blocks.shape[2])] = blocks[:, :, :8]
+    pr = c([p.sigma_V, p.sigma_psi, p.q_wind, p.q_bias, p.q_scale, p.sigma_gust, p.T_gust,
+            p.gps_pos, p.gps_vel, p.flow_rel, p.landmark])
+    R0 = c(np.zeros((4, 4)) if R0 is None else R0)
+    P_end, m_end = np.empty((B, N, N)), np.empty((B, N))
+    P_xy, ig, ig_s = np.empty((B, T, 2, 2)), np.empty(B), np.empty(B)
+    lib.rollout(B, T, D(m0), D(P0), D(bl), D(V), D(pr), float(samples_per_s), D(R0),
+                D(P_end), D(m_end), D(P_xy), D(ig), D(ig_s))
+    return {"P_end": P_end, "m_end": m_end, "P_xy": P_xy, "ig_nav": ig, "ig_nav_step": ig_s}
+
+
+def rollout_np(m0, P0, blocks, V_meas, p, samples_per_s=10.0, R0=None):
     """Roll a batch of beliefs through padded planner steps.
 
     m0 (B, 8), P0 (B, 8, 8), blocks (B, n_steps, 8) as from plan_path

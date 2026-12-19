@@ -27,6 +27,14 @@ Each cell is updated by Bayes over its states. The look's free energy is the
 sum of the per-cell VFEs over the cells it touched. The update is exact, so
 each cell's F equals its surprise -ln p(o).
 
+U (sec. 11 aj) splits "target in j" into undetected and truly detected:
+U_j = P(target in j, no true detection yet). A true detection needs the
+target in the footprint (f_j) and detected (Pd); otherwise a detection is a
+false alarm. So, with the same normaliser Z per cell:
+    miss:    U_j <- U_j (1 - f_j Pd - (1 - f_j) Pfa) / Z   (as Q_j)
+    detect:  U_j <- U_j (1 - f_j) Pfa / Z
+U = Q until the first detection, and U <= Q always.
+
 Written as pure functions of arrays plus a thin class, for the N6b port.
 """
 
@@ -61,6 +69,7 @@ class SearchMap:
         K = self.K
         # Q[y_sub, x_sub]: P(target in this sub-cell); uniform within each cell
         self.Q = np.repeat(np.repeat(intel_prior / (K * K), K, axis=0), K, axis=1)
+        self.U = self.Q.copy()          # P(target here and not yet truly detected), aj
         s = self.cfg.sensors
         self.pd, self.pfa, self.r = s.camera_pd, s.camera_pfa, s.camera_swath / 2
 
@@ -176,6 +185,17 @@ class SearchMap:
             post[touched[:, None, :, None].repeat(self.K, 1).repeat(self.K, 3)]
         new[sl] = blk.reshape(nr * self.K, nc * self.K)
         self.Q = new
+        # undetected mass (sec. 11 aj): only the false-alarm branch keeps a
+        # target undetected through a detection
+        mask = touched[:, None, :, None].repeat(self.K, 1).repeat(self.K, 3)
+        Lu = (1 - fb) * self.pfa if detect else 1.0 - l1
+        Ub = self.U[sl].reshape(nr, self.K, nc, self.K)
+        Upost = np.minimum(Ub * Lu / Z[:, None, :, None], post)
+        newU = self.U.copy()
+        ublk = newU[sl].reshape(nr, self.K, nc, self.K)
+        ublk[mask] = Upost[mask]
+        newU[sl] = ublk.reshape(nr * self.K, nc * self.K)
+        self.U = newU
         rows, cols = np.nonzero(touched)
         cells = [{"cell": (int(c0 + c), int(r0 + r)), "prior": float(p_cell[r, c]),
                   "post": float(1.0 - post_abs[r, c]), "F": float(kl[r, c] - acc[r, c]),

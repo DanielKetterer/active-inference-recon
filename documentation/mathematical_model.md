@@ -339,7 +339,8 @@ For a sequence pi of 3 primitives, rolled forward on the **belief**:
 2. Camera looks update the search map in expectation.
 3. Risk is evaluated under the predicted belief.
 
-    G(pi) = - IG_nav - IG_search - U_confirm + C_threat + C_fuel + C_time
+    G(pi) = - IG_nav - IG_search - U_confirm - V_togo
+            + C_threat + C_fuel + C_shadow + C_timely + C_time
 
 | Term | Formula |
 |---|---|
@@ -348,7 +349,17 @@ For a sequence pi of 3 primitives, rolled forward on the **belief**:
 | U_confirm | pref_confirm * E[# cells whose p' crosses 0.95], from the same samples (sec. 11 s) |
 | C_threat | cost_threat_per_min * integral of P(inside any threat zone) dt; P from 256 fixed scrambled-Sobol normal points on N(m_t, P_xy,t) (sec. 11 x) |
 | C_fuel | cost_fuel_short * P(fuel needed to return + reserve > fuel left); the need is computed per wind sigma point, with ground speed V_g = w.u + sqrt(V^2 - (w x u)^2) along the return track |
-| C_time | cost_time_per_min * duration |
+| V_togo | best one-cell sweep value reachable past the horizon with fuel to return, minus the straight trip at the decision's time-cost rate; 0 after Return (sec. 11 v). A terminal value, not EFE |
+| C_shadow | lambda * fuel burned by the plan's non-Return primitives. lambda = v_ceil(n) / (cell_sweep_time * ff): the value rate of the marginal sweep the remaining fuel affords, per kg (sec. 11 z) |
+| C_timely | (ln 2 / tau) * S * duration of the non-Return primitives, S = v_1 + ... + v_floor(n) + frac(n) v_ceil(n) (sec. 11 z). A stated preference; tau = 2 h |
+| C_time | cost_time_per_min * duration, only with `time_cost = "constant"` (N4); 0 by default |
+
+Here n = (fuel left - reserve - fuel to fly straight home) / ff / cell_sweep_time
+is the fractional number of sweeps still affordable, and v_1 >= v_2 >= ... are
+the mode's one-sweep cell values (the same values V_togo uses), so each
+agent prices time in its own currency. Both rates are fixed per decision.
+Return is not charged: its fuel is the reserved fuel home, and it ends the
+mission's value.
 
 The decomposition identities hold to 1e-10 (N4). Section 11 r restates the
 "GPS everywhere" test (it supersedes 11 b).
@@ -357,8 +368,11 @@ Information pays twice: once directly through IG_nav, and again through
 C_threat and C_fuel, which are evaluated under the predicted covariance.
 Under 11 r, position information pays only the second way.
 
-**Selection:** q(pi) = softmax(-gamma G). The first primitive is sampled
-from the action marginal. Prefix sharing cuts the work: 13 + 169 + 2,197
+**Selection:** q(pi) proportional to E(pi) exp(-gamma G(pi)) (sec. 11 aa),
+with ln E = `commit_bonus` for plans that begin with the previous plan's next
+primitive and 0 otherwise. The previous plan is the most probable plan that
+begins with the action taken. G is untouched; ln E is logged beside it. The
+first primitive is sampled from the action marginal. Prefix sharing cuts the work: 13 + 169 + 2,197
 nodes, so 2,379 primitive rollouts per decision instead of 6,591.
 
 **Baselines, from the same evaluations:**
@@ -491,7 +505,7 @@ is fixed. The page says that the other aircraft are not modeled.
 | t | scene 1 (calibrate at the edge) | 11 n and 11 q: the scene needs unreliable flow | Fixture variants `calibrate_edge_noflow` and `landmark_detour_noflow` (flow dropout 0.5, a value in the spec's own sweep) are added now, before any planner run. Predictions for both originals and both variants are in `hypotheses.md`, also written before any run. The landmark variant extends the scene 1 ruling by the same reasoning (a wide belief needs unreliable flow) |
 | u | N4 tests | Three tests as written cannot fail or cannot pass | (1) The Gaussian IG test has two tiers. **Exact (1e-8):** the planner's batched rollout against `nav_ekf.predict` and `update` fed the same linearization points and measurement counts. **Tolerance (20%, fixed before measuring):** against the per-update sum of a real filter on a simulated flight of the plan. (2) "The full agent detours when the direct route's threat exposure exceeds the detour's cost" is true of any G minimizer. Testable form: the agent takes Landmark, and re-scoring with C_threat at the mean moves the choice off it. (3) pymdp applies log softmax to C, so U_confirm = `calc_expected_utility` + logsumexp(C), with C = [pref on detections that would cross 0.95, 0]. The offset is stated in the test. (4) pymdp 0.0.7.1 floors its log arguments at exp(-16), which alone makes a 2.3e-7 difference, so the 1e-8 check is against pymdp's formula without the floor (agrees to 1e-15), with pymdp itself checked at 1e-6 |
 
-### Found while building N4 (proposed Dec 18 2026, pending a ruling)
+### Found while building N4 (ruled Dec 18 2026: v, w, x, y accepted as built)
 
 | # | Spec says | Problem | Proposal, as built |
 |---|---|---|---|
@@ -502,7 +516,7 @@ is fixed. The page says that the other aircraft are not modeled.
 
 | y | (model sec. 6) P propagated at `covariance_step` (5 s) | Through a 45 deg orbit (5.5 deg/s) a 5 s step averages 27 deg of heading into one update. The tier-2 test caught the planner overstating an orbit's calibration information by 19%; against a noise-free, real-rate filter on the same path the step alone accounted for 16% | A planner step also closes after `covariance_max_turn` (10 deg) of heading change: straight flight keeps 5 s steps, turns get about 2 s. The orbit's error against flown flights fell to 7% |
 
-### Proposed after N4 (Dec 18 2026): drafted, not built, pending a ruling
+### Proposed after N4, ruled Dec 18 2026 before N5
 
 Both answer one observation. In the N4 demo, between minutes 12 and 18, the
 agent zigzagged along the zone edge (NW, W, S, E, N, W, W, W). The competing
@@ -515,6 +529,69 @@ not successive decisions within one.
 |---|---|---|---|
 | z | `cost_time_per_min` = 0.05 nats/min, assumed | Derived from the fuel budget, a minute is worth less, not more. A lost minute costs the value of the last sweep the budget would have afforded. With `coverage_fraction` 0.25 that is the 100th-best cell: 0.007 nats/min in the fixtures (whose best cell earns 0.39 nats/min), 0.009 to 0.018 in generated seeds 0 to 4. The constant already overcharges 3 to 7x. So under these preferences the dithering is economically almost free, and a fuel-derived cost will not stop it | **Two parts, each its own logged term.** (1) **Fuel shadow price**, recomputed at each decision: the value rate of the last sweep the remaining on-station time affords. It is small early and rises as fuel runs down or a headwind shrinks the budget, which is where scene 4 should bite. (2) **Timeliness, a stated preference outside fuel**: reconnaissance loses value with a half-life tau, so a minute costs (ln 2 / tau) x the value at stake. It is off unless Daniel sets tau; the fuel model cannot supply it. If neither part is wanted, keep the constant and say on the page that it is a preference, not a derived cost |
 | aa | each replan starts from scratch | With near-ties, selection is noise | **A habit prior over policies** (the E term of active inference, the same device as the reflex level's habit on Continue): q(pi) proportional to E(pi) exp(-gamma G(pi)), with ln E = `commit_bonus` for plans that begin with the previous plan's next primitive, 0 otherwise. A new plan wins only if it beats continuing by commit_bonus / gamma nats in G (0.1 nats at commit_bonus 0.4, gamma 4: ten times the ties seen, about a tenth of one sweep's information). G and its identities are untouched; ln E is logged beside it. `commit_bonus = 0` is the ablation and reproduces N4 exactly. Tests: identical to N4 at 0; keeps the tail on a tie; still switches when a detection or fix moves a plan by more than the margin. Cost: reaction to new evidence can lag by at most that margin |
+
+**Rulings (Dec 18 2026).**
+- **z: accepted, both parts.** Fuel shadow price on. Timeliness on, with
+  tau = `timeliness_half_life` = 2 h (assumed, 1 to 12 h). At launch that is
+  about 0.047 nats/min in the fixtures and 0.03 to 0.07 in seeds 0 to 4,
+  about the old constant, but it falls as the value at stake is collected.
+  As built: the affordable count n is fractional (an integer count dropped
+  both rates to 0 a whole sweep early); Return is not charged; V_togo charges
+  its trip at the same per-decision rate; `time_cost = "constant"` reproduces
+  N4 exactly (checked on a 20 min sampled flight: same decisions, same G).
+- **aa: accepted as a trial** at `commit_bonus` 0.4 with gamma 4 (margin 0.1
+  nats). Every agent in the N5 comparison gets the same habit prior, so the
+  comparison does not measure it. `commit_bonus = 0` reproduces N4 exactly.
+
+### Found while building z and aa (Dec 18 2026): ruled the same day
+
+| # | Now | Finding | Proposal |
+|---|---|---|---|
+| ab | gamma = 4 ("as in the maze"); act on the action marginal | **aa as ruled does not stop the dithering.** In the demo scene with z and aa built, minutes 12 to 19 still zigzag (NE, E, E, S, N, W, W, N). Dissected: at gamma 4, q(pi) spreads over about 1,200 effective plans of 1,500 to 1,750 (gamma x sd(G) = 2.5 to 5), so the action marginal is nearly flat (median peak 0.12 over 13 primitives). The action is then chosen by the average quality of each first step's continuations, not by the best plan: the marginal's peak is the best plan's first step in only 7 of 14 decisions. Example, minute 12.9: Landmark's best plan was 0.007 nats off the lead and carried the habit bonus, but its continuations average 1.5 nats worse, so its marginal was 0.063 and Transit E won. Under the marginal, ln E = 0.4 multiplies one primitive's share by 1.5, which those averages swamp. Separately, the best plans are true near-ties: the best plan and the best plan with another first step differ by a median 0.006 nats (max 0.03). The same window, re-scored: the marginal's peak matches the best plan's first step in 7/14 at gamma 4 and 8, 10/14 at 16, 12/14 at 32, 14/14 at 64 (effective plans 1207, 1090, 805, 372, 104). This also matters for N5, which samples from the marginal: at gamma 4 a sampled agent is close to a random walk wherever no plan dominates | **Raise the precision and scale the habit with it.** gamma = 64 (outside the assumed range of 1 to 16, so a departure: the maze's precision was set for a much smaller tree), and commit_bonus = 0.1 x gamma = 6.4, which keeps the ruled 0.1-nat margin. Alternatives: (b) keep gamma 4 and act on the best plan rather than the marginal (departs from the spec's selection rule); (c) keep both and report the dithering as a property of this precision. **Ruled Dec 18 2026: accepted.** gamma = 64, commit_bonus = 6.4 |
+
+**ab as flown (Dec 18 2026, demo scene `calibrate_edge_noflow`, seed 0, 40 min).**
+Minutes 9 to 19 hold 2 decisions, against 14 before. Acting on the mode, the
+marginal's peak is about 1.0 and the action is the best plan's first step in
+20 of 21 decisions. gamma 64 without the habit flies almost the same path
+with one flip (a Landmark at 23.8 min, then back), so precision does most of
+the work and the habit removes the remaining flips on near-ties. Sampled, as
+N5 will run, the agent continues its previous plan in 15 of 18 decisions.
+In none of these flights did the agent orbit after a Landmark fix inside
+the zone. The full N4 protocol, re-run at gamma 64, confirms it: 0/10 in
+every case, against 7/10 and 9/10 at gamma 4, and the landmark detour now
+appears, driven by the covariance (`hypotheses.md`, N4, second results
+table).
+
+### Ruled Dec 18 2026, before any N5 run
+
+| # | Was | Problem | Ruling |
+|---|---|---|---|
+| ac | scene 1, calibrate at the edge | It has not happened in any form. At gamma 4 the agent calibrated by GPS turns while sweeping; the in-zone orbit that seemed to replace it came from the flat marginal (sec. 11 ab). At gamma 64 the agent never orbits | **Cut**, then **reinstated the same day as a new hypothesis** (H5.6) after it appeared unpredicted in threat_drift. Originally recorded as "does not occur under this spec: turns with GPS, including a Sweep's, calibrate first." H4.1 to H4.3 stay as strict xfails, as the record. No fixture is tuned to make it happen (rule 8) |
+| ad | goal-only and certainty-equivalent value only confirmations (U_confirm) | One sweep from the prior almost never crosses 0.95, so on generated maps their 100th-best cell was worth 0 and their stake was about 0: nothing to aim for, and a comparison against them would show nothing | **U_detect for every agent:** pref_detect (3 nats, assumed 0 to 6) x the expected probability mass found, sum_j q_j (1 - prod_t (1 - Pd f_jt)) per touched cell, exact. It enters plans and V_togo's cell values. CE evaluates it with a perfectly known position (bucket -1), as it does U_confirm. On seed 0 the baselines' stake rises from about 0 to 3.7 nats (full 8.6). The full agent gets it too, so N4's gamma-64 table predates it. pref_detect = 0 is the spec's baselines |
+| ae | H4.4 failed: no agent ever enters a threat | No fixture puts drift where it costs. In every N4 fixture the agent calibrates with GPS before entering | **Fixture `threat_drift`:** launch inside the jammed zone, flow available (it cannot see b), b = +3 deg, so the truth rotates east of the belief (1.6 km at y = 33 km). A 7 km threat clears the believed straight route north by 700 m on the east; by dead reckoning, the truth would be 960 m inside for about 65 s. A landmark 2.5 km west of the route. **Control `threat_drift_mirror`:** b = -3 deg, the truth drifts away (2.3 km clear). The geometry was set before any run, from the fixture's own b, and is stated as such |
+| af | headwind_fuel's prior has two values | The fuel shadow price cannot move on a two-valued prior | **Fixture `headwind_fuel_graded`:** headwind_fuel with a prior that rises downwind (192 distinct values) |
+
+The spec's lawnmower baseline is not built yet; it is needed for the N5
+comparison on generated maps.
+
+### Found while running H5.5 (Dec 18 2026): ruled the same day
+
+| # | Now | Finding | Proposal |
+|---|---|---|---|
+| ag | z charges every plan for time except Return ("its flight ends the mission's value"); returning forfeits nothing | **Every planning agent turned home within minutes** on 13 of the first 14 generated maps of the H5.5 grid (full included; only seed 6 flew). At launch on seed 0: Return G = -2.185, the best other plan -2.137, which was itself "Transit N, Return". Every continuing plan paid 0.05 nats of timeliness and shadow cost; Return paid nothing, while abandoning a stake of 9.3 nats that the 3-primitive horizon cannot see. With timeliness off, no Return in 22 decisions. The fixtures never showed it: their 0.5 hot cells kept V_togo above the time cost. My error from z: I wrote "Return is not charged" without charging what it gives up | **C_forfeit:** a plan that ends in Return is charged the stake S it abandons. S is the value of the sweeps the fuel still affords, already computed for timeliness (sec. 6), and falls to 0 exactly when no sweep is affordable, which is when returning should be free. 0 under `time_cost = "constant"`, so N4 reproduction is unchanged. **Ruled Dec 18 2026: accepted, with a margin:** S is computed with one sweep's fuel held back (`return_margin_sweeps` = 1), so returning becomes free one sweep before the reserve line. Validated on 4 full missions (seeds 0 and 1): 5.3 to 5.4 h flown, no early return. **Open sub-question:** the agent now flies to the reserve line with no buffer. Two of four landed 0.1 and 0.2 kg below the 71 kg reserve. Options: (i) accept (0.3% of the reserve; C_fuel is the only margin); (ii) compute S with one sweep's fuel held back, so Return is free a sweep early |
+
+### Found after H5.5 (Dec 18 2026)
+
+| # | Now | Finding | Ruling or proposal |
+|---|---|---|---|
+| ah | V_togo charged the trip to the promised cell, not the promised sweep's own 220 s | A sweep inside the horizon paid its time cost; the same sweep promised past it did not, so deferring always scored about 0.2 nats better | **Ruled Dec 18 2026: accepted.** V_togo charges the trip plus `cell_sweep_time` (`togo_charges_sweep`). Alone it raised seed 3 from 1 to 8 sweeps in 2 h; it did not cure the wandering |
+| ai | Timeliness (z) is a per-minute charge, (ln 2 / tau) x S | On generated maps that charge exceeds what the agent can earn. Seed 3: about 0.13 nats/min with the fuel price, so a 220 s sweep costs 0.49 nats while the best cell is worth 0.05 to 0.25. Every action loses; short transits lose least, and the forfeit stops it going home, so it hops 3 km at a time. The same overpricing makes a nearby re-sweep beat a trip to a fresh cell (seed 1: 18 sweeps of 10 cells). A per-minute cost applied to plans of different durations penalises long actions as such | **Ruled Dec 19 2026: accepted** (`timeliness_mode = "discount"`): keep tau = 2 h, but **discount each search gain by 2^(-t/tau)** at the time it is collected (mean end time of the plan's sweeps; V_togo's cell at the plan's end plus trip plus sweep), instead of charging time. The fuel shadow price stays a per-fuel cost: by construction it never exceeds the value of the last affordable sweep. Seeds 3 and 1, first 2 h: 18 sweeps of 18 cells (was 8 of 8) and 21 of 21 (was 18 of 10). `"rate"` keeps z as built |
+
+### Found in H5.7 (Dec 19 2026): ruled the same day
+
+| # | Now | Finding | Proposal |
+|---|---|---|---|
+| aj | U_detect = pref_detect x sum_j q_j (1 - prod_t (1 - Pd f_jt)): mass found, counting mass already found | Re-detection pays again. 57% of the full agent's sweeps in H5.7 were repeats, growing through each mission. The magnet is a target's neighbouring cell in 15/20 runs: the swath's edge catches the target, and every re-sweep earns about 2.6 nats for the same target | **Ruled Dec 19 2026: accepted** (`detect_new_only`, built as proposed; `SearchMap.U`). **U_detect counts only new detections.** The search map carries a second per-sub-cell belief u_j = P(target at j and not yet truly detected), updated per look like the presence belief but over three states (absent, present-undetected, present-detected), with the same independence approximation as N3. Then U_detect = pref_detect x sum_j u_j (1 - prod_t (1 - Pd f_jt)), exact as now. After a detection, u_j near the swath collapses and the reward for re-sweeping it goes with it. pref_detect = 3 nats unchanged. The CE agent uses its own u at bucket -1 |
 
 **Defaults taken with these rulings (Dec 18 2026).**
 - The planner treats flow dropout as a thinned measurement schedule (rate times 1 - dropout). That is first-order expected information, not exact. The dropout rate is part of the known map (`Scenario.known()`), like terrain.

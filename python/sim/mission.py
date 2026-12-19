@@ -104,5 +104,6 @@ def fly_mission(sc, mode="full", seed=0, cfg=None, dt=0.1, decide="sample",
     out.update(agent=agent, decisions=agent.decisions, looks=agent.looks,
                threat_dwell=threat_dwell, outcome=outcome, t_end=t, scenario=sc,
                mode=mode, fuel_end=s.fuel_burned,
-               search_map=agent.smap)
+               search_map=agent.smap, true_targets_detected=sorted(cam.true_hits),
+               n_targets=len(sc.target_positions))
     return out

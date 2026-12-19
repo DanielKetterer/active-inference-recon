@@ -341,7 +341,11 @@ class Search:
 class Mission:
     horizon: int = _p(3, "", setting="spec, Mission level")
     beam_width: int = _p(50, "", setting="spec, Mission level")
-    gamma: float = _p(4.0, "", assumed=(1.0, 16.0), note="as in the maze")
+    gamma: float = _p(64.0, "", assumed=(1.0, 128.0),
+                      note="sec. 11 ab (ruled Dec 18 2026): 64, up from the maze's 4. "
+                           "At 4, q(pi) spread over about 1,200 of 1,600 plans and the "
+                           "action marginal followed the average continuation, not the "
+                           "best plan (7 of 14 decisions in the demo's zigzag)")
     orbit_bank: float = _p(45 * DEG, "rad", assumed=(30 * DEG, 50 * DEG),
                            note="the spec's 'about 1 min' orbit at cruise "
                                 "needs about 46 deg; 30 deg takes about 2 min")
@@ -354,9 +358,44 @@ class Mission:
                                          "by 14% (N4 tier-2 test)")
     confirm_threshold: float = _p(0.95, "", setting="spec, Mission level")
     pref_confirm: float = _p(3.0, "nats", assumed=(1.0, 6.0))
+    detect_new_only: bool = _p(True, setting="sec. 11 aj (ruled Dec 19 2026): U_detect counts "
+                               "only mass not yet truly detected (SearchMap.U); False is ad "
+                               "as first built, which paid again for re-finding a target")
+    pref_detect: float = _p(3.0, "nats", assumed=(0.0, 6.0),
+                            note="sec. 11 ad (ruled Dec 18 2026): per unit of expected "
+                                 "probability mass found, for every agent. 0 is the "
+                                 "spec's baselines, which see value only in confirmations")
     cost_threat_per_min: float = _p(2.0, "nats/min", assumed=(0.5, 5.0))
     cost_fuel_short: float = _p(50.0, "nats", assumed=(20.0, 200.0))
-    cost_time_per_min: float = _p(0.05, "nats/min", assumed=(0.0, 0.2))
+    cost_time_per_min: float = _p(0.05, "nats/min", assumed=(0.0, 0.2),
+                                  note="used only when time_cost = 'constant' (N4)")
+    time_cost: str = _p("derived", setting="sec. 11 z (ruled Dec 18 2026): 'derived' "
+                        "charges a fuel shadow price and timeliness, each its own "
+                        "term; 'constant' is cost_time_per_min and reproduces N4")
+    return_forfeit: bool = _p(True, setting="sec. 11 ag (ruled Dec 18 2026): a plan that "
+                              "returns is charged the stake it abandons")
+    togo_charges_sweep: bool = _p(True, setting="sec. 11 ah (ruled Dec 18 2026): V_togo charges "
+                                  "the promised sweep its own cell_sweep_time at the decision's "
+                                  "rates; False is the H5.5 behaviour (deferral was free)")
+    return_margin_sweeps: float = _p(1.0, "sweeps", setting="sec. 11 ag (ruled Dec 18 2026): "
+                                     "this many sweeps' fuel is held back from the stake, so "
+                                     "returning becomes free that much before the reserve")
+    timeliness: bool = _p(True, setting="sec. 11 z (ruled Dec 18 2026): unswept cells "
+                          "lose value with half-life timeliness_half_life")
+    timeliness_mode: str = _p("discount", setting="sec. 11 ai (ruled Dec 19 2026): 'discount' discounts each gain by 2^(-t/tau) at the "
+                              "time it is collected; 'rate' is z as built, a per-minute charge "
+                              "(ln 2 / tau) x stake, which exceeded the attainable collection "
+                              "rate on generated maps")
+    timeliness_half_life: float = _p(7200.0, "s", assumed=(3600.0, 43200.0),
+                                     note="a stated preference, not derived from fuel: "
+                                          "a minute of delay costs (ln 2 / tau) x the "
+                                          "value of the sweeps the fuel still affords")
+    commit_bonus: float = _p(6.4, "nats", assumed=(0.0, 12.8),
+                             note="sec. 11 aa and ab (ruled Dec 18 2026): ln E for plans "
+                                  "that begin with the previous plan's next primitive. A "
+                                  "new plan must beat continuing by commit_bonus / gamma "
+                                  "in G: 0.1 nats at 6.4 and gamma 64. 0 reproduces N4 "
+                                  "selection (at gamma 4)")
     threat_dwell_limit: float = _p(300.0, "s", assumed=(60.0, 600.0),
                                    note="mission failure when exceeded")
     fuel_reserve: float = _p(0.10, "", assumed=(0.05, 0.2),
@@ -399,8 +438,8 @@ class Mission:
                                          "over ig_dwell (sec. 11 w)")
     ig_dwell: float = _p(1200.0, "s", assumed=(600.0, 3600.0),
                          note="the zone stay that sets the IG_nav resolution")
-    value_to_go: bool = _p(True, setting="sec. 11 v (proposed Dec 18 2026, pending a "
-                           "ruling): terminal value past the horizon; False is the ablation")
+    value_to_go: bool = _p(True, setting="sec. 11 v (accepted Dec 18 2026): terminal "
+                           "value past the horizon; False is the ablation")
     exact_looks: int = _p(12, "", assumed=(8, 14),
                           note="cells reached by at most this many looks are "
                                "enumerated exactly (2^n outcomes)")

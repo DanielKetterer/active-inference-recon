@@ -274,3 +274,201 @@ to 2 minutes of wall time. A 6 h mission is about 10 to 15 minutes, so N5's
 grid (50 seeds x 4 agents x 4 winds) is about 100 core-hours, against the
 spec's one hour. N5 must cut this before fixing its grid: the rollout in C,
 fewer horizon nodes (beam), or shorter missions.
+
+---
+
+## Before N5: rulings v to aa (Dec 18 2026)
+
+v, w, x, y were accepted as built. z was accepted with both parts (fuel
+shadow price, and timeliness with tau = 2 h), and aa as a trial at
+commit_bonus 0.4 with gamma 4. z and aa are built, each as its own logged
+term (`c_shadow`, `c_timely`; `lnE` in each decision record). With
+`time_cost = "constant"` and `commit_bonus = 0`, a 20 min sampled flight
+reproduces N4 decision for decision, with identical G. Tests:
+`tests/test_n5_rulings.py`.
+
+What surprised me:
+
+1. **The habit prior does not stop the dithering** (sec. 11 ab, pending).
+   The zigzag of minutes 12 to 19 survives z and aa. The cause is upstream
+   of aa: at gamma 4 the plan posterior spreads over about 1,200 effective
+   plans, so the action marginal is nearly flat (median peak 0.12), and
+   the action follows the average of each first step's continuations, not
+   the best plan. A bonus on one primitive's plans cannot steer that. I had
+   argued a 0.1-nat plan-level margin; the decision is not made at the plan
+   level. Raising gamma to 64 makes the marginal follow the best plan in
+   14/14 decisions of that window. Ruled the same day: gamma 64,
+   commit_bonus 6.4. Flown, the zigzag is gone (2 decisions in minutes 9
+   to 19, against 14).
+6. **The N4 scene result was the flat marginal's.** Re-running the full
+   protocol at gamma 64 (70 runs): Landmark then Orbit inside the zone fell
+   from 7/10 and 9/10 to 0/10, and the agent never orbits at all. My N4
+   note 4 called that orbit emergent behavior; it was produced by a
+   selection rule that averaged over continuations. Retracted.
+7. **Precision unmasked the threat term.** The landmark detour, which N4
+   could not stage, now happens in 6/10 runs with flow and 4/10 without,
+   and every detour moves off Landmark when the threat is re-scored at the
+   mean. H4.5, N4's one supported prediction, now fails (strict xfail).
+   Threat dwell is still 0 everywhere.
+2. **The fixtures' prior has two values.** Three hot cells, 397 equal. So
+   the shadow price is flat (0.0086 nats/min) until only hot cells are
+   left, and the timeliness stake is mostly those three cells. On generated
+   maps the price rises about 2x from launch to 85% fuel, as designed.
+   Scene 4 (headwind) will need a graded prior to show the price moving.
+3. **The baselines can see almost no value on generated maps.** One sweep
+   from the prior almost never crosses 0.95, so goal-only and
+   certainty-equivalent value cells only through confirmations: their
+   100th-best cell is worth 0, and their stake is about 0 in seeds 0 to 4
+   (1.7 nats in the fixtures, against 8.2 for the full agent). Their time
+   costs are near 0 and they may have nothing to aim for. That is a finding
+   about the baselines as specified, and an N5 confound.
+4. **The N4 planner tests had been skipping silently.** A module-level
+   `pytest.importorskip("pymdp")` skipped all of `test_n4_planner.py` when
+   pymdp was absent (120 tests passed, the planner's 20 among the
+   unreported). The skip is now inside the one pymdp test. With it fixed
+   and the new tests, the fast suite is 151.
+5. An integer count of affordable sweeps dropped both rates to 0 a whole
+   sweep before the fuel was gone. The count is fractional now.
+
+## N5 setup: rulings ac to af (Dec 18 2026, before any N5 run)
+
+Scene 1 is cut (ac). Every agent now values expected probability mass
+found (ad), so the baselines have something to aim at: on seed 0 their
+stake went from about 0 to 3.7 nats. Two fixtures were built (ae, af):
+`threat_drift` (with its mirror control) and `headwind_fuel_graded`. Their
+geometry was checked by dead reckoning, not by flying an agent. The N5
+hypotheses H5.1 to H5.5 are in `hypotheses.md`, written before any run.
+
+What surprised me: with U_detect, the certainty-equivalent agent's cell
+values became nearly identical to goal-only's (seed 0: 3.72 against 3.72
+nats of stake). With no information terms, knowing your position exactly
+barely changes what a sweep is worth. Any difference between those two
+agents in N5 has to come from risk, not from search, which is what
+`threat_drift` is built to show.
+
+## N5 runs: H5.1 to H5.4, the lawnmower, compute (Dec 18 2026)
+
+**H5.1 to H5.3** (40 runs, `n5_scenes.jsonl`): H5.1 and H5.3 supported.
+H5.2 is supported in its first clause and not in its second. Results and
+reading are in `hypotheses.md`.
+
+What surprised me:
+
+1. **Scene 1 happened, in a fixture built for something else.** With the
+   base inside the jammed zone and GPS 1 km south, the full agent:
+   1. swept once;
+   2. left the zone southward;
+   3. orbited on GPS until sigma was about 2 m;
+   4. took the Landmark fix;
+   5. only then flew north.
+   It did this in 20/20 runs (both variants). The certainty-equivalent
+   agent never did. Scene 1 was cut this morning (ac); this is for Daniel
+   to rule on. I did not design the 1 km gap as a GPS exit.
+2. **The full agent's threat avoidance is epistemic, not risk-sensitive.**
+   The calibration (GPS orbit, then the Landmark) is driven by IG_nav at
+   decisions where the threat is beyond the horizon, so C_threat is about
+   0. Calibrated, its truth stays near its belief, and it never comes
+   within 600 m of the threat edge. The certainty-equivalent agent flies
+   the same believed line uncalibrated and drifts 700 m inside. H5.2's
+   "covariance-driven" clause fails 0/10, for this reason.
+
+**Lawnmower baseline** (`mission/lawnmower.py`): the spec's "no model"
+agent. Boustrophedon over every cell, rows outward from base, the same
+primitives and filter. It turns home at the mean when one more sweep plus
+the trip home would break the reserve. A decision is a lookup, so a 5.4 h
+mission flies in 14 s.
+
+**Truth log of detections:** the camera records which targets produced a
+true detection (`true_targets_detected` in `fly_mission`'s output). It is
+never passed to the agent. The random draws are unchanged.
+
+**Compute.** The handoff's guess was wrong: the hot spot was not the
+rollout. Profiled over 10 decisions:
+
+| Part | Share before | Change | After |
+|---|---|---|---|
+| Search-term Monte Carlo (`mc_terms`) | 60% (a third of it V_togo re-valuing 400 cells when the sigma bucket changes) | C port, `mission/_mc.c`. Same estimator and draws. Draws with 0 or 1 detections (most) use precomputed normalisers. 2.2x | 70% of what remains |
+| Covariance rollout | 28% | C port, `mission/_rollout.c`. Line for line the numpy equations. 6x (0.83 to 0.13 s per decision) | about 12% |
+
+- **Per decision:** 2.7 s to 1.1 s.
+- **Tests:** both C paths are tested against their numpy versions, kept as
+  `use_c=False`. `mc_terms` agrees to 1e-9 relative; the rollout to about
+  2e-9, which is summation order.
+- **Next lever:** fewer Monte Carlo draws or a stratified allocation by
+  state weight. That changes the estimator's accuracy, so it is a ruling.
+  `search_mc_samples` is `assumed` (256 to 4096).
+- **What a run costs:**
+  - A full graded-headwind mission (5.3 h simulated) took 7 to 8 min of
+    wall time before the ports.
+  - The H5.5 grid (60 planning missions) is about 3 core-hours after them.
+
+**Running environments.** A job here dies when the reply ends, and a
+foreground command stops at 10 minutes. The laptop's VM kills a job when its
+3-minute command returns. Every single mission fits in 10 minutes now, and
+the runners resume from their results files, so long protocols run here
+in chunks within one turn.
+
+**H5.5 stopped (sec. 11 ag).** The grid showed every planning agent
+returning within minutes on generated maps. z charged every plan for time
+except Return, which abandons the remaining stake for free. My error: when
+building z I noted that Return's flight ends the mission's value and stopped
+there, instead of charging the value it gives up. The fixtures hid it (hot
+cells at 0.5 outweighed the time cost). A forfeit term is built, on by
+default, pending Daniel's ruling. It flies full missions, but to the reserve
+line with no buffer (two of four landed 0.1 and 0.2 kg under). H5.1 to H5.4
+are unaffected: H5.1 to H5.3 stop before any Return would matter, and
+H5.4's hot cells kept both agents out to 5.1 h.
+
+**Ruling ag and H5.6 (Dec 18 2026).** The forfeit on Return was accepted,
+with a one-sweep fuel margin. Scene 1 was reinstated as H5.6 and
+pre-registered on fresh fixtures before any run. Result: the full agent
+steps out of a GPS-denied launch zone to calibrate in 40/40 runs (counting
+any exit), at every distance tested; the certainty-equivalent agent never
+does. What surprised me: I expected a cutoff by 8 km, and my own measure
+nearly reported one. The agent had simply taken the side door. A
+pre-registered number can be met by a flawed measure, so it is reported
+with the check that exposed it.
+
+**H5.5 (Dec 18 2026): the planners do not out-search a lawnmower.** On 20
+generated maps, every planning agent found 15 to 17 of 119 targets; the
+lawnmower found 17. Their one clear advantage is threat avoidance, about
+25 to 50 times less dwell. The prior is informative (its top 90 cells hold
+half the targets), so this is a failure of the search layer. Two failures
+are diagnosed, both in `hypotheses.md`: re-sweeping the same few cells,
+and wandering when V_togo is flat. What surprised me most: the fixtures
+had hidden both. Their 0.5 hot cells give values so far above the
+background that any terminal value points the right way. On a graded
+prior of about 3x contrast, the planner's arithmetic no longer has a
+gradient. Every N4 and N5 fixture result should be read with that in mind.
+
+**After H5.5: ah ruled, ai proposed (Dec 18 2026).** ah (V_togo charges the
+promised sweep) helped but did not cure the wandering. Logging V_togo's
+target decision by decision showed the cause: the best sweep was net
+negative everywhere (about -0.45 nats). My timeliness charge in z priced
+time above anything the agent could earn on a 3x-contrast prior. What
+surprised me: the re-sweeping and the wandering had the same cause, and the
+fixtures could not show it, because a 0.5 hot cell is worth more than any
+time charge. Discounting gains instead of charging time (ai) fixes both on
+the two seeds tested. Built and on, pending Daniel's ruling. H5.7 (the H5.5
+re-run) is pre-registered and waits on it.
+
+**H5.7 (Dec 19 2026).** With ai, every planner found more targets than in
+H5.5 (21 to 23 against 15 to 17; lawnmower 17), but none beat the lawnmower
+per scenario as predicted, and 57% of the full agent's sweeps were repeats.
+The cause is U_detect, my ruling ad: it pays for re-finding a target already
+found. The tell was where the agent got stuck. Not on the target's cell, as
+I first guessed, but its neighbour in 15/20 runs, where the swath's edge
+keeps re-detecting the same target. What surprised me: three fixes in a
+row (ag, ah, ai) each removed a real defect and exposed the next one
+underneath. Each was hidden by the fixtures' hot cells, and only a run on
+generated maps, scored against a written prediction, showed it. Proposal
+aj is in sec. 11.
+
+**H5.8 and the end of N5 (Dec 19 2026).** After aj, the planners beat the
+lawnmower: 30, 39 and 38 targets against 17, each significant by sign test.
+Three of four predictions held; repeats fell from 57% to 30%, short of
+<= 20%. What surprised me: the full active-inference agent found the
+fewest targets of the three planners. Its information terms buy
+calibration and map certainty, which saved it in the threat-drift scene,
+but on open search they cost detections. N5 ends with that tension stated,
+not resolved.

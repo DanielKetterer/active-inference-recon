@@ -19,7 +19,8 @@ from config import Config
 from estimation.nav_ekf import NavEKF, IB
 from estimation.search_map import SearchMap
 from mission.guidance import MapCtx, Primitive, NAMES, RETURN
-from mission.planner import Planner, G_of, select, MODES, TERMS, epistemic_pragmatic
+from mission.planner import (Planner, G_of, select, habit_prior, chosen_plan, MODES, TERMS,
+                             epistemic_pragmatic)
 from mission.search_terms import SearchTerms
 
 TOP_PLANS = 8
@@ -49,6 +50,7 @@ class MissionAgent:
         self.done = False
         self.decisions = []
         self.looks = []
+        self.tail = ()          # the previous plan's remaining primitives (sec. 11 aa)
 
     # ----------------------------------------------------------- sensing
     def observe(self, t, obs):
@@ -93,19 +95,22 @@ class MissionAgent:
         return x, y, psi_hat
 
     # ----------------------------------------------------------- deciding
-    def plan(self):
+    def plan(self, *, moves_left=None):
         self.ekf.predict_to(self.t)
         x, y, psi = self.view()
+        options = {} if moves_left is None else {"moves_left": moves_left}
         r = self.planner.evaluate(self.ekf.m, self.ekf.P, x, y, psi, self.phi_est,
-                                  self.fuel, self.t)
+                                  self.fuel, self.t, **options)
         gamma = self.cfg.mission.gamma
+        lnE = habit_prior(r["plans"], self.tail, self.cfg.mission.commit_bonus)
         rec = {"t": self.t, "x": x, "y": y, "psi": psi, "m": self.ekf.m.copy(),
                "P": self.ekf.P.copy(), "nodes": r["nodes"],
                "time": r["time_tree"] + r["time_terms"], "plans": r["plans"],
-               "terms": r["terms"], "picks": {}, "marginals": {}}
+               "terms": r["terms"], "rates": r["rates"], "tail_prev": self.tail,
+               "lnE": lnE, "picks": {}, "marginals": {}}
         for mode in MODES:
             G = G_of(r["terms"], mode)
-            q, marg = select(r["plans"], G, gamma)
+            q, marg = select(r["plans"], G, gamma, lnE)
             rec["marginals"][mode] = marg
             rec["picks"][mode] = int(np.argmax(marg))
             if mode == self.mode:
@@ -116,10 +121,14 @@ class MissionAgent:
         else:
             a = int(self.rng.choice(len(marg), p=marg / marg.sum()))
         rec["action"] = a
+        plan = chosen_plan(r["plans"], rec["q"], a)
+        self.tail = tuple(plan[1:])
+        rec["plan"] = plan
         top = np.argsort(rec["G"])[:TOP_PLANS]
         T = r["terms"][self.mode]
         rec["top"] = [{"plan": r["plans"][i], "G": float(rec["G"][i]), "q": float(rec["q"][i]),
-                       **{k: float(T[k][i]) for k in TERMS}} for i in top]
+                       "lnE": float(lnE[i]), **{k: float(T[k][i]) for k in TERMS}}
+                      for i in top]
         self.decisions.append(rec)
         self.prim = Primitive(a, self.ctx, x, y, psi)
         self.prim_t0 = self.t

@@ -125,3 +125,372 @@ What the agent did instead, from the same runs:
 No scenario has been changed in response. A fixture that would produce
 the detour scene is a new hypothesis for N5, to be written down before it
 is run.
+
+
+
+### Results re-run at gamma 64 (sec. 11 ab), Dec 18 2026 (10 seeds per case; `documentation/results/n4_scenes.jsonl`; the gamma-4 results are kept in `n4_scenes_gamma4.jsonl`)
+
+Same protocol, same seeds, defaults after rulings v to ab (z, aa, gamma 64,
+commit_bonus 6.4).
+
+| Case | gamma 4 | gamma 64 |
+|---|---|---|
+| H4.1 orbit before entry (predicted >= 8/10) | 0/10 | 0/10 |
+| H4.2 same, no flow (>= 8/10) | 0/10 | 0/10 |
+| H4.3 orbit in first 3 decisions, no zone (>= 8/10) | 0/10 | 0/10 |
+| H4.4 CE more threat or fuel risk | no (both 0); CE position error higher 9/10, +43 m | no (both 0); CE higher 8/10, +15 m |
+| H4.5 Landmark before the threat, flow (<= 2/10) | 0/10, supported | **6/10, not supported** |
+| H4.6 same, no flow (>= 5/10; detour from the covariance) | 0/10 | 4/10; covariance-driven in 4/4 |
+| Landmark then Orbit inside the zone (H4.1, H4.2, H4.4 full) | 7/10, 9/10, 9/10 | 0/10, 0/10, 0/10 |
+| Any Orbit at all (H4.1, H4.2) | 7/10, 9/10 | 0/10, 0/10 |
+| Median probability of the chosen action | 0.11 to 0.12 | 0.99 to 1.00 |
+| Mean decision time | 2.6 to 3.1 s | 1.7 to 2.2 s |
+
+Reading:
+- The in-zone Landmark-then-Orbit that N4 reported as emergent behavior
+  was produced by the flat action marginal. Under averaging over
+  continuations, Orbit was a first step that kept many good options open;
+  it was rarely the first step of the best plan. At gamma 64 the agent
+  never orbits.
+- The landmark-detour scene now happens, in 10 of 20 runs, and in every one
+  re-scoring with the threat term at the mean moves the choice off
+  Landmark: the covariance drives it. N4 could not stage this scene. It
+  happens more often with flow (6/10) than without (4/10), the opposite of
+  the predicted direction. With 10 seeds the difference is not
+  distinguishable from noise.
+- Threat dwell stays 0 in every run of both regimes.
+- H4.5 was the only supported N4 prediction; it is now a strict xfail.
+
+---
+
+## N5. Notes toward the hypotheses (Dec 18 2026, before any N5 run; not yet hypotheses)
+
+Confounds to design around or state, found while building z and aa:
+
+1. **V_togo ignores threats in transit** (sec. 11 v). It pulls every agent
+   toward cells behind threat zones, and only the 3-primitive horizon
+   routes around them. Differences in threat exposure between agents may
+   be partly V_togo.
+2. **Baselines see almost no value on generated maps** (milestone notes,
+   "Before N5", 3). Goal-only and certainty-equivalent value only
+   confirmations, and their 100th-best cell is worth 0.
+3. **Precision** (sec. 11 ab, ruled: gamma 64, commit_bonus 6.4). Every
+   agent gets the same gamma and the same habit prior.
+6. **The N4 scene results were taken at gamma 4.** Re-run at gamma 64 (see
+   the N4 section's second results table): the in-zone orbit is gone and the
+   landmark detour now appears. N5 hypotheses build on the gamma-64 table.
+4. **Fixture priors have two values**, so the fuel shadow price cannot move
+   there. Scene 4 needs a graded prior.
+5. A fixture that actually stages the landmark-detour scene (from N4) is
+   still owed.
+
+
+---
+
+## N5. Mission comparison (written Dec 18 2026, before any N5 run)
+
+Defaults: rulings v to af (z, aa, gamma 64, commit_bonus 6.4, U_detect for
+every agent). Decisions sample from the action marginal, as N5 is specified.
+Seeds change sensor noise and turbulence only. 10 seeds per case unless
+stated. Outcomes come from the truth log (threat dwell is true time inside a
+threat zone), never from the agent's belief.
+
+### H5.1 threat_drift: ignoring the covariance costs threat exposure
+- The certainty-equivalent agent logs threat dwell > 0 in **>= 6/10**
+  seeds.
+- The full agent logs threat dwell = 0 in **>= 8/10** seeds.
+- Paired by seed, CE minus full dwell is positive on average.
+
+### H5.2 threat_drift: how the full agent avoids it
+The full agent either takes a Landmark fix before passing the threat (y <
+26 km), or keeps its believed track at least 1.5 km from the threat edge,
+in **>= 8/10** seeds. Where it takes the Landmark, re-scoring that decision
+with the threat term at the mean moves the choice off Landmark in **all**
+cases (the covariance drives it, as in H4.6).
+
+### H5.3 threat_drift_mirror: the control
+- Both agents log threat dwell = 0 in **>= 8/10** seeds.
+- If H5.1 holds and H5.3 fails, the exposure in H5.1 is not the drift, and
+  H5.1 does not show what it claims.
+
+### H5.4 headwind_fuel_graded: the shadow price moves; no fuel failure (a stated null)
+- For the full agent, the logged fuel shadow price at the last decision
+  before Return is **>= 1.5x** its value at launch in **>= 8/10** seeds.
+- Both agents land with fuel above the reserve in **10/10**. I predict no
+  fuel difference between them: outside the zone GPS fixes the wind, so
+  the certainty-equivalent agent's return estimate is as good as the full
+  agent's. If CE runs short, this prediction fails, and that is a finding.
+
+### H5.5 generated maps (agents, seeds and winds fixed after profiling, before any run)
+- Metrics: true targets detected, expected mass found per kg of fuel,
+  threat dwell, true position error at the end.
+- Direction predicted now:
+  - full >= goal-only in mass found per kg (information gain should buy
+    better-aimed sweeps);
+  - CE has the most threat dwell.
+- The lawnmower baseline must be built first.
+- The seed count and the grid are written here before the first run.
+
+
+### Results H5.1 to H5.3 (Dec 18 2026; `documentation/results/n5_scenes.jsonl`; 40 runs, decisions sampled)
+
+| Case | Threat dwell > 0 | Mean dwell | Median closest truth to threat edge | Landmark before y = 26 km |
+|---|---|---|---|---|
+| threat_drift, full | 0/10 | 0 s | +2136 m | 10/10 |
+| threat_drift, CE | **6/10** | 38 s | -727 m | 3/10 |
+| mirror, full | 0/10 | 0 s | +616 m | 10/10 |
+| mirror, CE | 0/10 | 0 s | +772 m | 2/10 |
+
+- **H5.1 supported** (6/10 against >= 6/10; full 10/10 against >= 8/10).
+- **H5.3 supported** (both 10/10): the exposure is the drift.
+- **H5.2 supported in its first clause** (10/10), **not in its second**
+  (0/10). The full agent's Landmark comes near base, with the threat beyond
+  the 3-primitive horizon, so C_threat is about 0 at that decision and
+  IG_nav drives it. It does the same in the mirror, where the threat does
+  not matter.
+- **How the full agent avoids the threat** (10/10 in both variants):
+  1. one Sweep at base;
+  2. it leaves the jammed zone 1 km south, where GPS works;
+  3. it orbits there until sigma is about 2 m;
+  4. it takes the Landmark fix;
+  5. then it flies north.
+  The certainty-equivalent agent, which has no IG_nav, flies straight north.
+- **Scene 1 occurred here.** Calibrating at the zone's edge before entering
+  happened in every full-agent run. The fixture's southern edge was set
+  1 km from base without intending a GPS exit; the agent found it. Scene 1
+  was cut this morning (sec. 11 ac) on the grounds that turns with GPS
+  calibrate first. Here the base had no GPS, so the agent went and got it,
+  which is consistent with that reasoning. Whether this reinstates scene 1
+  is Daniel's ruling.
+- What H5.1 shows is that epistemic value (IG_nav) keeps the full agent out
+  of the threat. It does not show risk-sensitive routing under
+  uncertainty: the covariance term never had the chance. That claim rests
+  on the gamma-64 H4.5 and H4.6 detours.
+
+### Results H5.4 (Dec 18 2026; `documentation/results/n5_headwind.jsonl`; 20 full missions, decisions sampled)
+
+- **Supported.** The full agent's fuel shadow price at the Return decision
+  is >= 1.5x its launch value in **10/10** runs (median 9.4x; the CE
+  agent's own price, 19.3x).
+- **The stated null holds.** Both agents land above the reserve in 10/10,
+  2 to 7 kg above a 71 kg reserve. Paired by seed, the certainty-equivalent
+  agent lands with 0.2 kg more fuel on average (less in 5/10). Both turn
+  home at 5.13 to 5.17 h in every run.
+- Neither agent entered a threat. Seed 0 ran on the numpy code and seeds 1
+  to 9 on the C ports (identical to rounding).
+
+### H5.5 grid, fixed Dec 18 2026 before any H5.5 run
+
+- **Scenarios:** generated seeds 0 to 19, wind as drawn (0 to 25 m/s).
+- **Agents:** full, goal-only, certainty-equivalent, lawnmower; the same
+  20 scenarios for each (paired).
+- **Runs:** full missions to landing, decisions sampled. 60 planning
+  missions at about 6 core-minutes each, about 6 core-hours; the
+  lawnmower is nearly free.
+- **Primary metric:** true targets detected, i.e. targets that produced at
+  least one true camera detection.
+- **Secondary metrics:** true targets detected per 100 kg of fuel, threat
+  dwell, true position error at landing, fuel left at landing.
+- **H5.5a:** full >= goal-only in true targets detected in >= 12/20 paired
+  scenarios.
+- **H5.5b:** the certainty-equivalent agent's total threat dwell over the
+  20 exceeds the full agent's, and it is > 0 in more scenarios.
+- **H5.5c:** each planning agent detects more true targets than the
+  lawnmower in >= 14/20 paired scenarios.
+
+
+### Results H5.5 (Dec 18 2026; `documentation/results/n5_grid.jsonl`; 80 full missions after ruling ag)
+
+The first 57 runs before ag are kept as `n5_grid_invalid_early_return.jsonl`.
+
+| Agent | True targets detected (of 119) | Threat dwell total | > 0 in | Landing error median |
+|---|---|---|---|---|
+| lawnmower | 17 | 7515 s | 9/20 | 2 m |
+| full | 15 | 250 s | 1/20 | 2 m |
+| goal-only | 17 | 145 s | 2/20 | 2 m |
+| CE | 16 | 303 s | 3/20 | 3 m |
+
+- **H5.5a met as written (17/20), but it says nothing:** 16 of 20 pairs tie;
+  full beat goal-only once and lost three times.
+- **H5.5b met as written** (CE 303 s against full 250 s; > 0 in 3 against
+  1), on numbers too small to carry it.
+- **H5.5c not supported:** full beat the lawnmower in 5/20, goal-only in
+  7/20, CE in 6/20, against >= 14/20.
+- **The planners' one clear win is safety:** 145 to 303 s of threat dwell
+  against the lawnmower's 7515 s.
+
+**The prior was worth exploiting; the planners did not.** The 90
+highest-prior cells hold 59 of the 119 targets; the lawnmower's first 90
+cells hold 23 (random: 27). Two failures, from flying seeds 1 and 3 again
+with logging:
+1. **Re-sweeping:** seed 1, full agent, 50 sweeps of only 14 distinct
+   cells (goal-only: 11). It picks high-prior cells (median prior rank
+   20, against the lawnmower's 178), then sweeps them 3 to 4 times. After
+   a miss a cell's value does not fall below the cost of flying to a fresh
+   one.
+2. **Wandering:** seed 3, full agent, 5 sweeps in the whole mission and
+   about 5 h of transits in every direction near base. Every top plan is
+   pure transit with V_togo flat at about 0.24 and no sweep. V_togo
+   credits a plan the best reachable cell's value wherever the plan ends,
+   and the trip is charged at a rate (about 0.03 nats/min) too small to
+   reward getting closer. Nothing pulls the agent to the cell, so it
+   drifts. This is a defect of sec. 11 v (accepted) as it combines with z.
+
+N5's headline comparison is not meaningful until the search layer is
+fixed. Both failures are recorded, not tuned (rule 8).
+
+
+### H5.6 scene 1 reinstated as a new hypothesis (written Dec 18 2026, before any run)
+
+Scene 1 was cut (sec. 11 ac), then appeared unpredicted in threat_drift:
+the full agent stepped out of the zone to calibrate on GPS in 20/20 runs.
+An observation found that way does not count as a confirmation, so it is
+tested here on fresh fixtures (`denied_launch_1`, `_3`, `_5`, `_8`):
+- the base is inside a jammed zone whose GPS edge is d km south;
+- the hot cells are north, beyond the zone;
+- there is no threat and no landmark near the route.
+
+So the only reason to step out is calibration, and the detour is about 2d
+km. 10 seeds per distance per agent, decisions sampled, defaults after
+rulings v to ag.
+
+**Measured:** the agent "steps out" if its true track leaves the zone
+southward before first reaching 5 km north of base.
+
+Predictions:
+- **H5.6a:** the full agent steps out at 1 km in **>= 8/10** and at 3 km
+  in **>= 5/10**.
+- **H5.6b:** the full agent's step-out count does not increase with
+  distance, and is **<= 2/10** at 8 km: past some distance the detour
+  costs more than the drift it prevents.
+- **H5.6c:** the certainty-equivalent agent steps out in **<= 1/10** at
+  every distance.
+
+The distance where the full agent stops stepping out is reported as the
+agent's price of calibration, not predicted beyond H5.6a and b.
+
+
+### Results H5.6 (Dec 18 2026; `documentation/results/n5_denied.jsonl`; 80 runs)
+
+| GPS edge south | full: stepped out south | full: left the zone in any direction (checked after) | CE: stepped out |
+|---|---|---|---|
+| 1 km | 10/10 | 10/10 | 0/10 |
+| 3 km | 10/10 | 10/10 | 0/10 |
+| 5 km | 10/10 | 10/10, all south | 0/10 |
+| 8 km | 0/10 | **10/10, east or west** | 0/10 |
+
+- **H5.6a supported** (10/10 at 1 and 3 km).
+- **H5.6c supported** (0/10 at every distance).
+- **H5.6b met as written, not in substance.** At 8 km the full agent did not
+  stop stepping out. After a first move northeast or northwest, the
+  zone's side edge (12 km from base) became the nearest, and it exited
+  there and calibrated to 1.8 m sigma in 10/10. The pre-registered measure
+  watched only the south edge. That is a flaw in my measure and fixture,
+  not a finding about the agent, and no cutoff was found within the range
+  tested.
+- **How it calibrates:** with a Sweep outside the zone (turns under GPS)
+  in most runs, not an Orbit. Position sigma reaches 1.8 to 1.9 m before
+  it heads north.
+- **Follow-up, not yet pre-registered:** to find the price of calibration,
+  the zone must be wide enough that the south edge is always the nearest
+  GPS, and step-out must be measured in any direction.
+
+
+### H5.7 the H5.5 comparison re-run (written Dec 18 2026, before any run; runs after ai is ruled)
+
+The same 20 generated scenarios, the same 4 agents, full missions, decisions
+sampled, after rulings ah and ai (`python -m experiments.n5_grid`, writing a
+new results file; H5.5's file is kept). Same metrics as H5.5. Predictions:
+- **H5.7a:** the full agent detects more true targets than the lawnmower
+  in **>= 12/20** paired scenarios, and in total. The prior puts 59 of 119
+  targets in its top 90 cells; an agent that sweeps distinct high-prior
+  cells should beat an order that ignores the prior.
+- **H5.7b:** goal-only also beats the lawnmower in **>= 12/20**.
+- **H5.7c:** the full agent sweeps distinct cells: repeat sweeps are **<=
+  20%** of its sweeps, pooled over the 20.
+- **H5.7d:** the planners' threat dwell stays below the lawnmower's in total
+  (the one H5.5 result that held).
+
+No prediction between full and goal-only: H5.5 gave no basis for one.
+
+
+### Results H5.7 (Dec 19 2026; `documentation/results/n5_grid_h57.jsonl`, 80 missions; sweep logs from re-flown full missions in `n5_h57_full_sweeps.jsonl`, which reproduce the grid exactly)
+
+| Agent | True targets (of 119) | W/T/L against the lawnmower | Threat dwell total | > 0 in |
+|---|---|---|---|---|
+| lawnmower | 17 | | 7515 s | 9/20 |
+| full | 21 | 8/9/3 (sign test p = 0.11) | 787 s | 7/20 |
+| goal-only | 22 | 7/10/3 (p = 0.17) | 256 s | 3/20 |
+| CE | 23 | 9/7/4 (p = 0.13) | 132 s | 3/20 |
+
+- **H5.7a not supported:** full beat the lawnmower in 8/20 (>= 12/20
+  predicted), though more in total (21 against 17).
+- **H5.7b not supported:** goal-only 7/20.
+- **H5.7c not supported:** **57% of the full agent's sweeps were repeats**
+  (632 of 1113; <= 20% predicted). The share grows through the mission:
+  19%, 53%, 77%, 79% by quarter of its sweeps. On seed 17 it swept one cell
+  41 times and its neighbour 29.
+- **H5.7d supported:** every planner's total dwell is below the
+  lawnmower's.
+- Ties are common because the lawnmower finds nothing in 10 of the 20
+  scenarios and the planners often find one target. All planners
+  improved on H5.5 (15 to 17 targets, now 21 to 23).
+- The full agent's dwell is mostly one run (seed 12, 599 s).
+
+**Diagnosis (sec. 11 aj, proposed):** U_detect (ad) rewards the
+probability mass a sweep finds, without excluding mass already found. In 15
+of 20 runs the full agent's most-swept cell is the neighbour of a true
+target's cell. A sweep of the neighbour catches the target with the swath's
+edge, a true detection raises the map there, and every re-sweep is paid
+about 0.85 x 3 nats again for re-finding it, so the loop does not end.
+Seed 12's dwell is the same magnet beside a threat. The fixtures and the
+2-hour checks did not show it, because it starts after the first detection
+and grows from there.
+
+
+### H5.8 the comparison re-run after aj (written Dec 19 2026, before any run)
+
+The same 20 generated scenarios and 4 agents, full missions, decisions
+sampled, after ruling aj (U_detect counts only undetected mass). Results go
+to `n5_grid_h58.jsonl`, and the full agent's sweeps are logged in the same
+runs. H5.7's thresholds are kept, so the bar does not move after seeing
+H5.7:
+- **H5.8a:** full detects more true targets than the lawnmower in
+  **>= 12/20** paired scenarios, and in total.
+- **H5.8b:** goal-only does the same in **>= 12/20**.
+- **H5.8c:** repeat sweeps are **<= 20%** of the full agent's sweeps,
+  pooled.
+- **H5.8d:** every planner's total threat dwell is below the lawnmower's.
+
+
+### Results H5.8 (Dec 19 2026; `documentation/results/n5_grid_h58.jsonl`; 80 full missions, sweeps logged in the same runs)
+
+| Agent | True targets (of 119) | W/T/L against the lawnmower | Sign test (one-sided) | Threat dwell total | Repeat sweeps |
+|---|---|---|---|---|---|
+| lawnmower | 17 | | | 7515 s (9/20) | |
+| full | 30 | 12/4/4 | p = 0.038 | 330 s (5/20) | 30% |
+| goal-only | **39** | 14/4/2 | p = 0.002 | 215 s (6/20) | 30% |
+| CE | 38 | 12/6/2 | p = 0.007 | 96 s (4/20) | 28% |
+
+- **H5.8a supported:** 12/20, at the threshold, and 30 against 17 in total.
+- **H5.8b supported:** 14/20.
+- **H5.8c not supported:** 30% repeats against <= 20%. This is down from
+  57% in H5.7.
+- **H5.8d supported:** every planner's dwell is far below the
+  lawnmower's.
+- **Not predicted, and the most important result of N5:** the full agent
+  finds *fewer* targets than the agents without information terms.
+  Goal-only beat it in 7 scenarios and lost in 3 (p = 0.17); CE beat it in
+  8 and lost in 3 (p = 0.11). In total: full 30, goal-only 39, CE 38. It
+  also has the most threat dwell of the three planners.
+  - On this metric, information-seeking costs target finding: what the
+    full agent spends on IG_nav and IG_search does not come back as
+    detections.
+  - H5.1 and H5.6 show where epistemic value pays: calibrating before a
+    GPS-denied leg kept the full agent out of a threat the
+    certainty-equivalent agent drifted into.
+  - The comparison is about the balance of preferences
+    (pref_detect = 3 against the information terms at weight 1), and it is
+    for Daniel to weigh before release 1.
+- With 20 scenarios the differences among the three planners are not
+  significant; their advantage over the lawnmower is.
