@@ -22,7 +22,8 @@ from world.scenario import generate
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "..", "documentation", "results",
-                   os.environ.get("N5_GRID_OUT", "n5_grid_h57.jsonl"))   # H5.5: n5_grid.jsonl
+                   os.environ.get("N5_GRID_OUT", "n5_grid_h58.jsonl"))
+# earlier runs: H5.5 n5_grid.jsonl, H5.7 n5_grid_h57.jsonl
 AGENTS = ("lawnmower", "full", "goal_only", "ce")
 
 
@@ -38,6 +39,12 @@ def run_case(args):
         out = fly_mission(sc, mode=agent_name, seed=seed, cfg=cfg, decide="sample",
                           max_time=10 * 3600)
     m = out["m"]
+    sweeps = []
+    if agent_name != "lawnmower":
+        from mission.guidance import SWEEP, MapCtx
+        ctx = MapCtx(sc.known(), cfg)
+        sweeps = [list(ctx.cell_of(d["x"], d["y"])) for d in out["decisions"]
+                  if d["action"] == SWEEP]
     fuel_used = float(out["fuel_end"])
     hits = out["true_targets_detected"]
     return {"agent": agent_name, "seed": seed, "outcome": out["outcome"],
@@ -48,7 +55,7 @@ def run_case(args):
             "reserve": float(cfg.mission.fuel_reserve * sc.fuel_budget),
             "threat_dwell": float(out["threat_dwell"]),
             "pos_error_end": float(math.hypot(out["x"][-1] - m[-1][0], out["y"][-1] - m[-1][1])),
-            "n_decisions": len(out["decisions"]),
+            "n_decisions": len(out["decisions"]), "sweeps": sweeps,
             "wind": float(np.hypot(*sc.wind_steady))}
 
 
@@ -83,6 +90,12 @@ def score(recs):
         s, d = paired(a, "lawnmower")
         if s:
             L.append(f"H5.5c {a} > lawnmower in {sum(v > 0 for v in d)}/{len(s)} (>= 14/20)")
+    sw = [r for r in by["full"].values() if r.get("sweeps")]
+    if sw:
+        tot = sum(len(r["sweeps"]) for r in sw)
+        dist = sum(len({tuple(c) for c in r["sweeps"]}) for r in sw)
+        L.append(f"repeat sweeps (full): {tot - dist}/{tot} = {(tot - dist) / max(tot, 1):.0%} "
+                 f"(<= 20%)")
     return L
 
 

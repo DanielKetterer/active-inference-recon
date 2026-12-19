@@ -330,15 +330,24 @@ class SearchTerms:
         sub = self.smap.Q[r * K:(r + 1) * K, c * K:(c + 1) * K]
         return np.concatenate([[1.0 - sub.sum()], sub.ravel()])
 
+    def cell_u(self, c, r):
+        """[0, U_j...]: the undetected mass (sec. 11 aj); presence when
+        mission.detect_new_only is False (ad as first built)."""
+        if not self.cfg.mission.detect_new_only:
+            return self.cell_q(c, r)
+        K = self.K
+        sub = self.smap.U[r * K:(r + 1) * K, c * K:(c + 1) * K]
+        return np.concatenate([[0.0], sub.ravel()])
+
     def cell_value(self, c, r, bucket):
         """(IG, P_cross, mass found) of one Sweep of cell (c, r) on that cell
         alone (V_togo)."""
-        q = self.cell_q(c, r)
-        key = ("one", q.tobytes(), bucket)
+        q, u = self.cell_q(c, r), self.cell_u(c, r)
+        key = ("one", q.tobytes(), u.tobytes(), bucket)
         if key not in self.cache:
             F = template(1, bucket, self.key)[(0, 0)]
             self.cache[key] = (*cell_terms(q, F, self.cfg),
-                               detect_mass(q, F, self.cfg.sensors.camera_pd))
+                               detect_mass(u, F, self.cfg.sensors.camera_pd))
         return self.cache[key]
 
     def plan_terms(self, sweeps):
@@ -354,13 +363,13 @@ class SearchTerms:
                     per_cell.setdefault((cc, rr), []).append((d, bucket, dc, dr))
         ig, cross, found = 0.0, 0.0, 0.0
         for (cc, rr), looks in per_cell.items():
-            q = self.cell_q(cc, rr)
-            key = (q.tobytes(), tuple(looks))
+            q, u = self.cell_q(cc, rr), self.cell_u(cc, rr)
+            key = (q.tobytes(), u.tobytes(), tuple(looks))
             if key not in self.cache:
                 F = np.concatenate([template(d, b, self.key)[(dc, dr)]
                                     for d, b, dc, dr in looks])
                 self.cache[key] = (*cell_terms(q, F, self.cfg),
-                                   detect_mass(q, F, self.cfg.sensors.camera_pd))
+                                   detect_mass(u, F, self.cfg.sensors.camera_pd))
             a, b, fd = self.cache[key]
             ig += a
             cross += b

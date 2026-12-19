@@ -122,7 +122,7 @@ def test_plan_terms_match_independent_recomputation(evaluated):
             ig = sum(ST.cell_terms(pl.terms.cell_q(*k), np.concatenate(v), cfg)[0]
                      for k, v in per.items())
             assert T["ig_search"][i] == pytest.approx(ig, abs=1e-9)
-            fd = sum(ST.detect_mass(pl.terms.cell_q(*k), np.concatenate(v),
+            fd = sum(ST.detect_mass(pl.terms.cell_u(*k), np.concatenate(v),
                                     cfg.sensors.camera_pd) for k, v in per.items())
             assert T["u_detect"][i] == pytest.approx(cfg.mission.pref_detect * fd, abs=1e-9)
 

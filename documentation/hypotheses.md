@@ -446,3 +446,18 @@ about 0.85 x 3 nats again for re-finding it, so the loop does not end.
 Seed 12's dwell is the same magnet beside a threat. The fixtures and the
 2-hour checks did not show it, because it starts after the first detection
 and grows from there.
+
+
+### H5.8 the comparison re-run after aj (written Dec 19 2026, before any run)
+
+The same 20 generated scenarios and 4 agents, full missions, decisions
+sampled, after ruling aj (U_detect counts only undetected mass). Results go
+to `n5_grid_h58.jsonl`, and the full agent's sweeps are logged in the same
+runs. H5.7's thresholds are kept, so the bar does not move after seeing
+H5.7:
+- **H5.8a:** full detects more true targets than the lawnmower in
+  **>= 12/20** paired scenarios, and in total.
+- **H5.8b:** goal-only does the same in **>= 12/20**.
+- **H5.8c:** repeat sweeps are **<= 20%** of the full agent's sweeps,
+  pooled.
+- **H5.8d:** every planner's total threat dwell is below the lawnmower's.

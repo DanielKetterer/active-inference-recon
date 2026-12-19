@@ -358,6 +358,9 @@ class Mission:
                                          "by 14% (N4 tier-2 test)")
     confirm_threshold: float = _p(0.95, "", setting="spec, Mission level")
     pref_confirm: float = _p(3.0, "nats", assumed=(1.0, 6.0))
+    detect_new_only: bool = _p(True, setting="sec. 11 aj (ruled Dec 19 2026): U_detect counts "
+                               "only mass not yet truly detected (SearchMap.U); False is ad "
+                               "as first built, which paid again for re-finding a target")
     pref_detect: float = _p(3.0, "nats", assumed=(0.0, 6.0),
                             note="sec. 11 ad (ruled Dec 18 2026): per unit of expected "
                                  "probability mass found, for every agent. 0 is the "

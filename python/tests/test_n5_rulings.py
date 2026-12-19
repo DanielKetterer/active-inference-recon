@@ -462,3 +462,66 @@ def test_no_wandering_or_resweeping_on_generated_maps():
         sw = [ctx.cell_of(d["x"], d["y"]) for d in out["decisions"] if d["action"] == SW_]
         assert len(sw) >= 15, (seed, len(sw))
         assert len(set(sw)) >= 0.9 * len(sw), (seed, len(sw), len(set(sw)))
+
+
+# ------------------------------------------------------------------- aj
+def _one_cell_map(p_cell=0.4):
+    from estimation.search_map import SearchMap
+    cfg = Config()
+    prior = np.full((3, 3), 0.01)
+    prior[1, 1] = p_cell
+    return cfg, SearchMap(prior, 3000.0, cfg)
+
+
+def test_undetected_mass_matches_enumeration():
+    """One look over the centre cell: U_j against a brute-force sum over
+    (state, in footprint, detected, false alarm)."""
+    cfg, sm = _one_cell_map()
+    K = sm.K
+    m, P = np.array([4500.0, 4500.0]), np.diag([400.0, 400.0])
+    r0, c0, f = sm.coverage(m, P)
+    for detect in (True, False):
+        cfg2, s2 = _one_cell_map()
+        U0 = s2.U.copy()
+        s2.update(detect, m, P)
+        pd, pfa = s2.pd, s2.pfa
+        sl = (slice(K, 2 * K), slice(K, 2 * K))
+        fb = f[(1 - r0) * K:(2 - r0) * K, (1 - c0) * K:(2 - c0) * K]
+        u0, q0 = U0[sl], U0[sl]
+        # joint over (target in j or absent) x (look outcome)
+        if detect:
+            undet = u0 * (1 - fb) * pfa                 # outside footprint, false alarm
+            Z = (1 - q0.sum()) * pfa + (q0 * (fb * pd + (1 - fb) * pfa)).sum()
+        else:
+            undet = u0 * (fb * (1 - pd) + (1 - fb) * (1 - pfa))
+            Z = (1 - q0.sum()) * (1 - pfa) + (q0 * (1 - fb * pd - (1 - fb) * pfa)).sum()
+        assert np.allclose(s2.U[sl], undet / Z, rtol=1e-10, atol=1e-15), detect
+
+
+def test_undetected_mass_equals_presence_until_a_detection():
+    cfg, sm = _one_cell_map()
+    rng = np.random.default_rng(2)
+    for _ in range(20):
+        sm.update(False, rng.uniform(2500, 6500, 2), np.diag([900.0, 900.0]))
+    assert np.allclose(sm.U, sm.Q, rtol=1e-12, atol=1e-18)
+    sm.update(True, np.array([4500.0, 4500.0]), np.diag([100.0, 100.0]))
+    assert np.all(sm.U <= sm.Q + 1e-15) and sm.U.sum() < sm.Q.sum()
+
+
+def test_resweep_reward_collapses_after_a_detection():
+    """Sec. 11 aj: a sweep that detects leaves little undetected mass in the
+    swath, so sweeping the cell again is worth far less U_detect; presence
+    alone (ad as first built) rose instead."""
+    from mission.guidance import MapCtx
+    cfg, sm = _one_cell_map(0.4)
+    terms = ST.SearchTerms(sm, cfg)
+    off = ST.SearchTerms(sm, _cfg(detect_new_only=False))
+    before = terms.cell_value(1, 1, 0)[2]
+    F = ST.template(1, 0)[(0, 0)]                      # one sweep's looks, over cell (1, 1)
+    xs = np.linspace(3000, 6000, F.shape[0])
+    for t in range(F.shape[0]):                        # detections along the swath
+        sm.update(True, np.array([xs[t], 4500.0]), np.diag([25.0, 25.0]))
+    after_new = terms.cell_value(1, 1, 0)[2]
+    after_old = off.cell_value(1, 1, 0)[2]
+    assert after_old > before                          # ad: re-finding pays more
+    assert after_new < 0.25 * after_old                # aj: it does not
