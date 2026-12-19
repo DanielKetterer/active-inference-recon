@@ -335,3 +335,29 @@ Predictions:
 
 The distance where the full agent stops stepping out is reported as the
 agent's price of calibration, not predicted beyond H5.6a and b.
+
+
+### Results H5.6 (Dec 18 2026; `documentation/results/n5_denied.jsonl`; 80 runs)
+
+| GPS edge south | full: stepped out south | full: left the zone in any direction (checked after) | CE: stepped out |
+|---|---|---|---|
+| 1 km | 10/10 | 10/10 | 0/10 |
+| 3 km | 10/10 | 10/10 | 0/10 |
+| 5 km | 10/10 | 10/10, all south | 0/10 |
+| 8 km | 0/10 | **10/10, east or west** | 0/10 |
+
+- **H5.6a supported** (10/10 at 1 and 3 km).
+- **H5.6c supported** (0/10 at every distance).
+- **H5.6b met as written, not in substance.** At 8 km the full agent did not
+  stop stepping out. After a first move northeast or northwest, the
+  zone's side edge (12 km from base) became the nearest, and it exited
+  there and calibrated to 1.8 m sigma in 10/10. The pre-registered measure
+  watched only the south edge. That is a flaw in my measure and fixture,
+  not a finding about the agent, and no cutoff was found within the range
+  tested.
+- **How it calibrates:** with a Sweep outside the zone (turns under GPS)
+  in most runs, not an Orbit. Position sigma reaches 1.8 to 1.9 m before
+  it heads north.
+- **Follow-up, not yet pre-registered:** to find the price of calibration,
+  the zone must be wide enough that the south edge is always the nearest
+  GPS, and step-out must be measured in any direction.

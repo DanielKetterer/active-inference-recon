@@ -418,3 +418,13 @@ default, pending Daniel's ruling. It flies full missions, but to the reserve
 line with no buffer (two of four landed 0.1 and 0.2 kg under). H5.1 to H5.4
 are unaffected: H5.1 to H5.3 stop before any Return would matter, and
 H5.4's hot cells kept both agents out to 5.1 h.
+
+**Ruling ag and H5.6 (Dec 18 2026).** The forfeit on Return was accepted,
+with a one-sweep fuel margin. Scene 1 was reinstated as H5.6 and
+pre-registered on fresh fixtures before any run. Result: the full agent
+steps out of a GPS-denied launch zone to calibrate in 40/40 runs (counting
+any exit), at every distance tested; the certainty-equivalent agent never
+does. What surprised me: I expected a cutoff by 8 km, and my own measure
+nearly reported one. The agent had simply taken the side door. A
+pre-registered number can be met by a flawed measure, so it is reported
+with the check that exposed it.
