@@ -1,158 +1,265 @@
-# Flight lab handoff after N6 and N6b
+# Handoff: back on the spec (Dec 19 2026)
 
-The Flight lab, Play and timed Python recordings are merged into
-[main at 8ea3ac2](https://github.com/DanielKetterer/active-inference-recon/commit/8ea3ac2ce1861c13fd826040d65a3fde60d02012).
-The central question is when Full's reward for learning earns back the
-time, fuel or search opportunity it costs.
+Read this first. It replaces the N6/N6b Flight lab handoff, which is kept in
+git history at `b546d11`.
 
-## Open the lab
+The project is defined by the original spec ("Spec: Active inference for
+GPS-denied reconnaissance", Dec 18 2026) and by
+[mathematical_model.md](mathematical_model.md), whose sec. 11 records every
+accepted departure from it (rulings a to aj). Where this file and the spec
+disagree, the spec wins unless a ruling says otherwise.
 
-From the repository root, build the offline page from the saved recordings.
+## Why this rewrite
 
-```sh
-(cd python && python -m demos.demo_n6)
+A review on Dec 19 2026 found three drifts:
+
+1. **N5 was marked done without the spec's N5 acceptance tests.** The
+   spec asks for paired runs across the sweeps (wind, GPS-denial size and
+   flow dropout, sensor error), at least 50 seeds per primary cell,
+   bootstrap confidence intervals on paired differences, medians and the
+   worst decile, and a test that CE mission failures rise with wind. What
+   ran was 20 generated scenarios with wind as drawn, scored by sign tests
+   (H5.5 to H5.8), plus fixture scenes at 10 seeds (H5.1 to H5.4, H5.6).
+2. **N6 built an exploratory lab instead of the spec's N6.** There is no
+   replay schema 1.0 and no `interface/replay.py`. The page's recordings
+   come from a second planner (`play_planner.py`) with timed search windows,
+   not from the planner N5 measured, and it added an agent the spec does
+   not have (`full_early`, "Early credit"). Play mode reimplements the model
+   in JavaScript.
+3. **The roadmap shrank.** The previous handoff listed N7 as "vertical
+   gust", N8 as "intruder motion" and N9 as "microburst cells". In the spec,
+   N7 is the 6-DOF model, N8 is the tactical level and N9 is the reflex
+   level. The three-level hierarchy is the thesis of the project. The
+   definitions below are the spec's.
+
+Each step that produced these drifts was locally justified. The guard
+against it happening again is the acceptance checklist below: every
+milestone is checked against the spec's own tests before it is called done.
+
+## Status
+
+| Stage | Spec state | Notes |
+|---|---|---|
+| R1 | done | rulings a to i |
+| N1 aircraft and world | done | |
+| N2 navigation filter | done, two tests amended | a (orbit test), m (NEES: never overconfident) |
+| N3 search map | done, model amended | o, p (footprint geometry, quadrature) |
+| N4 mission EFE | done, scene tests mostly fail | see checklist; failures are recorded as strict xfails |
+| N5 mission comparison | **partial** | H5.1 to H5.8 done; spec sweeps and statistics outstanding |
+| N6 viewer and page | **not done to spec** | exploratory Flight lab exists; to be pared to its visual layer, then rebuilt on schema 1.0 |
+| N6b play mode | **parked** | not in the spec; archived with the exploratory lab |
+| N7 6-DOF dynamics | not started | spec definition below |
+| N8 tactical level | not started | spec definition below |
+| N9 reflex level | not started | spec definition below |
+
+## Spec acceptance checklist
+
+Status words: **pass**, **pass (amended: ruling)**, **fail (recorded)**,
+**open**. A recorded failure is a result, not a defect, and is never tuned
+away (spec rule 8).
+
+### N1
+- [pass] Turn radius V^2/(g tan phi) within 0.5%
+- [pass] Wind triangle closes
+- [pass] Dryden spectra within 10%
+- [pass] Fuel flow rises with airspeed above min-power speed and with bank
+- [pass] Sensor error statistics over 10,000 samples
+- [pass] GPS unavailable inside jammed zones only
+
+### N2
+- [pass] Straight flight, flow only: wind-bias covariance stays above floor
+- [pass (amended: a)] After one orbit, shrinks 10x. Heading bias b is
+  unobservable to flow on every path, so flow-only flight never gains
+  information about b; the 10x shrink is tested for an orbit with GPS.
+- [pass (amended: m)] NEES: never overconfident, with a 25% conservatism guard
+- [pass] Covariance grows on entering a zone, collapses within 10 s of exit
+- [pass] F equals surprise to 1e-8
+
+### N3
+- [pass] Zero position uncertainty matches hand Bayes
+- [pass] Attribution under uncertainty matches Monte Carlo within 1%
+  (exact footprint geometry replaced sigma points, rulings o and p)
+- [pass] Wider ellipse spreads a detection, total information falls
+- [pass] Summed Bernoulli VFE equals summed surprise
+
+### N4
+- [pass] G equals the sum of its terms; decomposition identities hold
+- [pass (amended: u)] Gaussian IG of a planned path matches a full EKF run (two tiers)
+- [fail (recorded)] "calibrate at the edge": the full agent orbits before
+  entering. 0/10 at gamma 64. Scene 1 appears instead in H5.6 as stepping
+  out of a denied launch zone to calibrate under GPS (full 40/40, CE 0/40).
+- [partial] "landmark detour": 6/10 with flow, 4/10 without; covariance-
+  driven in every case
+- [pass (amended: b)] Nav IG is zero when w, b and k are known and fixed
+- [pass] Discrete search terms match pymdp to 1e-8
+
+### N5 (open)
+- [open] At least 50 seeds per primary cell; bootstrap CIs on paired differences
+- [open] Each hypothesis reported as supported, not supported, or inconclusive
+  (done for H5.1 to H5.8; to do for the sweeps)
+- [open] CE mission failures rise with wind speed (expected; reported either way)
+
+### N6 (open)
+- [open] Every number on the page traces to a replay field
+- [open] Each scene button lands on the frame its text describes
+- [open] Works at phone width with no script errors
+
+### N7, N8, N9 (open)
+All tests as listed in the spec.
+
+## Next: finish N5
+
+### Why the sweeps come before anything else
+
+The H5.8 headline (full 30 targets, goal-only 39, CE 38; CE lowest threat
+dwell at 96 s) was measured where the belief barely matters. Across all 80
+H5.8 missions there were no mission failures, every agent landed within
+about 1 kg of its reserve, and landing error was about 2 m. The spec's
+sweeps exist to find the regime where uncertainty costs something ("report
+the worst decile, because the maze showed that information seeking pays
+most in bad cases").
+
+Do **not** revisit `pref_detect` or the information weights before the
+sweeps. That would be tuning on the regime where information is least
+expected to pay. If the full agent still trails after the sweeps, report it.
+
+One structural question is worth a ruling after the sweeps, not before:
+goal-only already gets the instrumental value of information (risk is
+computed under the predicted covariance), so full minus goal-only isolates
+the direct IG_nav bonus. Rulings r and w found log-det IG_nav is
+scale-free and pays for shrinking uncertainty no decision needs.
+
+### Proposed ruling ak (needs Daniel's decision before any sweep run)
+
+Missions currently fly about 5.5 simulated hours at about 6 core-minutes
+each. The spec's compute section assumed 90-minute missions. Proposal: for
+the sweep runs, set the on-station budget so missions last about 90
+simulated minutes, profile one mission to confirm the cost, then fix it.
+Rough estimate if cost scales with mission length: about 1.6 core-minutes
+per mission.
+
+### Proposed sweep design (to become H5.9 in hypotheses.md, committed before any run)
+
+- Agents: full, goal-only, CE, lawnmower; paired by seed.
+- Sweep A, wind: 0, 10, 20, 25 m/s at a fixed medium GPS-denial zone.
+- Sweep B, denial: small, medium, large zone, crossed with flow dropout
+  0%, 20%, 50% only if compute allows; otherwise zone size at dropout 20%,
+  at 20 m/s wind.
+- 50 seeds per cell. Report medians, the worst decile and bootstrap 95% CIs
+  on paired differences (`config.bootstrap = 10000` is already defined and
+  unused).
+- Primary metrics: targets confirmed, false confirmations, threat dwell,
+  fuel margin at landing, mission failures.
+- Pre-register: "CE mission failures rise with wind speed."
+- Rough cost for sweep A plus a 3-cell sweep B: 7 cells x 50 seeds x 3
+  planners x 1.6 core-min, about 28 core-hours: overnight on a 4-core
+  machine, split over two nights if needed. Runners append JSONL and
+  resume, so a killed run loses only missions in flight.
+
+Sensor-error sweep (0.5x, 1x, 2x) and the traffic and hazard sweeps come
+later (traffic and hazards need N8 and N9).
+
+## Then: N6 rebuilt on its visual layer
+
+Before paring down, tag the current main as `n6-exploratory` so nothing is
+lost.
+
+**Keep (the visual layer):**
+- `web/flight.js` map rendering: zones, threats, landmarks, true and
+  believed tracks, the 95% position ellipse, wind arrow, search heat map,
+  timeline scrubbing. Its decision panel is rewired to schema 1.0.
+- `web/lab.css` and the page shell in `web/replay.html`.
+- `web/check_replay.py`, the Playwright browser check.
+- `demos/demo_n6.py` as the page builder, rewritten to read schema 1.0.
+
+**Retire to the tag (not deleted from history):**
+- `mission/play_planner.py` and the `information="before_last_sweep"`
+  option in `mission/planner.py` (`full_early`, Early credit).
+- Play mode: `web/play*.{html,js,css}`, `web/play-model.js`,
+  `web/play-data/`, `web/check_play.cjs`, `web/compare_play.cjs`,
+  `demos/play_export.py`, `demos/play_decisions.py`,
+  `tests/test_play_*.py`.
+- The Information cost and Early credit views: `web/cost.*`,
+  `web/policy.js`, `demos/compare_information.py`.
+- Recordings made by the teaching planner: `web/traces/` (including
+  `three-move/`). The page's recordings are regenerated from the N5
+  mission planner.
+- Docs: `early-credit.md`, `information-cost.md`, `play.md`,
+  `play-check.md`, `n6_review.md`, and the N6b section of `plan.md`.
+
+Confirm each file's role when paring; some shared helpers (for example
+`web/recordings.js`) may be needed by the kept viewer.
+
+**Build (spec N6):**
+- `python/interface/replay.py`: schema 1.0 writer and reader. Streams:
+  truth (2 Hz), mission (per decision: nav mean and covariance, sparse
+  search map, top plans with every G term, baselines' picks), free energy
+  (per update: F, complexity, accuracy, surprise). Tactical and reflex
+  streams are defined in the schema and empty until N8 and N9.
+- The page: scenes 1 to 4 as fixtures with jump buttons, each reporting
+  what actually happened, including failures. Scene 1 shows H5.6's
+  step-out (the orbit form never occurred). Scene 4 shows H5.4's stated
+  null (CE did not run short). Scenes 5 and 6 appear as stated limitations.
+
+N6 is release 1.
+
+## Then: N7, N8, N9 as the spec defines them
+
+**N7, 6-DOF dynamics** (depends only on N1): rigid-body model with
+derivatives scaled to Reaper-class mass and span, actuators with position
+and rate limits and logged saturation, an inner-loop autopilot, agreement
+with the 3-DOF model (turn radius and rate within 2%, fuel flow within 5%),
+trim at cruise, an integrator energy check, and the emergency maneuver
+funnels (each contains at least 95% of fresh Monte Carlo trajectories).
+The vertical gust belongs here.
+
+**N8, tactical level**: intruders with Markov intent; one IMM per intruder
+(tested against brute-force mode-sequence enumeration, tolerance per ruling
+i); tactical EFE over 3-segment plans with separation risk, path deviation,
+fuel and intent information gain; the Gamma-Poisson encounter-cost report
+to the mission level; the rule-based and most-likely-intent baselines; the
+"keep it in view" fixture; the upward-link ablation.
+
+**N9, reflex level**: conflict and wind-shear hazard beliefs (F-factor),
+precision arbitration with hysteresis (sec. 8, ruling h), the six-maneuver
+repertoire on the 6-DOF model with funnel lookup, detected versus inferred
+triggers, the detection-only and no-reflex baselines, the onset-time sweep,
+the ROC study, the "inferred dodge" fixture, the downward-link ablation.
+Microburst cells belong here.
+
+## Open questions carried from N5 (unchanged, now after the sweeps)
+
+1. Balance of epistemic and pragmatic value (H5.8). After the sweeps.
+2. Repeat sweeps at about 30% (H5.8c), not yet diagnosed since aj.
+3. H5.6 follow-up: the price of calibration needs a wider zone and an
+   any-exit measure.
+4. H5.4 and H5.6 were fixture-only; generated-map versions not run.
+
+## Running locally (Windows, dell5410)
+
+From a Miniconda prompt:
+
+```
+conda create -n recon python=3.11 numpy scipy matplotlib pytest
+conda activate recon
+cd %USERPROFILE%\Desktop\active-inference-recon\python
+set OMP_NUM_THREADS=1
+python -m pytest -q -m "not slow"
 ```
 
-Open `python/out/n6/index.html` in a browser. Select **Information cost**
-or append `#cost` to the URL. Start with **Watch the turn** and **Compare
-at K17** to connect the forecast to what each aircraft actually did.
+- Optional outside check: `pip install --no-deps inferactively-pymdp==0.0.7.1`
+  (no torch).
+- C hot loops: the planner compiles `mission/*.c` with `gcc` on first use
+  and falls back to NumPy (about 2.5x slower) if `gcc` is not on PATH.
+  Check with `gcc --version`. On Windows, a MinGW-w64 gcc (from MSYS2 or
+  conda-forge) is the usual source; untested on this machine.
+- Runners use `multiprocessing.Pool`; the second argument is the process
+  count, for example `python -m experiments.n5_grid 20 4`. Every runner
+  appends one JSON line per mission and resumes, so long runs can be
+  stopped and restarted.
+- In PowerShell use `$env:OMP_NUM_THREADS=1` instead of `set`.
 
-## Two decisions worth watching
-
-**Searching the map at 01:20.4.** Full turns northeast and Goal-only
-continues north. Full's northeast plan gives up 0.028 nats of mission
-value after costs and gains 0.043 nats for learning. The two plans tie
-at about 64.2% of the learning reward. Move the slider across that point
-to see the ranking change. It rescores two fixed plans before the route
-prior and sampling. It does not rerun the flight. After further replanning,
-Full starts searching 89.8 seconds later and sweeps three cells. Goal-only
-also sweeps K16. The first turn alone cannot explain the whole difference.
-
-**Finding a GPS fix from K5.** Full flies north. Early credit turns
-southeast to get GPS sooner. Open `#early` to compare their K17 sweeps.
-
-| Recorded event | Full | Early credit |
-|---|---:|---:|
-| First GPS fix | 03:52 | 01:33 |
-| First sweep at K17 | 05:46.7 | 08:20.4 |
-| Fuel used by sweep start | 9.96 kg | 14.58 kg |
-| Camera readings | 48 | 48 |
-
-Early credit got GPS 139 seconds sooner. Both pilots had a fix before
-searching. The detour cost 153.7 seconds and about 4.62 kg without buying
-an extra sweep. A camera reading alone does not establish a detection.
-
-## What changed in Python
-
-The old three-move planner could keep circling near launch while still
-counting a distant search in its forecast. The teaching planner now
-schedules explicit sweeps inside a 13-minute or 27.5-minute search window,
-checks fuel for the trip home and replans after each move. The recordings
-end during Return. Fuel at the deadline is not fuel at home.
-
-Full rewards expected navigation and search information. Early credit
-(`full_early`) rewards learning only before the last planned sweep. That
-sweep still earns detection and confirmation value. Goal-only updates its
-beliefs without a separate learning reward. CE scores from a point estimate.
-
-- **Flight lab**, **Information cost**, **Comparison**, **Sweeps** and
-  **Decisions** default to the same eight seed-0 recordings in `web/traces/`.
-  Open `#comparison`, `#sweeps` or `#decisions` to inspect either lesson.
-  The last three views also offer the **N4/N5 archive**. The original
-  short-horizon clips remain in `web/traces/three-move/`.
-- **Play** (`#play`) has four separate missions with 12 moves after the
-  approach. Under **Information cost**, **Play - One move** (`#orbit`)
-  examines a single decision and **Play - Full flights** (`#policy`)
-  compares independently flown routes. Full and Early credit each
-  confirmed 2 of 5 targets across the original four missions. Each had
-  a win the other missed. These examples establish no overall winner.
-
-## Rebuilding and checking recordings
-
-For changes to flight behaviour, start with `python/mission/play_planner.py`
-and `python/demos/n6_traces.py`. From `python/`, run
-`python -m demos.n6_traces` to regenerate the teaching flights, then
-`python -m demos.demo_n6` to rebuild the page. The HTML build alone
-reuses existing traces.
-
-The browser check covered Play, eight teaching flights and 170 archived
-sequences. Run `python web/check_replay.py` from the repository root with
-Playwright and Chromium installed. See [Early credit](early-credit.md)
-for the full regeneration procedure, [Information cost](information-cost.md)
-for the single-decision experiment and [Play](play.md) for mission rules.
-
-## Project background
-
-R1 and N1 through N6b are complete. The remaining roadmap lists N7
-(vertical gust), N8 (intruder motion) and N9 (microburst cells). Scenes
-5 and 6 get their fixtures with N8 and N9.
-
-The [mathematical model](mathematical_model.md) covers mission scoring in
-section 6 and the N5 rulings in section 11. See the [hypotheses](hypotheses.md)
-and [milestone notes](milestone_notes.md) for the original experiments.
-The following N5 results describe the archived runs.
-
-## N5 results in brief
-
-| Hypothesis | What | Result |
-|---|---|---|
-| H5.1 | threat_drift: CE drifts into the threat, full does not | supported (6/10 vs 0/10) |
-| H5.2 | full avoids it; covariance drives the Landmark | first clause supported; second not (IG_nav drives it; threat beyond horizon) |
-| H5.3 | mirror control: no exposure | supported |
-| H5.4 | headwind_graded: shadow price rises; no fuel failures | supported (median 9.4x; null holds) |
-| H5.5 | generated maps, before ag to aj | planners did not out-search the lawnmower; search-layer defects found |
-| H5.6 | scene 1: step out of a GPS-denied launch zone to calibrate | full 40/40, CE 0/40; the cutoff measure (b) met only as written |
-| H5.7 | re-run after ah, ai | planners ahead in total, not per scenario; 57% repeats (aj found) |
-| **H5.8** | **re-run after aj** | **planners beat the lawnmower** (full 30, goal-only 39, CE 38 vs 17 targets; p = 0.04, 0.002, 0.007); repeats 30% (> 20%, not supported); threat dwell far below the lawnmower's |
-
-The finding to carry forward: in H5.8 the full active-inference agent finds
-fewer targets than goal-only and CE (30 against 39 and 38; not significant
-at 20 scenarios), and has the most threat dwell of the three. H5.1 and H5.6 show where calibration helps. H5.8 leaves the
-effect of rewarding information on open search unresolved.
-
-## Rulings made during N5 (sec. 11; all accepted unless marked)
-
-- v, w, x, y (value to go, IG_nav decision resolution, threat quadrature,
-  turn-limited covariance steps): accepted as built.
-- z: time cost = fuel shadow price plus timeliness, tau = 2 h.
-- aa, ab: habit prior; gamma 64, commit_bonus 6.4 (gamma 4 left the action
-  marginal flat and the agent dithered; it also produced N4's in-zone orbit,
-  now retracted).
-- ac: scene 1 cut, then reinstated the same day as H5.6.
-- ad: U_detect (expected probability mass found) for every agent.
-- ae, af: fixtures `threat_drift` (+ mirror) and `headwind_fuel_graded`.
-- ag: a plan that returns pays the stake it abandons, with one sweep's fuel
-  held back as margin.
-- ah: V_togo charges the promised sweep its own time.
-- ai: timeliness discounts gains by 2^(-t/tau) instead of charging time.
-- aj: U_detect counts only mass not yet truly detected (`SearchMap.U`).
-
-## Open N5 research questions
-
-1. **The balance of epistemic and pragmatic value** (H5.8): the full agent
-   trails goal-only and CE in targets found. Options include keeping it as
-   the archived result, examining pref_detect against the
-   information terms (a ruling, then a fresh pre-registered run), or more
-   scenarios to resolve the difference. Nothing has been tuned.
-2. **Repeat sweeps** remain at about 30% for all planners (H5.8c). Their
-   cause has not been diagnosed since aj.
-3. **H5.6 follow-up:** the price of calibration (the distance beyond which
-   the agent stops stepping out) needs a wider zone and an any-exit
-   measure; not yet pre-registered.
-4. **H5.4/H5.6 scope:** both use fixtures; generated-map versions were not
-   run.
-
-## Reproducing the N5 results
-
-Environment: Python 3 with numpy, scipy, pytest; gcc (the planner's hot
-loops compile to `python/mission/_build/` on first use and fall back to
-numpy without a compiler, about 2.5x slower); pymdp 0.0.7.1 for one outside
-check (`pip install --no-deps inferactively-pymdp==0.0.7.1`; no torch).
-Set `OMP_NUM_THREADS=1` when running with several processes.
-
-From `python/`:
-
-| What | Command | Cost (2 cores) |
+| What | Command (from `python/`) | Cost (2 cores) |
 |---|---|---|
 | Fast tests | `python -m pytest -q -m "not slow"` | about 2 min |
 | Slow tests | `python -m pytest -q -m slow` | about 10 min |
@@ -161,47 +268,43 @@ From `python/`:
 | H5.4 | `python -m experiments.n5_headwind 10 2` | about 35 min |
 | H5.6 | `python -m experiments.n5_denied 10 2` | about 8 min |
 | H5.8 grid | `python -m experiments.n5_grid 20 2` | about 2.5 h |
-| N5 scene tests | `python -m pytest -q -m scene tests/test_n5_scenes.py tests/test_n5_denied.py` | about 20 min |
 
-- Every runner appends one JSON line per run to
-  `documentation/results/*.jsonl` and resumes from that file, so a killed
-  run loses only the missions in flight. Delete or move the file to rerun
-  from scratch.
-- `n5_grid` writes to `n5_grid_h58.jsonl` by default (`N5_GRID_OUT`
-  overrides). Earlier grids are kept: `n5_grid.jsonl` (H5.5),
-  `n5_grid_h57.jsonl` (H5.7), `n5_grid_invalid_early_return.jsonl` (before
-  ag; invalid, kept for the record).
-- Missions are deterministic by seed, given the same code. The C and numpy
-  paths agree to about 1e-9 relative, which is summation order.
-- Settings that reproduce earlier stages: `time_cost="constant"` and
-  `commit_bonus=0` reproduce N4's decisions exactly; `detect_new_only=False`,
-  `timeliness_mode="rate"`, `togo_charges_sweep=False` and
-  `return_forfeit=False` restore the earlier N5 behaviours one at a time.
-- A downloadable archive of every output, including the gitignored build
-  products, run logs and the scratch analysis scripts, was made at the end
-  of N5 (`n5-outputs-2026-12-19.tar.gz`, sent in the chat).
+Reproducing earlier stages: `time_cost="constant"` and `commit_bonus=0`
+reproduce N4's decisions exactly; `detect_new_only=False`,
+`timeliness_mode="rate"`, `togo_charges_sweep=False` and
+`return_forfeit=False` restore earlier N5 behaviours one at a time.
+Missions are deterministic by seed given the same code; the C and NumPy
+paths agree to about 1e-9 relative.
+
+## N5 results so far
+
+| Hypothesis | What | Result |
+|---|---|---|
+| H5.1 | threat_drift: CE drifts into the threat, full does not | supported (6/10 vs 0/10) |
+| H5.2 | full avoids it; covariance drives the Landmark | first clause supported; second not (IG_nav drives it) |
+| H5.3 | mirror control: no exposure | supported |
+| H5.4 | headwind_graded: shadow price rises; no fuel failures | supported (median 9.4x; null holds) |
+| H5.5 | generated maps, before ag to aj | search-layer defects found |
+| H5.6 | scene 1: step out of a GPS-denied launch zone to calibrate | full 40/40, CE 0/40; cutoff measure met only as written |
+| H5.7 | re-run after ah, ai | 57% repeat sweeps (aj found) |
+| H5.8 | re-run after aj | planners beat the lawnmower; full 30 < CE 38 < goal-only 39 targets (not significant at 20 scenarios); 30% repeats |
+
+Rulings during N5 (sec. 11): v to aj, all accepted. Summaries are in the
+model document; the previous handoff at `b546d11` lists them one by one.
 
 ## Working conventions
 
-- Each milestone ends with: tests passing, a demo script, a diagnostic
-  figure (look at it before shipping), a README update, and a short note of
-  what surprised you.
+- Each milestone ends with: its spec acceptance tests checked in the list
+  above, tests passing, a demo script, a diagnostic figure (look at it
+  before shipping), a README update, and a short note of what surprised
+  you.
 - Every parameter in `config.py` is marked `public` (cited), `setting`, or
   `assumed` with a range. A test enforces this.
-- Hypotheses go in `hypotheses.md` before the run, and are committed
-  first. Write each acceptance test so it can fail. A failed prediction is
-  reported, not tuned (spec rule 8). When a spec test is wrong, amend it in
-  sec. 11 and ask Daniel to rule.
-- Generated maps, not fixtures, are the test of search behaviour: the
-  fixtures' 0.5 hot cells hid four defects in a row during N5.
+- Hypotheses go in `hypotheses.md` before the run and are committed first.
+  A failed prediction is reported, not tuned. When a spec test is wrong,
+  amend it in sec. 11 and ask Daniel to rule.
+- Nothing new enters the main line unless it serves a spec milestone.
+  Side experiments get their own branch and do not feed the page.
+- Generated maps, not fixtures, are the test of search behaviour.
 - Daniel's style: no em dashes, en dashes or curly quotes; straight quotes
   and hyphens. Push back with full weight. Report failures plainly.
-
-## Historical N5 environments (Dec 19 2026)
-
-- The cloud workspace has 2 cores; a foreground command may run 10
-  minutes, and background jobs end when a reply ends. Runners therefore run
-  in resumable chunks.
-- Daniel's laptop (dell5410, Windows) can be reached through the desktop
-  app: a Linux VM with 4 cores, but each command is capped at 3 minutes,
-  shorter than one full mission.

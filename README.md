@@ -2,23 +2,28 @@
 
 A Reaper-class fixed-wing UAV agent that flies a reconnaissance mission
 through GPS-denied zones. Every decision, from mission routing to sub-second
-hazard response, comes from active inference, and the Flight lab shows how the aircraft weighs
-learning against mission outcomes and costs. This is the successor to the active-inference maze
-project. Python records the agent flights. Play mode runs the aircraft and
-belief updates in the browser.
+hazard response, comes from active inference, and a browser replay shows
+why each one was made. This is the successor to the active-inference maze
+project: Python computes, the page replays.
 
 ## Status
 
+The spec is the definition of done. [HANDOFF.md](documentation/HANDOFF.md)
+holds the acceptance checklist and the plan; read it first.
+
 | Stage | State |
 |---|---|
-| R1: reading check | done; all departures from the spec accepted (model sec. 11) |
+| R1: reading check | done; departures from the spec accepted (model sec. 11) |
 | N1: aircraft and world | done |
-| N2: navigation filter | done (NEES criterion ruled: never overconfident) |
+| N2: navigation filter | done (two tests amended: rulings a, m) |
 | N3: search map | done |
-| N4: mission EFE | done; rulings r to ab recorded (model sec. 11); scene results at gamma 4 and gamma 64 in `hypotheses.md` |
-| N5: mission comparison | done: H5.1 to H5.8 run (`hypotheses.md`); rulings ac to aj; planners beat the lawnmower (H5.8); the full agent finds fewer targets than goal-only and CE |
-| N6: browser replay | Flight lab and run archive available. [Coverage and limitations](documentation/n6_review.md) |
-| N6b: play mode | four playable missions. [Rules and verification](documentation/play.md) |
+| N4: mission EFE | done; the "calibrate at the edge" orbit never occurred (recorded); landmark detour in 10/20 runs |
+| N5: mission comparison | **partial**: H5.1 to H5.8 run; the spec's sweeps, 50 seeds per cell and bootstrap intervals are next |
+| N6: viewer and page | **not done to spec**: an exploratory Flight lab exists; it will be pared to its visual layer and rebuilt on replay schema 1.0 |
+| N6b: play mode | parked (not in the spec) |
+| N7: 6-DOF dynamics | not started |
+| N8: tactical level (IMM, intent, tactical EFE) | not started |
+| N9: reflex level (hazard beliefs, precision arbitration) | not started |
 
 N1 contains:
 
@@ -80,66 +85,38 @@ Not yet built, as stated limitations:
   preference with a 2 h half-life; the half-life is a stated preference,
   not derived
 - precision is gamma 64 with a habit prior (sec. 11 ab)
-- the vertical gust (N7)
-- microburst cells (N9)
-- intruder motion (N8)
+- the N5 sweeps (wind, GPS denial and flow dropout, sensor error) with 50
+  seeds per cell and bootstrap intervals
+- replay schema 1.0 and the scene page (N6)
+- the 6-DOF model, autopilot and maneuver funnels (N7)
+- the tactical level: intruders with Markov intent, IMM tracking, tactical
+  EFE, the encounter-cost link to the mission level (N8)
+- the reflex level: hazard beliefs, wind-shear cells, precision
+  arbitration, the emergency repertoire, the link from above (N9)
 - fixtures for scenes 5 and 6
 
-## Play a mission
+## Exploratory Flight lab (to be pared down)
 
-From `python/`, run `python -m demos.demo_n6` and open `out/n6/index.html`.
-Choose **Play** or use the `#play` link. The page is self-contained. Select
-a direction or neighboring square, read the forecast, then click **Fly**.
-Use Sweep in a promising square. Return before you spend your reserve.
-
-Each of four seed-0 missions gives you up to 12 decisions. At debrief, compare
-your track with Full, Early credit, Goal-only and CE. Drag the timeline to see how each
-pilot spent the same amount of time. [Rules and verification](documentation/play.md)
-describes the shortened flights, scoring and checks against Python.
-The [planning check](documentation/play-check.md) shows how the 12-move
-limit and fuel needed to fly home change which searches are worth taking.
-
-## Flight lab
-
-From `python/`, run `python -m demos.demo_n6` and open `out/n6/index.html`
-in a browser. The standard-library exporter embeds eight recorded teaching
-flights and a separate historical archive. Rebuilding uses the checked-in
-traces without running a mission.
-
-Choose **Compare Early credit** in Flight lab to watch the revised Python
-pilot alongside Full on the same timed search. Open **Information cost → Play · Full flights**
-to see the four paired Play missions, including the confirmation gained
-and lost. [Planner rule and reproducibility](documentation/early-credit.md).
-
-**Information cost** opens on the two timed examples. Try lowering the learning
-reward on Full’s plans at 01:20.4, then choose **Watch the turn** to see the
-recorded choices. The slider holds the two plans fixed. Its scores exclude
-the prior and sampling, and it does not rerun either flight.
-
-Select **Information cost → Play · One move** to compare two real decisions from the simulated
-Play flight in Search in the dark. Try 28% and 29% learning reward, then
-reveal what happened after each first move. On turn 11, see how circling
-costs a sweep. [Method and results](documentation/information-cost.md).
-
-Select **Launch** to replay the flight from K5. Full flies north to K17
-and gets GPS on the way. Early credit takes a detour and gets GPS sooner
-but starts searching 153.7 seconds later. Both routes now include explicit
-searches and a return. The previous three-move teaching recordings are
-preserved in `web/traces/three-move/`.
-
-The forecast compares two plans at the inspected agent's last decision.
-The map and timeline show what followed. Use left and right arrows to
-step through decisions and Space to play or pause on the page. The slider
-supports arrows, Home and End. The second lesson follows camera searches.
-Comparison, Sweeps and Decisions use the same eight recordings by default.
-Open `#comparison`, `#sweeps` or `#decisions` directly. Choose **N4/N5 archive**
-in any of those views for the historical experiments. Play uses its separate
-12-move missions. See
-[coverage and limits](documentation/n6_review.md).
+`python -m demos.demo_n6` builds an offline page at `python/out/n6/index.html`
+with the Flight lab, an Information cost view and Play mode. These were
+built as exploration during N6 and are not the spec's N6: their recordings
+come from a separate teaching planner (`mission/play_planner.py`), and they
+include an agent the spec does not have (`full_early`). The plan in
+[HANDOFF.md](documentation/HANDOFF.md) keeps the map and belief rendering
+and retires the rest to the tag `n6-exploratory`.
 
 ## Run
 
+On Windows, from a Miniconda prompt (see HANDOFF.md for details):
+
+    conda create -n recon python=3.11 numpy scipy matplotlib pytest
+    conda activate recon
     cd python
+    set OMP_NUM_THREADS=1
+    python -m pytest -q -m "not slow"   # fast tests, about 2 min
+
+From `python/` on any platform:
+
     python -m pytest -q              # all but the scene protocol, about 9 min
     python -m pytest -q -m "not slow"   # skip the 50-seed runs and the N4 flights
     python -m pytest -q -m scene     # N4 scenes, about an hour on two cores
