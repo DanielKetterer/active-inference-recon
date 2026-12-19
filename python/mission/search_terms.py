@@ -195,9 +195,65 @@ def cell_terms(q, F, cfg):
     return mc_terms(q, F, cfg)
 
 
-def mc_terms(q, F, cfg, samples=None, seed=12345, U=None):
+_MCLIB = None
+
+
+def _mclib():
+    """Compile mission/_mc.c once and load it; None without a compiler (the
+    numpy version is then used). Same pattern as guidance._lib."""
+    global _MCLIB
+    if _MCLIB is not None:
+        return _MCLIB or None
+    import ctypes
+    import os
+    import subprocess
+    here = os.path.dirname(os.path.abspath(__file__))
+    src = os.path.join(here, "_mc.c")
+    so = os.path.join(here, "_build", "_mc.so")
+    try:
+        if not os.path.exists(so) or os.path.getmtime(so) < os.path.getmtime(src):
+            os.makedirs(os.path.dirname(so), exist_ok=True)
+            tmp = so + f".{os.getpid()}.tmp"
+            subprocess.run(["gcc", "-O3", "-march=native", "-shared", "-fPIC", "-o", tmp,
+                            src, "-lm"], check=True, capture_output=True)
+            os.replace(tmp, so)
+        lib = ctypes.CDLL(so)
+    except (OSError, subprocess.CalledProcessError):
+        _MCLIB = False
+        return None
+    P = ctypes.POINTER(ctypes.c_double)
+    lib.mc_terms.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.c_int, P, P, ctypes.c_int,
+                             ctypes.c_double, P, ctypes.c_double, ctypes.c_int, P, P]
+    lib.mc_terms.restype = None
+    _MCLIB = lib
+    return lib
+
+
+def mc_terms(q, F, cfg, samples=None, seed=12345, U=None, use_c=True):
     """(IG, P_cross) for one cell, by quasi-Monte Carlo over outcome
-    sequences (scrambled Sobol, fixed seed: common random numbers)."""
+    sequences (scrambled Sobol, fixed seed: common random numbers). The loop
+    runs in C (mission/_mc.c) when a compiler is available; use_c=False
+    forces the numpy version, which the tests compare against."""
+    lib = _mclib() if use_c else None
+    if lib is not None:
+        import ctypes
+        s = cfg.sensors
+        w, L, ag, q_abs = _channel(q, F, s.camera_pd, s.camera_pfa)
+        if L.shape[1] == 0:
+            return 0.0, 0.0
+        M = samples or cfg.mission.search_mc_samples
+        S, T = L.shape
+        Uc = _sobol(T, M, seed) if U is None else U[:, :T]
+        Uc = np.ascontiguousarray(Uc, dtype=float)
+        L = np.ascontiguousarray(L, dtype=float)
+        w = np.ascontiguousarray(w, dtype=float)
+        thr = cfg.mission.confirm_threshold
+        already = int((1.0 - q_abs) >= thr)
+        ig, cr = ctypes.c_double(), ctypes.c_double()
+        D = lambda a: a.ctypes.data_as(ctypes.POINTER(ctypes.c_double))
+        lib.mc_terms(S, T, M, D(w), D(L), int(ag), float(q_abs), D(Uc), float(thr), already,
+                     ctypes.byref(ig), ctypes.byref(cr))
+        return ig.value, cr.value
     s = cfg.sensors
     thr = cfg.mission.confirm_threshold
     w, L, ag, q_abs = _channel(q, F, s.camera_pd, s.camera_pfa)

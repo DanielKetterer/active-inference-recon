@@ -345,3 +345,65 @@ nats of stake). With no information terms, knowing your position exactly
 barely changes what a sweep is worth. Any difference between those two
 agents in N5 has to come from risk, not from search, which is what
 `threat_drift` is built to show.
+
+## N5 runs: H5.1 to H5.4, the lawnmower, compute (Dec 18 2026)
+
+**H5.1 to H5.3** (40 runs, `n5_scenes.jsonl`): H5.1 and H5.3 supported.
+H5.2 is supported in its first clause and not in its second. Results and
+reading are in `hypotheses.md`.
+
+What surprised me:
+
+1. **Scene 1 happened, in a fixture built for something else.** With the
+   base inside the jammed zone and GPS 1 km south, the full agent:
+   1. swept once;
+   2. left the zone southward;
+   3. orbited on GPS until sigma was about 2 m;
+   4. took the Landmark fix;
+   5. only then flew north.
+   It did this in 20/20 runs (both variants). The certainty-equivalent
+   agent never did. Scene 1 was cut this morning (ac); this is for Daniel
+   to rule on. I did not design the 1 km gap as a GPS exit.
+2. **The full agent's threat avoidance is epistemic, not risk-sensitive.**
+   The calibration (GPS orbit, then the Landmark) is driven by IG_nav at
+   decisions where the threat is beyond the horizon, so C_threat is about
+   0. Calibrated, its truth stays near its belief, and it never comes
+   within 600 m of the threat edge. The certainty-equivalent agent flies
+   the same believed line uncalibrated and drifts 700 m inside. H5.2's
+   "covariance-driven" clause fails 0/10, for this reason.
+
+**Lawnmower baseline** (`mission/lawnmower.py`): the spec's "no model"
+agent. Boustrophedon over every cell, rows outward from base, the same
+primitives and filter. It turns home at the mean when one more sweep plus
+the trip home would break the reserve. A decision is a lookup, so a 5.4 h
+mission flies in 14 s.
+
+**Truth log of detections:** the camera records which targets produced a
+true detection (`true_targets_detected` in `fly_mission`'s output). It is
+never passed to the agent. The random draws are unchanged.
+
+**Compute.** The handoff's guess was wrong: the hot spot was not the
+rollout. Profiled over 10 decisions:
+
+| Part | Share before | Change | After |
+|---|---|---|---|
+| Search-term Monte Carlo (`mc_terms`) | 60% (a third of it V_togo re-valuing 400 cells when the sigma bucket changes) | C port, `mission/_mc.c`. Same estimator and draws. Draws with 0 or 1 detections (most) use precomputed normalisers. 2.2x | 70% of what remains |
+| Covariance rollout | 28% | C port, `mission/_rollout.c`. Line for line the numpy equations. 6x (0.83 to 0.13 s per decision) | about 12% |
+
+- **Per decision:** 2.7 s to 1.1 s.
+- **Tests:** both C paths are tested against their numpy versions, kept as
+  `use_c=False`. `mc_terms` agrees to 1e-9 relative; the rollout to about
+  2e-9, which is summation order.
+- **Next lever:** fewer Monte Carlo draws or a stratified allocation by
+  state weight. That changes the estimator's accuracy, so it is a ruling.
+  `search_mc_samples` is `assumed` (256 to 4096).
+- **What a run costs:**
+  - A full graded-headwind mission (5.3 h simulated) took 7 to 8 min of
+    wall time before the ports.
+  - The H5.5 grid (60 planning missions) is about 3 core-hours after them.
+
+**Running environments.** A job here dies when the reply ends, and a
+foreground command stops at 10 minutes. The laptop's VM kills a job when its
+3-minute command returns. Every single mission fits in 10 minutes now, and
+the runners resume from their results files, so long protocols run here
+in chunks within one turn.

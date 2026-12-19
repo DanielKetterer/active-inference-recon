@@ -230,3 +230,70 @@ cases (the covariance drives it, as in H4.6).
   - CE has the most threat dwell.
 - The lawnmower baseline must be built first.
 - The seed count and the grid are written here before the first run.
+
+
+### Results H5.1 to H5.3 (Dec 18 2026; `documentation/results/n5_scenes.jsonl`; 40 runs, decisions sampled)
+
+| Case | Threat dwell > 0 | Mean dwell | Median closest truth to threat edge | Landmark before y = 26 km |
+|---|---|---|---|---|
+| threat_drift, full | 0/10 | 0 s | +2136 m | 10/10 |
+| threat_drift, CE | **6/10** | 38 s | -727 m | 3/10 |
+| mirror, full | 0/10 | 0 s | +616 m | 10/10 |
+| mirror, CE | 0/10 | 0 s | +772 m | 2/10 |
+
+- **H5.1 supported** (6/10 against >= 6/10; full 10/10 against >= 8/10).
+- **H5.3 supported** (both 10/10): the exposure is the drift.
+- **H5.2 supported in its first clause** (10/10), **not in its second**
+  (0/10). The full agent's Landmark comes near base, with the threat beyond
+  the 3-primitive horizon, so C_threat is about 0 at that decision and
+  IG_nav drives it. It does the same in the mirror, where the threat does
+  not matter.
+- **How the full agent avoids the threat** (10/10 in both variants):
+  1. one Sweep at base;
+  2. it leaves the jammed zone 1 km south, where GPS works;
+  3. it orbits there until sigma is about 2 m;
+  4. it takes the Landmark fix;
+  5. then it flies north.
+  The certainty-equivalent agent, which has no IG_nav, flies straight north.
+- **Scene 1 occurred here.** Calibrating at the zone's edge before entering
+  happened in every full-agent run. The fixture's southern edge was set
+  1 km from base without intending a GPS exit; the agent found it. Scene 1
+  was cut this morning (sec. 11 ac) on the grounds that turns with GPS
+  calibrate first. Here the base had no GPS, so the agent went and got it,
+  which is consistent with that reasoning. Whether this reinstates scene 1
+  is Daniel's ruling.
+- What H5.1 shows is that epistemic value (IG_nav) keeps the full agent out
+  of the threat. It does not show risk-sensitive routing under
+  uncertainty: the covariance term never had the chance. That claim rests
+  on the gamma-64 H4.5 and H4.6 detours.
+
+### Results H5.4 (Dec 18 2026; `documentation/results/n5_headwind.jsonl`; 20 full missions, decisions sampled)
+
+- **Supported.** The full agent's fuel shadow price at the Return decision
+  is >= 1.5x its launch value in **10/10** runs (median 9.4x; the CE
+  agent's own price, 19.3x).
+- **The stated null holds.** Both agents land above the reserve in 10/10,
+  2 to 7 kg above a 71 kg reserve. Paired by seed, the certainty-equivalent
+  agent lands with 0.2 kg more fuel on average (less in 5/10). Both turn
+  home at 5.13 to 5.17 h in every run.
+- Neither agent entered a threat. Seed 0 ran on the numpy code and seeds 1
+  to 9 on the C ports (identical to rounding).
+
+### H5.5 grid, fixed Dec 18 2026 before any H5.5 run
+
+- **Scenarios:** generated seeds 0 to 19, wind as drawn (0 to 25 m/s).
+- **Agents:** full, goal-only, certainty-equivalent, lawnmower; the same
+  20 scenarios for each (paired).
+- **Runs:** full missions to landing, decisions sampled. 60 planning
+  missions at about 6 core-minutes each, about 6 core-hours; the
+  lawnmower is nearly free.
+- **Primary metric:** true targets detected, i.e. targets that produced at
+  least one true camera detection.
+- **Secondary metrics:** true targets detected per 100 kg of fuel, threat
+  dwell, true position error at landing, fuel left at landing.
+- **H5.5a:** full >= goal-only in true targets detected in >= 12/20 paired
+  scenarios.
+- **H5.5b:** the certainty-equivalent agent's total threat dwell over the
+  20 exceeds the full agent's, and it is > 0 in more scenarios.
+- **H5.5c:** each planning agent detects more true targets than the
+  lawnmower in >= 14/20 paired scenarios.

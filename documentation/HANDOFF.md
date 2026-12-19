@@ -9,9 +9,13 @@
   marked strict xfail).
 - Next: **N5, mission comparison**. Rulings ac to af are in (scene 1 cut;
   U_detect for every agent; fixtures `threat_drift`, `threat_drift_mirror`,
-  `headwind_fuel_graded`); H5.1 to H5.5 are pre-registered in `hypotheses.md`.
-  Remaining before the runs: build the lawnmower baseline, profile the
-  rollout, fix H5.5's grid, then N6 (release 1), then N6b, N7, N8, N9.
+  `headwind_fuel_graded`). H5.1 to H5.5 are pre-registered in
+  `hypotheses.md`; H5.1 to H5.4 have been run (results there). The
+  lawnmower baseline is built, both hot loops are in C (1.1 s per
+  decision), and H5.5's grid is fixed (20 generated seeds, 4 agents).
+  Pending for Daniel: whether scene 1, which occurred in threat_drift,
+  is reinstated. Remaining: run H5.5 (`python -m experiments.n5_grid`,
+  about 3 core-hours), then N6 (release 1), then N6b, N7, N8, N9.
 - **Rulings v to aa are recorded** (model sec. 11): v, w, x, y accepted as
   built; z built (fuel shadow price plus timeliness, tau 2 h); aa built as a
   ruled with ab: gamma 64, commit_bonus 6.4 (at gamma 4 the action

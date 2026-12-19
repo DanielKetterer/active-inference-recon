@@ -342,3 +342,58 @@ def test_graded_headwind_prior_lets_the_shadow_price_move():
     lo = _rates(pl, v, cfg, 0.0)["full"]["shadow"]
     hi = _rates(pl, v, cfg, 0.75 * pl.ctx.budget)["full"]["shadow"]
     assert hi > 1.5 * lo
+
+
+# ------------------------------------------------------------- compute (N5)
+def test_mc_terms_in_c_match_numpy():
+    """Same draws, same estimator: the C loop must reproduce the numpy one
+    to rounding, on full sweeps at several beliefs."""
+    cfg = Config()
+    if ST._mclib() is None:
+        pytest.skip("no C compiler")
+    rng = np.random.default_rng(3)
+    for d, b in [(1, 0), (-1, 2), (1, 5), (-1, -1)]:
+        F = np.concatenate([ST.template(d, b)[(0, 0)], ST.template(-d, b)[(0, 0)]])
+        K2 = F.shape[1] * F.shape[2]
+        for qa in (0.99, 0.6, 0.1):
+            q = np.concatenate([[qa], rng.dirichlet(np.ones(K2)) * (1 - qa)])
+            c = ST.mc_terms(q, F, cfg)
+            p = ST.mc_terms(q, F, cfg, use_c=False)
+            assert c[0] == pytest.approx(p[0], rel=1e-9, abs=1e-12)
+            assert c[1] == pytest.approx(p[1], rel=1e-9, abs=1e-12)
+
+
+def test_rollout_in_c_matches_numpy():
+    """Random beliefs, headings and measurement schedules with padding: the
+    C rollout reproduces the numpy one to rounding."""
+    from mission import rollout as RO
+    from estimation.nav_ekf import NavParams
+    if RO._rlib() is None:
+        pytest.skip("no C compiler")
+    cfg = Config()
+    p = NavParams.from_config(cfg)
+    rng = np.random.default_rng(11)
+    B, T = 40, 30
+    m0 = np.zeros((B, 8))
+    m0[:, :2] = rng.uniform(0, 60000, (B, 2))
+    m0[:, 2:4] = rng.normal(0, 8, (B, 2))
+    m0[:, 4] = rng.normal(0, 0.03, B)
+    m0[:, 5] = rng.normal(0, 0.02, B)
+    m0[:, 6:8] = rng.normal(0, 1, (B, 2))
+    A = rng.normal(size=(B, 8, 8)) * np.array([30, 30, 3, 3, 0.02, 0.01, 1, 1])
+    P0 = A @ np.swapaxes(A, 1, 2) + 1e-3 * np.eye(8)
+    bl = np.zeros((B, T, 8))
+    lens = rng.integers(1, T + 1, B)
+    for i in range(B):
+        L = lens[i]
+        bl[i, :L, 0] = rng.uniform(0.5, 5, L)
+        bl[i, :L, 1] = rng.uniform(-np.pi, np.pi, L)
+        for c in range(2, 6):
+            bl[i, :L, c] = rng.integers(0, 4, L) * (rng.random(L) < 0.6)
+        bl[i, :L, 6:8] = m0[i, :2] + rng.normal(0, 100, (L, 2))
+    V = np.full(B, cfg.airframe.v_cruise)
+    R0 = RO.resolution(cfg)
+    a = RO.rollout(m0, P0, bl, V, p, R0=R0)
+    b = RO.rollout(m0, P0, bl, V, p, R0=R0, use_c=False)
+    for key in ("P_end", "m_end", "P_xy", "ig_nav", "ig_nav_step"):
+        assert np.allclose(a[key], b[key], rtol=1e-7, atol=1e-6), key   # summation order
