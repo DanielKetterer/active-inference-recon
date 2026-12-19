@@ -21,7 +21,8 @@ from sim.mission import fly_mission
 from world.scenario import generate
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "..", "..", "documentation", "results", "n5_grid.jsonl")
+OUT = os.path.join(HERE, "..", "..", "documentation", "results",
+                   os.environ.get("N5_GRID_OUT", "n5_grid_h57.jsonl"))   # H5.5: n5_grid.jsonl
 AGENTS = ("lawnmower", "full", "goal_only", "ce")
 
 

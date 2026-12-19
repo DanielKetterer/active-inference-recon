@@ -27,8 +27,8 @@ the belief and scored (nats, lower is better):
                'constant' (reproduces N4); 0 otherwise
     V_togo     value to go at the plan's end (sec. 11 v, accepted): the best
                one-cell sweep value reachable with fuel to return, minus the
-               time cost of the straight trip (the same rates as above); 0
-               after Return. A receding-horizon terminal value, not EFE.
+               time cost of the straight trip and of the sweep itself (sec. 11
+               ah; the same rates as above); 0 after Return. A receding-horizon terminal value, not EFE.
                mission.value_to_go switches it off.
 
 epistemic = IG_nav + IG_search; pragmatic = U_confirm + U_detect + V_togo - C_threat
@@ -368,9 +368,24 @@ class Planner:
             for k in MODES:
                 if cfg.mission.time_cost == "constant":
                     per_s = cfg.mission.cost_time_per_min / 60.0
+                    t_sw = 0.0                                   # N4 as built
                 else:
-                    per_s = rates[k]["shadow"] + rates[k]["timely"]
-                v = values[k] - per_s * t
+                    # sec. 11 ah: the promised sweep pays its own time and fuel,
+                    # as it would inside the horizon, so deferring it gains nothing
+                    t_sw = cfg.scenario.cell_sweep_time if cfg.mission.togo_charges_sweep else 0.0
+                    if cfg.mission.timeliness_mode == "discount":
+                        per_s = rates[k]["shadow"]
+                    else:
+                        per_s = rates[k]["shadow"] + rates[k]["timely"]
+                if (cfg.mission.time_cost == "derived" and cfg.mission.timeliness
+                        and cfg.mission.timeliness_mode == "discount"):
+                    # sec. 11 ai: the promised sweep's value is discounted to
+                    # when it would be collected
+                    t_c = (st.t - seq[0].parent.state.t) + t + t_sw
+                    v = values[k] * 2.0 ** (-t_c / cfg.mission.timeliness_half_life) \
+                        - per_s * (t + t_sw)
+                else:
+                    v = values[k] - per_s * (t + t_sw)
                 v = np.where(ok & mask, v, -np.inf)
                 out[k][i] = max(0.0, float(v.max()))
         return out
@@ -400,7 +415,8 @@ class Planner:
             for k in MODES:
                 ff = rates[k].get("ff", 1.0)
                 T[k]["c_shadow"][i] = rates[k]["shadow"] / ff * burn
-                T[k]["c_timely"][i] = rates[k]["timely"] * dur_on
+                if cfg.timeliness_mode == "rate":
+                    T[k]["c_timely"][i] = rates[k]["timely"] * dur_on
                 if cfg.return_forfeit and seq[-1].terminal:
                     T[k]["c_forfeit"][i] = rates[k].get("stake", 0.0)
             for k in ("full", "goal_only"):
@@ -416,6 +432,16 @@ class Planner:
             T["ce"]["c_threat"][i] = cfg.cost_threat_per_min * thr_ce / 60.0
             T["ce"]["c_fuel"][i] = cfg.cost_fuel_short * last.fuel_eval_ce
             T["ce"]["c_time"][i] = ct
+            if cfg.timeliness and cfg.timeliness_mode == "discount" and cfg.time_cost == "derived":
+                # sec. 11 ai: search gains lose value with the time they are
+                # collected (mean end time of the plan's sweeps), half-life tau
+                t0 = seq[0].parent.state.t
+                ends = [s.state.t - t0 for s in seq if s.sweep is not None]
+                if ends:
+                    lost = 1.0 - 2.0 ** (-float(np.mean(ends)) / cfg.timeliness_half_life)
+                    for k in MODES:
+                        g = T[k]["u_confirm"][i] + T[k]["u_detect"][i] + T[k]["ig_search"][i]
+                        T[k]["c_timely"][i] = lost * g
         if values is not None:
             tg = self._togo(plans, values, wind, V_hat, mass0, rates)
             for k in MODES:

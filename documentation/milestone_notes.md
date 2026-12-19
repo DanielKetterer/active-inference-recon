@@ -440,3 +440,14 @@ had hidden both. Their 0.5 hot cells give values so far above the
 background that any terminal value points the right way. On a graded
 prior of about 3x contrast, the planner's arithmetic no longer has a
 gradient. Every N4 and N5 fixture result should be read with that in mind.
+
+**After H5.5: ah ruled, ai proposed (Dec 18 2026).** ah (V_togo charges the
+promised sweep) helped but did not cure the wandering. Logging V_togo's
+target decision by decision showed the cause: the best sweep was net
+negative everywhere (about -0.45 nats). My timeliness charge in z priced
+time above anything the agent could earn on a 3x-contrast prior. What
+surprised me: the re-sweeping and the wandering had the same cause, and the
+fixtures could not show it, because a 0.5 hot cell is worth more than any
+time charge. Discounting gains instead of charging time (ai) fixes both on
+the two seeds tested. Built and on, pending Daniel's ruling. H5.7 (the H5.5
+re-run) is pre-registered and waits on it.

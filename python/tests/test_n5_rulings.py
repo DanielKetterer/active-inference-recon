@@ -165,8 +165,9 @@ def test_v_togo_charges_the_trip_at_the_decision_rate(two_evals):
     cfg, r = two_evals["derived"]
     _, pl = _planner(cfg)
     rt = r["rates"]["full"]
-    per_s = rt["shadow"] + rt["timely"]
+    per_s = rt["shadow"]                       # discounted timeliness (sec. 11 ai)
     assert per_s > 0
+    tau = cfg.mission.timeliness_half_life
     values = pl._cell_values(np.diag([400.0, 400.0]))["full"]
     ctx, ff = pl.ctx, rt["ff"]
     V = cfg.airframe.v_cruise
@@ -177,6 +178,7 @@ def test_v_togo_charges_the_trip_at_the_decision_rate(two_evals):
                         replace=False):
         seq = r["paths"][i]
         st = seq[-1].state
+        t_end = st.t - seq[0].parent.state.t
         swept = {s.sweep[0] for s in seq if s.sweep is not None}
         best = 0.0
         for rr in range(ctx.n):
@@ -187,7 +189,8 @@ def test_v_togo_charges_the_trip_at_the_decision_rate(two_evals):
                 t = math.hypot(cx - st.x, cy - st.y) / V               # calm air
                 back = math.hypot(cx - ctx.base[0], cy - ctx.base[1]) / V
                 if st.fuel + ff * (t + back) + reserve <= ctx.budget:
-                    best = max(best, values[rr, c] - per_s * t)
+                    tc = t + cfg.scenario.cell_sweep_time
+                    best = max(best, values[rr, c] * 2 ** (-(t_end + tc) / tau) - per_s * tc)
         assert T["v_togo"][i] == pytest.approx(best, abs=1e-9)
 
 
@@ -442,3 +445,20 @@ def test_denied_launch_geometry():
         assert all(abs(l.position[0] - sc.base[0]) > 15000 for l in sc.zones.landmarks)
         for c, r in sc.targets:
             assert not z.contains(*sc.cell_center(c, r))
+
+
+@pytest.mark.slow
+def test_no_wandering_or_resweeping_on_generated_maps():
+    """Sec. 11 ai: under the per-minute timeliness charge, seed 3 made 1 sweep
+    in 2 h (wandering) and seed 1 swept 10 cells 18 times. Discounted, both
+    sweep steadily and on fresh cells."""
+    from sim.mission import fly_mission
+    from mission.guidance import SWEEP as SW_
+    cfg = Config()
+    for seed in (1, 3):
+        sc = generate(seed, cfg)
+        ctx = MapCtx(sc.known(), cfg)
+        out = fly_mission(sc, mode="full", seed=seed, cfg=cfg, decide="sample", max_time=7200)
+        sw = [ctx.cell_of(d["x"], d["y"]) for d in out["decisions"] if d["action"] == SW_]
+        assert len(sw) >= 15, (seed, len(sw))
+        assert len(set(sw)) >= 0.9 * len(sw), (seed, len(sw), len(set(sw)))

@@ -394,3 +394,21 @@ agent's price of calibration, not predicted beyond H5.6a and b.
 - **Follow-up, not yet pre-registered:** to find the price of calibration,
   the zone must be wide enough that the south edge is always the nearest
   GPS, and step-out must be measured in any direction.
+
+
+### H5.7 the H5.5 comparison re-run (written Dec 18 2026, before any run; runs after ai is ruled)
+
+The same 20 generated scenarios, the same 4 agents, full missions, decisions
+sampled, after rulings ah and ai (`python -m experiments.n5_grid`, writing a
+new results file; H5.5's file is kept). Same metrics as H5.5. Predictions:
+- **H5.7a:** the full agent detects more true targets than the lawnmower
+  in **>= 12/20** paired scenarios, and in total. The prior puts 59 of 119
+  targets in its top 90 cells; an agent that sweeps distinct high-prior
+  cells should beat an order that ignores the prior.
+- **H5.7b:** goal-only also beats the lawnmower in **>= 12/20**.
+- **H5.7c:** the full agent sweeps distinct cells: repeat sweeps are **<=
+  20%** of its sweeps, pooled over the 20.
+- **H5.7d:** the planners' threat dwell stays below the lawnmower's in total
+  (the one H5.5 result that held).
+
+No prediction between full and goal-only: H5.5 gave no basis for one.

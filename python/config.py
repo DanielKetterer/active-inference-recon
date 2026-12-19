@@ -371,11 +371,19 @@ class Mission:
                         "term; 'constant' is cost_time_per_min and reproduces N4")
     return_forfeit: bool = _p(True, setting="sec. 11 ag (ruled Dec 18 2026): a plan that "
                               "returns is charged the stake it abandons")
+    togo_charges_sweep: bool = _p(True, setting="sec. 11 ah (ruled Dec 18 2026): V_togo charges "
+                                  "the promised sweep its own cell_sweep_time at the decision's "
+                                  "rates; False is the H5.5 behaviour (deferral was free)")
     return_margin_sweeps: float = _p(1.0, "sweeps", setting="sec. 11 ag (ruled Dec 18 2026): "
                                      "this many sweeps' fuel is held back from the stake, so "
                                      "returning becomes free that much before the reserve")
     timeliness: bool = _p(True, setting="sec. 11 z (ruled Dec 18 2026): unswept cells "
                           "lose value with half-life timeliness_half_life")
+    timeliness_mode: str = _p("discount", setting="sec. 11 ai (proposed Dec 18 2026, pending a "
+                              "ruling): 'discount' discounts each gain by 2^(-t/tau) at the "
+                              "time it is collected; 'rate' is z as built, a per-minute charge "
+                              "(ln 2 / tau) x stake, which exceeded the attainable collection "
+                              "rate on generated maps")
     timeliness_half_life: float = _p(7200.0, "s", assumed=(3600.0, 43200.0),
                                      note="a stated preference, not derived from fuel: "
                                           "a minute of delay costs (ln 2 / tau) x the "

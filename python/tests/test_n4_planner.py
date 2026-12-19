@@ -102,7 +102,13 @@ def test_plan_terms_match_independent_recomputation(evaluated):
         burn = sum(s.path.fuel_used for s in on)
         rt = r["rates"]["full"]
         assert T["c_time"][i] == 0.0
-        assert T["c_timely"][i] == pytest.approx(rt["timely"] * dur, rel=1e-9, abs=1e-12)
+        # timeliness discounts the plan's search gains to the mean end time of
+        # its sweeps (sec. 11 ai)
+        t0 = seq[0].parent.state.t
+        ends = [s.state.t - t0 for s in seq if s.sweep is not None]
+        lost = 1 - 2 ** (-np.mean(ends) / cfg.mission.timeliness_half_life) if ends else 0.0
+        gain = T["u_confirm"][i] + T["u_detect"][i] + T["ig_search"][i]
+        assert T["c_timely"][i] == pytest.approx(lost * gain, rel=1e-9, abs=1e-12)
         assert T["c_shadow"][i] == pytest.approx(rt["shadow"] / rt["ff"] * burn, rel=1e-6,
                                                  abs=1e-12)
         # search terms: direct sum over cells of the cell terms
