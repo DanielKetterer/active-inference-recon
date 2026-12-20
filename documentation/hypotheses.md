@@ -629,3 +629,39 @@ under rulings al (as revised Dec 20) and am, same design, seeds and
 hypotheses; that run is H5.9's result. Before it, pilot seed 1001 was
 flown at 0 and 25 m/s with all four agents (outside the sweep) to look
 for further defects; it found the al revision and nothing else.
+
+### Sweep A, third run (Dec 20 2026): H5.9's result for sweep A
+
+Run under rulings al (revised) and am, same design, seeds and hypotheses.
+Complete: 800 missions, 50 seeds x 4 cells x 4 agents, no duplicates.
+Results: `documentation/results/n5_sweep_h59.jsonl` (on the laptop it was
+written as `n5_sweep_h59.local_copy.jsonl`; renamed when committed, content
+unchanged). Scored by `python -m experiments.n5_sweep score`; H5.9-M and
+H5.9a by hand as in the first run.
+
+- **H5.9-M: passed** in every cell (full agent's median time in zone
+  55.8%, 58.8%, 57.8%, 54.9% at 0, 10, 20, 25 m/s).
+- **H5.9a: not supported, null.** No planning agent failed a mission in
+  any wind cell: CE 0 of 50 at 0 m/s and 0 of 50 at 25 m/s, paired
+  difference 0.00, 95% CI [0.00, 0.00]; goal-only and full the same. This
+  is the outcome my expectation above named: every agent prices fuel, and
+  in this family no headwind caught one deep in the zone without margin.
+  The spec's N5 test ("CE fails more often in high wind") is therefore not
+  met in sweep A. Fuel margins were thin but positive (full agent median
+  0.5 to 0.8 kg).
+
+Descriptive (not hypotheses):
+
+- All 72 failures are the lawnmower's (17, 19, 18, 18 by wind): 70 by
+  threat dwell over the 300 s limit, 2 by fuel exhaustion. Its 25 minus
+  0 m/s failure difference is +0.02, CI [-0.04, +0.10].
+- Threat dwell: the full agent dwelt longer than CE in every wind cell
+  (paired mean +10 to +15 s, CIs above 0), and longer than goal-only at
+  10 and 20 m/s (+13 s; CIs above 0). Medians are 0 to 1 s for all three;
+  the difference sits in the tails (worst decile about 43 s for full, 16
+  to 20 s for CE). Every value is far under the 300 s limit. This bears on
+  H5.9b's direction only as a caution: H5.9b compares CE with goal-only in
+  sweep B, which has not run.
+- Targets detected: no planner difference with a CI excluding 0 (full
+  minus CE +0.2 at 20 m/s, CI [-0.04, +0.42]). False confirmations 3 to 9
+  per agent and cell, highest at 20 m/s.
