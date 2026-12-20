@@ -629,3 +629,45 @@ under rulings al (as revised Dec 20) and am, same design, seeds and
 hypotheses; that run is H5.9's result. Before it, pilot seed 1001 was
 flown at 0 and 25 m/s with all four agents (outside the sweep) to look
 for further defects; it found the al revision and nothing else.
+
+### Sweep A, third run (Dec 20 2026): H5.9's result for sweep A
+
+Rulings al (revised) and am. 50 seeds x 4 cells x 4 agents, complete,
+scored once after the last mission. Results:
+`documentation/results/n5_sweep_h59.jsonl`.
+
+- **H5.9-M: passed** in every cell (full agent's median time in zone
+  55.8%, 58.8%, 57.8%, 54.9% at 0, 10, 20, 25 m/s).
+- **H5.9a: inconclusive.** No planning agent failed a mission in any
+  cell (full, goal-only and CE: 0 of 50 at every wind speed), so CE's
+  paired difference (25 minus 0 m/s) is 0 with interval [0, 0]. This is
+  the outcome written down as likely before any run: every agent prices
+  fuel, and with steady wind learned under GPS before entering the zone,
+  CE's lack of wind uncertainty did not cost it fuel. The spec's mechanism
+  (CE runs short in strong wind) did not occur under this model.
+- **Lawnmower** (description): 17 to 19 failures per cell, all but two
+  from threat dwell over 300 s (it ignores threats); 2 fuel exhaustions
+  (20 and 25 m/s). Its 25-minus-0 difference is +0.02 [-0.04, +0.10].
+
+Description (not hypotheses):
+
+- **Targets detected:** no planner differs from another in any cell (all
+  paired intervals span 0; medians 1 to 2 of about 6). All planners
+  detect far more than the lawnmower (median 0), which never reaches the
+  zone in 90 minutes.
+- **Threat dwell:** the full agent spends more time in threats than
+  either other planner. Full minus CE: +10.1, +14.9, +12.5, +9.9 s per
+  mission at 0, 10, 20, 25 m/s, every interval above 0. Full minus
+  goal-only: above 0 at 10 and 20 m/s (+13.5, +12.6 s), spanning 0 at 0
+  and 25 m/s. The amounts are small (full's worst decile 42 to 44 s
+  against 12 to 20 s for the others; the limit is 300 s). Goal-only minus
+  CE is near 0 except +5.1 s [+0.1, +11.6] at 0 m/s, which is the opposite
+  of H5.9b's direction (b itself is tested in sweep B). The pilot
+  `hard_corner` showed the mechanism: sweep lanes beside a threat clip
+  its edge for a few seconds, knowingly, because the sweep's value
+  exceeds the 2 nats/min price; the full agent values those sweeps more
+  (its cell values include search information) and so takes more clips.
+- **False confirmations:** similar across planners (3 to 9 per 50
+  missions per cell).
+- **Fuel margin at landing:** planner medians 0.5 to 1.0 kg above the
+  reserve: all three search until the reserve line, as intended after am.
