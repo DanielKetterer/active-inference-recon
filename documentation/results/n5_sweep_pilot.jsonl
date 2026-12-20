@@ -1,0 +1,12 @@
+{"agent": "full", "seed": 1001, "cell": "z20_w20_d0.2", "zone": 20000.0, "wind": 20.0, "dropout": 0.2, "zone_share": 0.7488584474885844, "wall": 74.38215231895447}
+{"agent": "full", "seed": 1000, "cell": "z20_w20_d0.2", "zone": 20000.0, "wind": 20.0, "dropout": 0.2, "zone_share": 0.26978963348514423, "wall": 78.359689950943}
+{"agent": "full", "seed": 1002, "cell": "z20_w20_d0.2", "zone": 20000.0, "wind": 20.0, "dropout": 0.2, "zone_share": 0.23932472691161866, "wall": 65.85938024520874}
+{"agent": "full", "seed": 1003, "cell": "z20_w20_d0.2", "zone": 20000.0, "wind": 20.0, "dropout": 0.2, "zone_share": 0.635370671624448, "wall": 61.94315147399902}
+{"agent": "full", "seed": 1000, "cell": "z15_w20_d0.2", "zone": 15000.0, "wind": 20.0, "dropout": 0.2, "zone_share": 0.36455142231947485, "wall": 68.33696627616882}
+{"agent": "full", "seed": 1001, "cell": "z15_w20_d0.2", "zone": 15000.0, "wind": 20.0, "dropout": 0.2, "zone_share": 0.5618846694796061, "wall": 74.45865893363953}
+{"agent": "full", "seed": 1002, "cell": "z15_w20_d0.2", "zone": 15000.0, "wind": 20.0, "dropout": 0.2, "zone_share": 0.2122905027932961, "wall": 99.66971325874329}
+{"agent": "full", "seed": 1003, "cell": "z15_w20_d0.2", "zone": 15000.0, "wind": 20.0, "dropout": 0.2, "zone_share": 0.2645586897179254, "wall": 105.06689262390137}
+{"agent": "full", "seed": 1000, "cell": "z25_w20_d0.2", "zone": 25000.0, "wind": 20.0, "dropout": 0.2, "zone_share": 0.5568692362260582, "wall": 70.48053312301636}
+{"agent": "full", "seed": 1001, "cell": "z25_w20_d0.2", "zone": 25000.0, "wind": 20.0, "dropout": 0.2, "zone_share": 0.781581798483207, "wall": 85.60095715522766}
+{"agent": "full", "seed": 1002, "cell": "z25_w20_d0.2", "zone": 25000.0, "wind": 20.0, "dropout": 0.2, "zone_share": 0.30721452460582893, "wall": 77.24777317047119}
+{"agent": "full", "seed": 1003, "cell": "z25_w20_d0.2", "zone": 25000.0, "wind": 20.0, "dropout": 0.2, "zone_share": 0.7762815969761399, "wall": 81.30254983901978}

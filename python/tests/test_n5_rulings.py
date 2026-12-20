@@ -156,7 +156,9 @@ def test_return_is_not_charged_for_time(two_evals):
     i = r["plans"].index((RETURN,))
     for k in MODES:
         assert r["terms"][k]["c_shadow"][i] == 0.0 and r["terms"][k]["c_timely"][i] == 0.0
-    j = next(i for i, p in enumerate(r["plans"]) if RETURN not in p)
+    # discount mode charges timeliness on sweep gains (sec. 11 ai), so take a
+    # plan that sweeps and does not return
+    j = next(i for i, p in enumerate(r["plans"]) if RETURN not in p and SWEEP in p)
     assert r["terms"]["full"]["c_shadow"][j] > 0 and r["terms"]["full"]["c_timely"][j] > 0
 
 
@@ -525,3 +527,27 @@ def test_resweep_reward_collapses_after_a_detection():
     after_old = off.cell_value(1, 1, 0)[2]
     assert after_old > before                          # ad: re-finding pays more
     assert after_new < 0.25 * after_old                # aj: it does not
+
+
+def test_threat_covered_cells_are_charged_their_exposure():
+    """Sec. 11 am: a cell's one-sweep value (V_togo, shadow price, stake) pays
+    the threat exposure of sweeping it. On pilot map 1000 the eight best
+    cells under the old rule sat inside a threat zone."""
+    import numpy as np
+    from mission.agent import MissionAgent
+    from world.scenario import generate_crossing
+    vals = {}
+    for flag in (False, True):
+        cfg = Config()
+        cfg.mission.cell_value_threat = flag
+        sc = generate_crossing(1000, cfg, across=20000.0, wind_speed=20.0, flow_dropout=0.2)
+        ag = MissionAgent(sc.known(), cfg, mode="full", seed=1000)
+        share = ag.planner._threat_share()
+        vals[flag] = ag.planner._cell_values(np.diag([25.0, 25.0]))
+    covered = share >= 0.99
+    assert covered.sum() >= 10
+    for k in ("full", "goal_only", "ce"):
+        assert np.all(vals[False][k][covered] > 0)          # old rule: worth sweeping
+        assert np.all(vals[True][k][covered] < 0)           # am: not worth the exposure
+        free = share == 0
+        assert np.allclose(vals[True][k][free], vals[False][k][free])

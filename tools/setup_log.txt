@@ -1,0 +1,1364 @@
+Setup started Sat 12/19/2026 18:58:04.67 
+--- gcc on the Windows PATH before setup: 
+INFO: Could not find files for the given pattern(s).
+--- conda envs: 
+
+# conda environments:
+#
+# * -> active
+# + -> frozen
+base                     C:\Users\admin\miniconda3
+myenvironment            C:\Users\admin\miniconda3\envs\myenvironment
+recon                    C:\Users\admin\miniconda3\envs\recon
+
+--- env recon exists, adding m2w64-gcc 
+Channels:
+ - conda-forge
+Platform: win-64
+Collecting package metadata (repodata.json): - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / done
+Solving environment: \ | done
+
+
+==> WARNING: A newer version of conda exists. <==
+    current version: 26.1.1
+    latest version: 26.11.0
+
+Please update conda by running
+
+    $ conda update -n base -c conda-forge conda
+
+
+
+## Package Plan ##
+
+  environment location: C:\Users\admin\miniconda3\envs\recon
+
+  added / updated specs:
+    - m2w64-gcc
+
+
+The following packages will be downloaded:
+
+    package                    |            build
+    ---------------------------|-----------------
+    _openmp_mutex-4.5          |           20_gnu          51 KB  conda-forge
+    binutils_impl_win-64-2.46.1|default_ha84baeb_103         6.2 MB  conda-forge
+    binutils_win-64-2.46.1     |default_hd1c8def_103          37 KB  conda-forge
+    gcc_impl_win-64-16.2.0     |       hf8788ae_8        61.9 MB  conda-forge
+    gcc_win-64-16.2.0          |       h5d11a75_4          31 KB  conda-forge
+    gendef-v12.0.0.r1.ggdc42231f0|       he1bec0e_2          86 KB  conda-forge
+    ld_impl_win-64-2.46.1      |default_hfd38196_103         878 KB  conda-forge
+    libgcc-16.2.0              |       h110b43a_8         781 KB  conda-forge
+    libgcc-devel_win-64-16.2.0 |     h254a5e0_108         2.3 MB  conda-forge
+    libgomp-16.2.0             |       h8ee18e1_8         620 KB  conda-forge
+    libstdcxx-16.2.0           |       hae5796f_8         6.8 MB  conda-forge
+    libstdcxx-devel_win-64-16.2.0|     h230208c_108        12.6 MB  conda-forge
+    libwinpthread-12.0.0.r688.g6b2176247.1|       h57928b3_0          34 KB  conda-forge
+    m2-conda-epoch-20261029    |         0_x86_64           3 KB  conda-forge
+    m2w64-gcc-15               |       h11686cb_0           4 KB  conda-forge
+    m2w64-sysroot_win-64-12.0.0.r4.gg4f2fc60ca|      hb804fe1_12          11 KB  conda-forge
+    mingw-w64-ucrt-x86_64-crt-git-12.0.0.r4.gg4f2fc60ca|      h0b16c23_12         4.6 MB  conda-forge
+    mingw-w64-ucrt-x86_64-headers-git-12.0.0.r4.gg4f2fc60ca|      hc364b38_12         6.8 MB  conda-forge
+    mingw-w64-ucrt-x86_64-windows-default-manifest-6.4|       he206cdd_7           7 KB  conda-forge
+    mingw-w64-ucrt-x86_64-winpthreads-git-12.0.0.r4.gg4f2fc60ca|      hd788f67_12          57 KB  conda-forge
+    openssl-3.6.5              |       hf411b9b_0         9.0 MB  conda-forge
+    ------------------------------------------------------------
+                                           Total:       112.6 MB
+
+The following NEW packages will be INSTALLED:
+
+  _openmp_mutex      conda-forge/win-64::_openmp_mutex-4.5-20_gnu 
+  binutils_impl_win~ conda-forge/win-64::binutils_impl_win-64-2.46.1-default_ha84baeb_103 
+  binutils_win-64    conda-forge/win-64::binutils_win-64-2.46.1-default_hd1c8def_103 
+  gcc_impl_win-64    conda-forge/win-64::gcc_impl_win-64-16.2.0-hf8788ae_8 
+  gcc_win-64         conda-forge/win-64::gcc_win-64-16.2.0-h5d11a75_4 
+  gendef             conda-forge/win-64::gendef-v12.0.0.r1.ggdc42231f0-he1bec0e_2 
+  ld_impl_win-64     conda-forge/win-64::ld_impl_win-64-2.46.1-default_hfd38196_103 
+  libgcc             conda-forge/win-64::libgcc-16.2.0-h110b43a_8 
+  libgcc-devel_win-~ conda-forge/noarch::libgcc-devel_win-64-16.2.0-h254a5e0_108 
+  libgomp            conda-forge/win-64::libgomp-16.2.0-h8ee18e1_8 
+  libstdcxx          conda-forge/win-64::libstdcxx-16.2.0-hae5796f_8 
+  libstdcxx-devel_w~ conda-forge/noarch::libstdcxx-devel_win-64-16.2.0-h230208c_108 
+  libwinpthread      conda-forge/win-64::libwinpthread-12.0.0.r688.g6b2176247.1-h57928b3_0 
+  m2-conda-epoch     conda-forge/win-64::m2-conda-epoch-20261029-0_x86_64 
+  m2w64-gcc          conda-forge/win-64::m2w64-gcc-15-h11686cb_0 
+  m2w64-sysroot_win~ conda-forge/noarch::m2w64-sysroot_win-64-12.0.0.r4.gg4f2fc60ca-hb804fe1_12 
+  mingw-w64-ucrt-x8~ conda-forge/noarch::mingw-w64-ucrt-x86_64-crt-git-12.0.0.r4.gg4f2fc60ca-h0b16c23_12 
+  mingw-w64-ucrt-x8~ conda-forge/noarch::mingw-w64-ucrt-x86_64-headers-git-12.0.0.r4.gg4f2fc60ca-hc364b38_12 
+  mingw-w64-ucrt-x8~ conda-forge/noarch::mingw-w64-ucrt-x86_64-windows-default-manifest-6.4-he206cdd_7 
+  mingw-w64-ucrt-x8~ conda-forge/noarch::mingw-w64-ucrt-x86_64-winpthreads-git-12.0.0.r4.gg4f2fc60ca-hd788f67_12 
+
+The following packages will be UPDATED:
+
+  openssl              pkgs/main::openssl-3.5.10-hbb43b14_0 --> conda-forge::openssl-3.6.5-hf411b9b_0 
+
+
+
+Downloading and Extracting Packages: ...working...gcc_impl_win-64-16.2 | 61.9 MB   |            |   0% 
+libstdcxx-devel_win- | 12.6 MB   |            |   0% [A
+
+openssl-3.6.5        | 9.0 MB    |            |   0% [A[A
+
+
+mingw-w64-ucrt-x86_6 | 6.8 MB    |            |   0% [A[A[A
+
+
+
+libstdcxx-16.2.0     | 6.8 MB    |            |   0% [A[A[A[A
+
+
+
+
+binutils_impl_win-64 | 6.2 MB    |            |   0% [A[A[A[A[A
+
+
+
+
+
+mingw-w64-ucrt-x86_6 | 4.6 MB    |            |   0% [A[A[A[A[A[A
+
+
+
+
+
+
+libgcc-devel_win-64- | 2.3 MB    |            |   0% [A[A[A[A[A[A[A
+
+
+
+
+
+
+
+ld_impl_win-64-2.46. | 878 KB    |            |   0% [A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+libgcc-16.2.0        | 781 KB    |            |   0% [A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+libgomp-16.2.0       | 620 KB    |            |   0% [A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+gendef-v12.0.0.r1.gg | 86 KB     |            |   0% [A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+mingw-w64-ucrt-x86_6 | 57 KB     |            |   0% [A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+_openmp_mutex-4.5    | 51 KB     |            |   0% [A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+binutils_win-64-2.46 | 37 KB     |            |   0% [A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+libwinpthread-12.0.0 | 34 KB     |            |   0% [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+gcc_win-64-16.2.0    | 31 KB     |            |   0% [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+m2w64-sysroot_win-64 | 11 KB     |            |   0% [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+mingw-w64-ucrt-x86_6 | 7 KB      |            |   0% [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ ... (more hidden) ...[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+mingw-w64-ucrt-x86_6 | 6.8 MB    |            |   0% [A[A[A
+
+
+
+libstdcxx-16.2.0     | 6.8 MB    |            |   0% [A[A[A[Agcc_impl_win-64-16.2 | 61.9 MB   |            |   0% 
+libstdcxx-devel_win- | 12.6 MB   |            |   0% [A
+
+openssl-3.6.5        | 9.0 MB    |            |   0% [A[A
+
+
+
+libstdcxx-16.2.0     | 6.8 MB    | 3          |   3% [A[A[A[Agcc_impl_win-64-16.2 | 61.9 MB   |            |   0% 
+libstdcxx-devel_win- | 12.6 MB   | 1          |   2% [A
+
+
+mingw-w64-ucrt-x86_6 | 6.8 MB    | 3          |   4% [A[A[A
+
+openssl-3.6.5        | 9.0 MB    | 2          |   2% [A[Agcc_impl_win-64-16.2 | 61.9 MB   | 1          |   1% 
+
+
+
+libstdcxx-16.2.0     | 6.8 MB    | 8          |   9% [A[A[A[A
+
+
+mingw-w64-ucrt-x86_6 | 6.8 MB    | #1         |  11% [A[A[A
+libstdcxx-devel_win- | 12.6 MB   | 4          |   5% [A
+
+openssl-3.6.5        | 9.0 MB    | 6          |   7% [A[A
+
+
+
+libstdcxx-16.2.0     | 6.8 MB    | #5         |  16% [A[A[A[A
+
+
+mingw-w64-ucrt-x86_6 | 6.8 MB    | #7         |  17% [A[A[A
+
+openssl-3.6.5        | 9.0 MB    | #2         |  13% [A[Agcc_impl_win-64-16.2 | 61.9 MB   | 1          |   2% 
+libstdcxx-devel_win- | 12.6 MB   | 8          |   8% [A
+
+
+mingw-w64-ucrt-x86_6 | 6.8 MB    | ##3        |  23% [A[A[A
+libstdcxx-devel_win- | 12.6 MB   | #1         |  11% [A
+
+openssl-3.6.5        | 9.0 MB    | #7         |  18% [A[A
+
+
+
+libstdcxx-16.2.0     | 6.8 MB    | ##1        |  21% [A[A[A[Agcc_impl_win-64-16.2 | 61.9 MB   | 2          |   2% 
+
+
+
+libstdcxx-16.2.0     | 6.8 MB    | ##9        |  29% [A[A[A[A
+libstdcxx-devel_win- | 12.6 MB   | #5         |  16% [Agcc_impl_win-64-16.2 | 61.9 MB   | 3          |   3% 
+
+openssl-3.6.5        | 9.0 MB    | ##5        |  26% [A[A
+
+
+mingw-w64-ucrt-x86_6 | 6.8 MB    | ###3       |  33% [A[A[A
+
+openssl-3.6.5        | 9.0 MB    | ###5       |  35% [A[Agcc_impl_win-64-16.2 | 61.9 MB   | 4          |   4% 
+libstdcxx-devel_win- | 12.6 MB   | ##1        |  21% [A
+
+
+
+libstdcxx-16.2.0     | 6.8 MB    | ###8       |  38% [A[A[A[A
+
+
+mingw-w64-ucrt-x86_6 | 6.8 MB    | ####6      |  47% [A[A[Agcc_impl_win-64-16.2 | 61.9 MB   | 5          |   6% 
+
+openssl-3.6.5        | 9.0 MB    | ####4      |  45% [A[A
+libstdcxx-devel_win- | 12.6 MB   | ##6        |  27% [A
+
+
+
+libstdcxx-16.2.0     | 6.8 MB    | ####8      |  48% [A[A[A[A
+
+
+mingw-w64-ucrt-x86_6 | 6.8 MB    | #####9     |  59% [A[A[Agcc_impl_win-64-16.2 | 61.9 MB   | 6          |   7% 
+
+openssl-3.6.5        | 9.0 MB    | #####3     |  54% [A[A
+libstdcxx-devel_win- | 12.6 MB   | ###2       |  32% [A
+
+
+
+libstdcxx-16.2.0     | 6.8 MB    | #####7     |  57% [A[A[A[A
+
+
+mingw-w64-ucrt-x86_6 | 6.8 MB    | #######1   |  71% [A[A[Agcc_impl_win-64-16.2 | 61.9 MB   | 8          |   8% 
+
+
+mingw-w64-ucrt-x86_6 | 6.8 MB    | ########3  |  84% [A[A[A
+libstdcxx-devel_win- | 12.6 MB   | ###7       |  38% [A
+
+
+
+libstdcxx-16.2.0     | 6.8 MB    | ######7    |  67% [A[A[A[A
+
+openssl-3.6.5        | 9.0 MB    | ######3    |  63% [A[Agcc_impl_win-64-16.2 | 61.9 MB   | 9          |   9% 
+libstdcxx-devel_win- | 12.6 MB   | ####2      |  43% [A
+
+
+mingw-w64-ucrt-x86_6 | 6.8 MB    | #########5 |  95% [A[A[A
+
+
+
+libstdcxx-16.2.0     | 6.8 MB    | #######5   |  76% [A[A[A[A
+
+openssl-3.6.5        | 9.0 MB    | #######1   |  72% [A[A
+
+
+mingw-w64-ucrt-x86_6 | 6.8 MB    | ########## | 100% [A[A[Agcc_impl_win-64-16.2 | 61.9 MB   | #          |  11% 
+libstdcxx-devel_win- | 12.6 MB   | #####      |  50% [A
+
+openssl-3.6.5        | 9.0 MB    | ########4  |  85% [A[A
+
+
+
+libstdcxx-16.2.0     | 6.8 MB    | ########9  |  89% [A[A[A[A
+
+
+
+
+binutils_impl_win-64 | 6.2 MB    |            |   0% [A[A[A[A[A
+
+openssl-3.6.5        | 9.0 MB    | #########3 |  94% [A[A
+libstdcxx-devel_win- | 12.6 MB   | #####6     |  56% [A
+
+
+
+libstdcxx-16.2.0     | 6.8 MB    | #########8 |  99% [A[A[A[Agcc_impl_win-64-16.2 | 61.9 MB   | #2         |  12% 
+
+
+
+
+binutils_impl_win-64 | 6.2 MB    | #6         |  17% [A[A[A[A[A
+libstdcxx-devel_win- | 12.6 MB   | ######4    |  64% [Agcc_impl_win-64-16.2 | 61.9 MB   | #3         |  14% 
+
+openssl-3.6.5        | 9.0 MB    | ########## | 100% [A[A
+
+
+
+
+binutils_impl_win-64 | 6.2 MB    | ###        |  31% [A[A[A[A[A
+
+
+
+libstdcxx-16.2.0     | 6.8 MB    | ########## | 100% [A[A[A[A
+libstdcxx-devel_win- | 12.6 MB   | #######    |  71% [A
+
+
+
+
+
+mingw-w64-ucrt-x86_6 | 4.6 MB    |            |   0% [A[A[A[A[A[Agcc_impl_win-64-16.2 | 61.9 MB   | #5         |  15% 
+
+
+
+
+binutils_impl_win-64 | 6.2 MB    | ####8      |  48% [A[A[A[A[A
+
+
+
+
+
+
+libgcc-devel_win-64- | 2.3 MB    |            |   1% [A[A[A[A[A[A[A
+libstdcxx-devel_win- | 12.6 MB   | #######7   |  78% [A
+
+
+
+
+
+mingw-w64-ucrt-x86_6 | 4.6 MB    | ##1        |  22% [A[A[A[A[A[Agcc_impl_win-64-16.2 | 61.9 MB   | #6         |  17% 
+
+
+
+
+binutils_impl_win-64 | 6.2 MB    | ######3    |  63% [A[A[A[A[A
+
+
+
+
+
+
+libgcc-devel_win-64- | 2.3 MB    | ###5       |  36% [A[A[A[A[A[A[A
+libstdcxx-devel_win- | 12.6 MB   | ########5  |  85% [A
+
+
+
+
+
+mingw-w64-ucrt-x86_6 | 4.6 MB    | ####4      |  45% [A[A[A[A[A[Agcc_impl_win-64-16.2 | 61.9 MB   | #8         |  19% 
+
+
+
+
+binutils_impl_win-64 | 6.2 MB    | #######9   |  80% [A[A[A[A[A
+
+
+
+
+
+
+libgcc-devel_win-64- | 2.3 MB    | ######1    |  61% [A[A[A[A[A[A[A
+
+
+
+
+
+mingw-w64-ucrt-x86_6 | 4.6 MB    | ######1    |  62% [A[A[A[A[A[A
+libstdcxx-devel_win- | 12.6 MB   | #########2 |  92% [Agcc_impl_win-64-16.2 | 61.9 MB   | #9         |  20% 
+
+
+
+
+binutils_impl_win-64 | 6.2 MB    | #########4 |  95% [A[A[A[A[A
+
+
+
+
+
+
+libgcc-devel_win-64- | 2.3 MB    | #########7 |  98% [A[A[A[A[A[A[A
+
+
+
+
+
+mingw-w64-ucrt-x86_6 | 4.6 MB    | ########5  |  85% [A[A[A[A[A[Agcc_impl_win-64-16.2 | 61.9 MB   | ##1        |  22% 
+
+
+
+
+
+
+libgcc-devel_win-64- | 2.3 MB    | ########## | 100% [A[A[A[A[A[A[A
+
+
+
+
+binutils_impl_win-64 | 6.2 MB    | ########## | 100% [A[A[A[A[Agcc_impl_win-64-16.2 | 61.9 MB   | ##4        |  24% 
+
+
+
+
+
+mingw-w64-ucrt-x86_6 | 4.6 MB    | ########## | 100% [A[A[A[A[A[A
+
+
+
+
+
+
+
+ld_impl_win-64-2.46. | 878 KB    | 1          |   2% [A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+libgcc-16.2.0        | 781 KB    | 2          |   2% [A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+libgomp-16.2.0       | 620 KB    | 2          |   3% [A[A[A[A[A[A[A[A[A[A
+libstdcxx-devel_win- | 12.6 MB   | ########## | 100% [A
+libstdcxx-devel_win- | 12.6 MB   | ########## | 100% [Agcc_impl_win-64-16.2 | 61.9 MB   | ##5        |  26% 
+
+
+
+
+
+
+
+ld_impl_win-64-2.46. | 878 KB    | ########9  |  89% [A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+ld_impl_win-64-2.46. | 878 KB    | ########## | 100% [A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+libgomp-16.2.0       | 620 KB    | ########## | 100% [A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+libgcc-16.2.0        | 781 KB    | ########## | 100% [A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+gendef-v12.0.0.r1.gg | 86 KB     | #8         |  19% [A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+gendef-v12.0.0.r1.gg | 86 KB     | ########## | 100% [A[A[A[A[A[A[A[A[A[A[Agcc_impl_win-64-16.2 | 61.9 MB   | ##8        |  28% 
+
+
+
+
+
+
+
+
+
+
+
+mingw-w64-ucrt-x86_6 | 57 KB     | ##8        |  28% [A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+mingw-w64-ucrt-x86_6 | 57 KB     | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+_openmp_mutex-4.5    | 51 KB     | ###1       |  31% [A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+_openmp_mutex-4.5    | 51 KB     | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+binutils_win-64-2.46 | 37 KB     | ####3      |  44% [A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+binutils_win-64-2.46 | 37 KB     | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+libwinpthread-12.0.0 | 34 KB     | ####7      |  48% [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+libwinpthread-12.0.0 | 34 KB     | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A[A[A[Agcc_impl_win-64-16.2 | 61.9 MB   | ###        |  30% 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+gcc_win-64-16.2.0    | 31 KB     | #####1     |  51% [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+gcc_win-64-16.2.0    | 31 KB     | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+libstdcxx-16.2.0     | 6.8 MB    | ########## | 100% [A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+mingw-w64-ucrt-x86_6 | 7 KB      | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+m2w64-sysroot_win-64 | 11 KB     | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+mingw-w64-ucrt-x86_6 | 7 KB      | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+m2w64-sysroot_win-64 | 11 KB     | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ ... (more hidden) ...[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ ... (more hidden) ...[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[Agcc_impl_win-64-16.2 | 61.9 MB   | ###2       |  32% gcc_impl_win-64-16.2 | 61.9 MB   | ###4       |  35% gcc_impl_win-64-16.2 | 61.9 MB   | ###7       |  37% gcc_impl_win-64-16.2 | 61.9 MB   | ###9       |  40% 
+
+openssl-3.6.5        | 9.0 MB    | ########## | 100% [A[Agcc_impl_win-64-16.2 | 61.9 MB   | ####2      |  43% 
+
+
+
+
+
+
+libgcc-devel_win-64- | 2.3 MB    | ########## | 100% [A[A[A[A[A[A[Agcc_impl_win-64-16.2 | 61.9 MB   | ####5      |  46% gcc_impl_win-64-16.2 | 61.9 MB   | ####8      |  49% gcc_impl_win-64-16.2 | 61.9 MB   | #####2     |  52% gcc_impl_win-64-16.2 | 61.9 MB   | #####5     |  55% gcc_impl_win-64-16.2 | 61.9 MB   | #####9     |  60% gcc_impl_win-64-16.2 | 61.9 MB   | ######3    |  64% gcc_impl_win-64-16.2 | 61.9 MB   | ######7    |  67% gcc_impl_win-64-16.2 | 61.9 MB   | #######2   |  72% gcc_impl_win-64-16.2 | 61.9 MB   | #######6   |  76% gcc_impl_win-64-16.2 | 61.9 MB   | #######9   |  80% gcc_impl_win-64-16.2 | 61.9 MB   | ########3  |  84% 
+
+
+
+
+binutils_impl_win-64 | 6.2 MB    | ########## | 100% [A[A[A[A[Agcc_impl_win-64-16.2 | 61.9 MB   | ########7  |  87% gcc_impl_win-64-16.2 | 61.9 MB   | #########  |  91% gcc_impl_win-64-16.2 | 61.9 MB   | #########4 |  95% gcc_impl_win-64-16.2 | 61.9 MB   | #########9 |  99% gcc_impl_win-64-16.2 | 61.9 MB   | ########## | 100% 
+
+
+
+
+
+mingw-w64-ucrt-x86_6 | 4.6 MB    | ########## | 100% [A[A[A[A[A[A
+
+
+
+
+
+
+
+ld_impl_win-64-2.46. | 878 KB    | ########## | 100% [A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+libgomp-16.2.0       | 620 KB    | ########## | 100% [A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+libgomp-16.2.0       | 620 KB    | ########## | 100% [A[A[A[A[A[A[A[A[A[A
+
+
+mingw-w64-ucrt-x86_6 | 6.8 MB    | ########## | 100% [A[A[A
+
+
+
+
+
+
+
+
+
+
+gendef-v12.0.0.r1.gg | 86 KB     | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+gendef-v12.0.0.r1.gg | 86 KB     | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+libgcc-16.2.0        | 781 KB    | ########## | 100% [A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+libgcc-16.2.0        | 781 KB    | ########## | 100% [A[A[A[A[A[A[A[A[A
+libstdcxx-devel_win- | 12.6 MB   | ########## | 100% [A
+
+
+
+
+
+
+
+
+
+
+
+mingw-w64-ucrt-x86_6 | 57 KB     | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+mingw-w64-ucrt-x86_6 | 57 KB     | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+libwinpthread-12.0.0 | 34 KB     | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+libwinpthread-12.0.0 | 34 KB     | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+binutils_win-64-2.46 | 37 KB     | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+binutils_win-64-2.46 | 37 KB     | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+mingw-w64-ucrt-x86_6 | 7 KB      | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+_openmp_mutex-4.5    | 51 KB     | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+_openmp_mutex-4.5    | 51 KB     | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+gcc_win-64-16.2.0    | 31 KB     | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+gcc_win-64-16.2.0    | 31 KB     | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+m2w64-sysroot_win-64 | 11 KB     | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ ... (more hidden) ...[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[Agcc_impl_win-64-16.2 | 61.9 MB   | ########## | 100% 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                      [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A                                                     
+                                                     [A
+
+                                                     [A[A
+
+
+                                                     [A[A[A
+
+
+
+                                                     [A[A[A[A
+
+
+
+
+                                                     [A[A[A[A[A
+
+
+
+
+
+                                                     [A[A[A[A[A[A
+
+
+
+
+
+
+                                                     [A[A[A[A[A[A[A
+
+
+
+
+
+
+
+                                                     [A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+                                                     [A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+                                                     [A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+                                                     [A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+                                                     [A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+                                                     [A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                     [A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                     [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                     [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                     [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                     [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+[A done
+Preparing transaction: - \ | done
+Verifying transaction: - \ | / - \ | / - \ | / - done
+Executing transaction: | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / done
+--- C check inside env recon: 
+========================================================================
+The 'm2w64-gcc' package is obsolete and is no longer updated.
+Please use 'gcc', 'gxx', 'gfortran' packages instead.
+========================================================================
+gcc on PATH: None
+_path.c: NOT loaded (NumPy fallback)
+_rollout.c: NOT loaded (NumPy fallback)
+_mc.c: NOT loaded (NumPy fallback)
+Setup finished Sat 12/19/2026 18:58:56.22 

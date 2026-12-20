@@ -374,6 +374,11 @@ class Mission:
                         "term; 'constant' is cost_time_per_min and reproduces N4")
     return_forfeit: bool = _p(True, setting="sec. 11 ag (ruled Dec 18 2026): a plan that "
                               "returns is charged the stake it abandons")
+    cell_value_threat: bool = _p(True, setting="sec. 11 am (ruled Dec 20 2026): a cell's "
+                                 "one-sweep value (V_togo, the shadow price, the stake) is "
+                                 "charged the threat exposure of sweeping it, at "
+                                 "cost_threat_per_min, as plans inside the horizon are; False "
+                                 "counts threat-covered cells at full value")
     togo_charges_sweep: bool = _p(True, setting="sec. 11 ah (ruled Dec 18 2026): V_togo charges "
                                   "the promised sweep its own cell_sweep_time at the decision's "
                                   "rates; False is the H5.5 behaviour (deferral was free)")
@@ -486,6 +491,47 @@ class Sim:
     bootstrap: int = _p(10000, "", assumed=(2000, 20000))
 
 
+# ------------------------------------------------------------- N5 sweeps (H5.9)
+@dataclass
+class Sweep:
+    """Ruling ak (Dec 19 2026): the spec's sweeps on 90-minute missions, drawn
+    from a crossing family in which one jammed zone lies between the base and
+    the high-prior region (world/scenario.py generate_crossing)."""
+    mission_minutes: float = _p(90.0, "min", setting="ruling ak: the spec's Compute "
+                                "section assumes 90 simulated minutes")
+    crossing_gap: float = _p(6000.0, "m", setting="ruling ak: base to the zone's near "
+                             "side, two cells, as in the generator's base clearance")
+    crossing_lateral: float = _p(3000.0, "m", setting="ruling ak: the zone centre is "
+                                 "offset sideways from the base axis by up to this much")
+    crossing_beyond: float = _p(12000.0, "m", setting="ruling ak, layout 'behind': intel "
+                                "bumps sit from the zone centre to this far past its far side")
+    crossing_layout: str = _p("inside", setting="ruling ak, revised after the pilot: "
+                              "'inside' puts the intel inside the zone and the threats on "
+                              "or beyond its edge; 'behind' (first pilot) put the intel "
+                              "behind the zone with threats on its core, and the agent "
+                              "flanked the zone under GPS")
+    crossing_floor: float = _p(0.05, "", setting="ruling ak, layout 'inside': the intel "
+                               "floor (generate() uses 0.2); lower so most targets sit "
+                               "under the bumps. Targets are still drawn from the prior")
+    crossing_bump_sigma: tuple = _p((1.0, 2.0), "cells", setting="ruling ak, layout "
+                                    "'inside': bump widths (generate() uses 1.5 to 4 "
+                                    "cells, wider than a small zone)")
+    crossing_margin: float = _p(3000.0, "m", setting="ruling ak, layout 'inside': intel "
+                                "bumps sit at least this far inside the zone's edge")
+    zone_sizes: tuple = _p((15000.0, 20000.0, 25000.0), "m",
+                           setting="spec, Sweeps: small, medium, large (the spec's "
+                                   "15 to 25 km zone range)")
+    winds: tuple = _p((0.0, 10.0, 20.0, 25.0), "m/s", setting="spec, Sweeps")
+    dropouts: tuple = _p((0.0, 0.2, 0.5), "", setting="spec, Sweeps")
+    base_zone: float = _p(20000.0, "m", setting="ruling ak: sweep A holds the medium zone")
+    base_dropout: float = _p(0.2, "", setting="ruling ak: sweep A holds 20% dropout (with "
+                             "reliable flow, b calibrates in straight flight; rulings n, q)")
+    base_wind: float = _p(20.0, "m/s", setting="ruling ak: sweep B holds 20 m/s")
+    min_zone_share: float = _p(0.05, "", setting="ruling ak / H5.9: manipulation-check "
+                               "floor on the full agent's median share of flight time "
+                               "inside the jammed zone")
+
+
 @dataclass
 class Config:
     airframe: Airframe = field(default_factory=Airframe)
@@ -502,6 +548,7 @@ class Config:
     tactical: Tactical = field(default_factory=Tactical)
     reflex: Reflex = field(default_factory=Reflex)
     sim: Sim = field(default_factory=Sim)
+    sweep: Sweep = field(default_factory=Sweep)
 
     def to_dict(self):
         return asdict(self)

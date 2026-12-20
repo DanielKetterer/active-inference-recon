@@ -1,0 +1,10 @@
+========================================================================
+The 'm2w64-gcc' package is obsolete and is no longer updated.
+Please use 'gcc', 'gxx', 'gfortran' packages instead.
+========================================================================
+compiler: x86_64-w64-mingw32-gcc.exe -> C:\Users\admin\miniconda3\envs\recon\Library\bin\x86_64-w64-mingw32-gcc.exe
+x86_64-w64-mingw32-gcc.exe (conda-forge gcc 16.2.0-8) 16.2.0
+test compile: ok
+_path.c: compiled and loaded
+_rollout.c: compiled and loaded
+_mc.c: compiled and loaded
