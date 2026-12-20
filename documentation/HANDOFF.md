@@ -1,4 +1,4 @@
-# Handoff: N5 run 3 in progress, N7 built on a branch (Dec 20 2026)
+# Handoff: sweep A scored, N7 merged, sweep B next (Dec 20 2026)
 
 Read this first. Earlier handoffs are in git history (`b546d11` for the
 N6/N6b Flight lab, `039b6fd` for the Dec 19 realignment).
@@ -13,10 +13,10 @@ disagree, the spec wins unless a ruling says otherwise.
 sweeps are pre-registered as H5.9 and the third run of sweep A is running
 on Daniel's laptop (114 of 800 missions at 09:44 Dec 20, about 7 hours in
 all); runs 1 and 2 were stopped by defects found on the way (rulings al and
-am) and are archived. N6 waits for N5's results. **N7 is built on branch
-`n7-6dof`** with all five spec tests passing; the three findings from the
-build (av to ax) were ruled and accepted, and the branch merges after run 3's
-results are committed. N8 and N9 follow the spec.
+am) and are archived. N6 waits for N5's results. **Sweep A run 3 finished
+and is scored** (H5.9-M passed, H5.9a null: no planning agent failed in any
+wind; `hypotheses.md`). **N7 is merged** (PR #2) with all five spec tests
+passing and rulings an to ax accepted. Next: sweep B on the laptop. N8 and N9 follow the spec.
 
 ## The Dec 19 realignment (why the roadmap reads as it does)
 
@@ -54,10 +54,10 @@ milestone is checked against the spec's own tests before it is called done.
 | N2 navigation filter | done, two tests amended | a (orbit test), m (NEES: never overconfident) |
 | N3 search map | done, model amended | o, p (footprint geometry, quadrature) |
 | N4 mission EFE | done, scene tests mostly fail | see checklist; failures are recorded as strict xfails |
-| N5 mission comparison | **partial** | H5.1 to H5.8 done; H5.9 (spec sweeps) pre-registered; sweep A run 3 running, sweep B after it |
+| N5 mission comparison | **partial** | H5.1 to H5.8 done; H5.9 (spec sweeps) pre-registered; sweep A run 3 scored (H5.9-M passed, H5.9a null); sweep B next |
 | N6 viewer and page | **not done to spec; waits for N5** | exploratory Flight lab exists; to be pared to its visual layer, then rebuilt on schema 1.0 |
 | N6b play mode | **parked** | not in the spec; archived with the exploratory lab |
-| N7 6-DOF dynamics | **built on branch `n7-6dof`; spec tests pass** | rulings an to au before code; av to ax found while building, accepted Dec 20; merge after run 3 is committed |
+| N7 6-DOF dynamics | **done, merged Dec 20 (PR #2)** | rulings an to ax; mission behaviour unchanged (same mission flown on both commits: identical) |
 | N8 tactical level | not started | spec definition below |
 | N9 reflex level | not started | spec definition below |
 
@@ -164,7 +164,7 @@ question). Full text: `hypotheses.md`, "N5 sweeps. H5.9".
 - Each amendment was written into `hypotheses.md` before the next run.
   Design, seeds and hypotheses are unchanged since the pre-registration.
 
-### When run 3 finishes
+### When run 3 finished (done Dec 20: steps 1 and 2)
 
 1. The runner prints its score. Then score H5.9-M and H5.9a by hand as in
    the run-1 record in `hypotheses.md` (paired failure difference, 25
@@ -222,7 +222,7 @@ Model sec. 3.4 describes it as built; milestone notes have the numbers.
   kept.
 
 **Before merging:**
-1. Wait for sweep A run 3 to finish and its results to be committed on
+1. (Done Dec 20.) Wait for sweep A run 3 to finish and its results to be committed on
    main (the branch touches `config.py`).
 2. On the laptop: `git fetch`, `git checkout n7-6dof`, then
    `python -m pytest -q tests/test_n7_dynamics.py tests/test_n7_funnels.py`
@@ -410,7 +410,7 @@ paths agree to about 1e-9 relative.
 | H5.8 | re-run after aj | planners beat the lawnmower; full 30 < CE 38 < goal-only 39 targets (not significant at 20 scenarios); 30% repeats |
 | H5.9 sweep A, run 1 | before al | H5.9-M passed; H5.9a reversed by the orbit-lock defect; superseded |
 | H5.9 sweep A, run 2 | before am | stopped at 239 of 800, not scored |
-| H5.9 sweep A, run 3 | al (revised) and am | running |
+| H5.9 sweep A, run 3 | al (revised) and am | complete, scored Dec 20: H5.9-M passed, H5.9a null |
 
 Rulings during N5 (sec. 11): v to am, all accepted (ak to am on Dec 19
 and 20). Summaries are in the
