@@ -592,3 +592,25 @@ About 75 to 130 s of wall time per planning mission on one core (pilot),
 so about 1.6 core-minutes. Sweep A: 4 cells x 50 seeds x 3 planners,
 about 16 core-hours. Sweep B adds 8 cells, about 32 core-hours. The
 lawnmower is nearly free. The runner resumes from its JSONL.
+
+### Sweep A, first run (Dec 20 2026): scored, then superseded by ruling al
+
+Scored as pre-registered, 50 seeds x 4 cells x 4 agents, complete.
+
+- **H5.9-M: passed** in every cell (full agent's median time in zone
+  57.6%, 52.5%, 51.5%, 53.6% at 0, 10, 20, 25 m/s).
+- **H5.9a: not supported, opposite direction.** CE failures 4 at 0 m/s
+  and 0 at 25 m/s; paired difference (25 minus 0) -0.08, 95% CI [-0.16,
+  -0.02]. Goal-only the same; full 3 to 1, CI spans 0.
+- **Cause:** every planner failure at 0 m/s, and 9 of the lawnmower's 25,
+  was fuel exhaustion while orbiting a target that goto guidance could
+  not reach in still air (ruling al). The failure count measured a
+  guidance defect, not the agents' wind handling.
+
+**Amendment, written before any rerun:** sweep A is rerun in full under
+ruling al, with the same design, seeds and hypotheses, and the rerun is
+H5.9's result. The first run stays on record at
+`documentation/results/n5_sweep_h59_run1_pre_al.jsonl`. Its other
+comparisons were seen when scoring; none of them changed the design,
+which is unchanged from the pre-registration above. Sweep B had not
+started.

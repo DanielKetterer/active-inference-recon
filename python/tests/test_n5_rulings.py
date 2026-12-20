@@ -156,7 +156,9 @@ def test_return_is_not_charged_for_time(two_evals):
     i = r["plans"].index((RETURN,))
     for k in MODES:
         assert r["terms"][k]["c_shadow"][i] == 0.0 and r["terms"][k]["c_timely"][i] == 0.0
-    j = next(i for i, p in enumerate(r["plans"]) if RETURN not in p)
+    # discount mode charges timeliness on sweep gains (sec. 11 ai), so take a
+    # plan that sweeps and does not return
+    j = next(i for i, p in enumerate(r["plans"]) if RETURN not in p and SWEEP in p)
     assert r["terms"]["full"]["c_shadow"][j] > 0 and r["terms"]["full"]["c_timely"][j] > 0
 
 

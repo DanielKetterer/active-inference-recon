@@ -57,7 +57,9 @@ static int near_lm(double x, double y, const double *lm, int nl, double r2) {
  *      9 r_flow, 10 r_lmk, 11 lrange, 12 fcap, 13 tmax, 14 arrive, 15 goto_bank,
  *      16 orbit_bank, 17 g0,
  *      fuel model: 18 rho, 19 S, 20 cdp, 21 k_ind, 22 p_avail, 23 eta, 24 bsfc, 25 mass0,
- *      26 max heading change per planner step
+ *      26 max heading change per planner step,
+ *      27 orbit-lock escape distance (ruling al: two turn radii at goto_bank),
+ *      28 turn radius at goto_bank (ruling al)
  * st: x, y, psi, phi, fuel
  * tgt: target x, y (goto / sweep approach)
  * lanes: 3 x (lx, d, y_end)
@@ -76,7 +78,8 @@ int plan_path(int kind, const double *prm, const double *st, const double *tgt,
     double arrive = prm[14], goto_bank = prm[15], orbit_bank = prm[16], g0 = prm[17];
     double rho = prm[18], S = prm[19], cdp = prm[20], k_ind = prm[21];
     double p_avail = prm[22], eta = prm[23], bsfc = prm[24], mass0 = prm[25];
-    double tcap = prm[26], bturn = 0.0;
+    double tcap = prm[26], bturn = 0.0, esc = prm[27], Rg = prm[28];
+    int extend = 0;
     double x = st[0], y = st[1], psi = st[2], phi = st[3], fuel = st[4];
     double turned = 0.0, prev_psi = psi;
     int lane = -1;
@@ -99,7 +102,22 @@ int plan_path(int kind, const double *prm, const double *st, const double *tgt,
                     if (kind == SWEEP) { lane = 0; lanes_phase = 1; }
                     else done = 1;
                 } else {
-                    phi_c = hold(psi, atan2(tgt[1] - y, tgt[0] - x), goto_bank);
+                    /* ruling al (Primitive.command, line for line) */
+                    double dist = hypot(tgt[0] - x, tgt[1] - y);
+                    double sn = sin(psi), cs = cos(psi);
+                    int inside = hypot(tgt[0] - (x - Rg * sn), tgt[1] - (y + Rg * cs)) < Rg ||
+                                 hypot(tgt[0] - (x + Rg * sn), tgt[1] - (y - Rg * cs)) < Rg;
+                    int level = 0;
+                    turned += wrap(psi - prev_psi);   /* signed */
+                    prev_psi = psi;
+                    if (extend) {
+                        if (dist <= esc) level = 1;
+                        else { extend = 0; turned = 0.0; }
+                    } else if (fabs(turned) >= 2.0 * M_PI) {
+                        extend = 1; level = 1;
+                    }
+                    if (!level && inside) level = 1;
+                    phi_c = level ? 0.0 : hold(psi, atan2(tgt[1] - y, tgt[0] - x), goto_bank);
                 }
             }
             if (lanes_phase && !done) {

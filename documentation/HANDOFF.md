@@ -150,7 +150,12 @@ pre-registered in `hypotheses.md`. In short:
   information terms pay in search when denial is hard (H5.8's open
   question).
 
-**Next step: commit, then run sweep A, then sweep B.** From `python/`:
+**Sweep A's first run (Dec 20) found a guidance defect (ruling al): goto
+primitives orbit a target inside their turning circle, and at 0 m/s never
+reach it.** H5.9a came out reversed because of it. The first run is
+archived as `n5_sweep_h59_run1_pre_al.jsonl` and recorded in
+`hypotheses.md`. **Next step: commit, then rerun sweep A, then sweep B.**
+From `python/`:
 
 ```
 set OMP_NUM_THREADS=1
@@ -159,8 +164,8 @@ python -m experiments.n5_sweep 50 4 B
 python -m experiments.n5_sweep score
 ```
 
-About 16 core-hours for A and 32 for B: roughly 4 and 8 hours on 4
-processes. Stop and restart freely; the runner resumes. Do not score a
+Measured on the laptop: about 7 hours for A and 19 for B on 4
+processes (missions average 190 to 233 s each). Stop and restart freely; the runner resumes. Do not score a
 sweep until all of its cells are complete (H5.9, no peeking).
 
 ## Then: N6 rebuilt on its visual layer

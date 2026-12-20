@@ -38,6 +38,11 @@ def wrap(a):
     return math.pi - (math.pi - a) % (2 * math.pi)
 
 
+def goto_radius(cfg):
+    """Turn radius at goto_bank and cruise airspeed (ruling al)."""
+    return cfg.airframe.v_cruise ** 2 / (G0 * math.tan(cfg.mission.goto_bank))
+
+
 def _hold(psi, want, cap, gain=1.5):
     e = wrap(want - psi)
     return max(-cap, min(cap, gain * e))
@@ -131,6 +136,7 @@ class Primitive:
         self.terminal = kind == RETURN
         self.turned = 0.0
         self.prev_psi = psi
+        self.extend = False                 # ruling al: breaking an orbit lock
         if kind in TRANSIT:
             c, r = ctx.cell_of(x, y)
             dc, dr = DIRS[kind]
@@ -193,11 +199,33 @@ class Primitive:
             want = d * math.pi / 2 + d * math.atan((x - lx) / 500.0)
             return _hold(psi, want, m.orbit_bank), True, False
         tx, ty = self.target
-        if math.hypot(tx - x, ty - y) < m.arrive_radius:
+        dist = math.hypot(tx - x, ty - y)
+        if dist < m.arrive_radius:
             if k == SWEEP:
                 self.lane = 0
                 return self.command(x, y, psi)
             return 0.0, False, True
+        # Ruling al: pure pursuit at goto_bank locks into an orbit around a
+        # target inside its turning circle (turn radius ~1.9 km against a
+        # 400 m arrival radius). Wind drifts the orbit off; in still air it
+        # never ends. So: while the target is inside either turning circle,
+        # fly wings level. Backstop: after a full net turn without arriving, fly
+        # wings level to two turn radii, then pursue again.
+        R = goto_radius(self.ctx.cfg)
+        sn, cs = math.sin(psi), math.cos(psi)
+        inside = (math.hypot(tx - (x - R * sn), ty - (y + R * cs)) < R or
+                  math.hypot(tx - (x + R * sn), ty - (y - R * cs)) < R)
+        self.turned += wrap(psi - self.prev_psi)    # signed: estimate jitter cancels
+        self.prev_psi = psi
+        if self.extend:
+            if dist <= 2.0 * goto_radius(self.ctx.cfg):
+                return 0.0, False, False
+            self.extend, self.turned = False, 0.0
+        elif abs(self.turned) >= 2 * math.pi:
+            self.extend = True
+            return 0.0, False, False
+        if inside:
+            return 0.0, False, False
         want = math.atan2(ty - y, tx - x)
         return _hold(psi, want, m.goto_bank), False, False
 
@@ -361,7 +389,7 @@ def plan_path_fast(kind, st, ctx, wind, V_hat, b_hat, g3, mass0):
                     s.landmark_range, s.flow_max_bank, m.primitive_timeout, m.arrive_radius,
                     m.goto_bank, m.orbit_bank, G0, g3.rho, g3.S, g3.cdp, g3.k_ind, g3.p_avail,
                     cfg.propulsion.eta_prop, cfg.propulsion.bsfc, mass0,
-                    m.covariance_max_turn], float)
+                    m.covariance_max_turn, 2.0 * goto_radius(cfg), goto_radius(cfg)], float)
     stv = np.array([st.x, st.y, st.psi, st.phi, st.fuel], float)
     tgt = np.array(prim.target if prim.target is not None else (0.0, 0.0), float)
     lanes = np.array(prim.lanes if kind == SWEEP else [(0, 0, 0)] * 3, float).ravel()
