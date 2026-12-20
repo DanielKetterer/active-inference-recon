@@ -1,15 +1,22 @@
-# Handoff: back on the spec (Dec 19 2026)
+# Handoff: N5 run 3 in progress, N7 next (Dec 20 2026)
 
-Read this first. It replaces the N6/N6b Flight lab handoff, which is kept in
-git history at `b546d11`.
+Read this first. Earlier handoffs are in git history (`b546d11` for the
+N6/N6b Flight lab, `039b6fd` for the Dec 19 realignment).
 
 The project is defined by the original spec ("Spec: Active inference for
 GPS-denied reconnaissance", Dec 18 2026) and by
 [mathematical_model.md](mathematical_model.md), whose sec. 11 records every
-accepted departure from it (rulings a to aj). Where this file and the spec
+accepted departure from it (rulings a to am). Where this file and the spec
 disagree, the spec wins unless a ruling says otherwise.
 
-## Why this rewrite
+**Where things stand, in one paragraph.** N1 to N4 are done. N5's spec
+sweeps are pre-registered as H5.9 and the third run of sweep A is running
+on Daniel's laptop (114 of 800 missions at 09:44 Dec 20, about 7 hours in
+all); runs 1 and 2 were stopped by defects found on the way (rulings al and
+am) and are archived. N6 waits for N5's results. **N7 starts now, alongside
+N5** (decision below). N8 and N9 follow the spec.
+
+## The Dec 19 realignment (why the roadmap reads as it does)
 
 A review on Dec 19 2026 found three drifts:
 
@@ -45,10 +52,10 @@ milestone is checked against the spec's own tests before it is called done.
 | N2 navigation filter | done, two tests amended | a (orbit test), m (NEES: never overconfident) |
 | N3 search map | done, model amended | o, p (footprint geometry, quadrature) |
 | N4 mission EFE | done, scene tests mostly fail | see checklist; failures are recorded as strict xfails |
-| N5 mission comparison | **partial** | H5.1 to H5.8 done; spec sweeps and statistics outstanding |
-| N6 viewer and page | **not done to spec** | exploratory Flight lab exists; to be pared to its visual layer, then rebuilt on schema 1.0 |
+| N5 mission comparison | **partial** | H5.1 to H5.8 done; H5.9 (spec sweeps) pre-registered; sweep A run 3 running, sweep B after it |
+| N6 viewer and page | **not done to spec; waits for N5** | exploratory Flight lab exists; to be pared to its visual layer, then rebuilt on schema 1.0 |
 | N6b play mode | **parked** | not in the spec; archived with the exploratory lab |
-| N7 6-DOF dynamics | not started | spec definition below |
+| N7 6-DOF dynamics | **next, alongside N5** | plan below; config already holds the generic coefficients and scaled inertias |
 | N8 tactical level | not started | spec definition below |
 | N9 reflex level | not started | spec definition below |
 
@@ -107,68 +114,173 @@ away (spec rule 8).
 ### N7, N8, N9 (open)
 All tests as listed in the spec.
 
-## Next: finish N5
+## N5: what is running and what to do when it finishes
 
-### Why the sweeps come before anything else
+### What H5.9 is
 
-The H5.8 headline (full 30 targets, goal-only 39, CE 38; CE lowest threat
-dwell at 96 s) was measured where the belief barely matters. Across all 80
-H5.8 missions there were no mission failures, every agent landed within
-about 1 kg of its reserve, and landing error was about 2 m. The spec's
-sweeps exist to find the regime where uncertainty costs something ("report
-the worst decile, because the maze showed that information seeking pays
-most in bad cases").
+The spec's sweeps, under ruling ak: 90-minute missions on a scenario
+family (`generate_crossing`, layout `inside`) with one jammed zone two
+cells from base, the intel inside it, and threats on or beyond its edge.
+12 cells (sweep A: wind 0, 10, 20, 25 m/s at a 20 km zone and 20% flow
+dropout; sweep B: zone 15, 20, 25 km x dropout 0, 20%, 50% at 20 m/s),
+seeds 0 to 49, four agents paired by seed, bootstrap 95% intervals,
+medians and worst deciles. H5.9-M (the full agent's median time in zone
+at least 5%) gates every cell. Primary hypotheses: a, CE failures rise
+with wind (the spec's N5 test); b, risk under the covariance cuts threat
+dwell when denial is hard (CE minus goal-only); c, the information terms
+pay in search when denial is hard (full minus goal-only, H5.8's open
+question). Full text: `hypotheses.md`, "N5 sweeps. H5.9".
 
-Do **not** revisit `pref_detect` or the information weights before the
-sweeps. That would be tuning on the regime where information is least
-expected to pay. If the full agent still trails after the sweeps, report it.
+### Why sweep A is on its third run
 
-One structural question is worth a ruling after the sweeps, not before:
-goal-only already gets the instrumental value of information (risk is
-computed under the predicted covariance), so full minus goal-only isolates
-the direct IG_nav bonus. Rulings r and w found log-det IG_nav is
-scale-free and pays for shrinking uncertainty no decision needs.
+- **Run 1 (complete, scored, superseded):** H5.9a came out reversed
+  because every 0 m/s failure was a guidance defect. Pure pursuit at
+  goto_bank (turn radius about 1.9 km) orbits a target inside its turning
+  circle and never meets the 400 m arrival radius in still air
+  (**ruling al**). Archived: `results/n5_sweep_h59_run1_pre_al.jsonl`.
+- **Run 2 (stopped at 239, not scored):** a pilot seed showed agents
+  burning fuel on straight transits late in missions. Cell values ignored
+  threats, so cells under threats inflated the fuel shadow price and the
+  return forfeit (**ruling am**: cell values pay the threat exposure of
+  sweeping them). Archived: `results/n5_sweep_h59_run2_partial_pre_am.jsonl`.
+- **Before run 3:** pilot seed 1001 at 0 and 25 m/s found that al's first
+  version flipped between running out and pursuing under estimate noise
+  (**al revised**: decide the run-out once per goto). A built
+  `hard_corner` scenario found nothing further.
+- Each amendment was written into `hypotheses.md` before the next run.
+  Design, seeds and hypotheses are unchanged since the pre-registration.
 
-### Ruling ak and H5.9 (Dec 19 2026): ready to run
+### When run 3 finishes
 
-Ruling ak is recorded in `mathematical_model.md` sec. 11 and H5.9 is
-pre-registered in `hypotheses.md`. In short:
+1. The runner prints its score. Then score H5.9-M and H5.9a by hand as in
+   the run-1 record in `hypotheses.md` (paired failure difference, 25
+   minus 0 m/s, bootstrap CI). H5.9b and c need sweep B.
+2. Commit `results/n5_sweep_h59.jsonl` (it is local to the laptop until
+   then).
+3. Run sweep B: `python -m experiments.n5_sweep 50 4 B` (about 19 hours on
+   4 processes; 6 processes may cut it 20 to 30%). Score once, after all
+   of B's cells are done (no peeking).
+4. Write N5 up honestly, including runs 1 and 2. Then N6.
 
-- 90-minute missions on a new scenario family, `generate_crossing`
-  (layout `inside`): one jammed zone two cells from the base, the intel
-  inside it, threats on or beyond its edge. Settings in `config.Sweep`;
-  tests in `tests/test_n5_sweep.py`.
-- Why this layout: on the plain generator, 90-minute missions barely
-  entered a zone. With the intel behind the zone and threats on its core,
-  the full agent flanked the zone under GPS (median time in zone 0 to 5%).
-  With the intel inside, the pilot's median time in zone is 31 to 67%.
-- 12 cells (sweep A: wind; sweep B: zone size x flow dropout), seeds 0 to
-  49, four agents. Paired bootstrap intervals, medians and worst deciles.
-- H5.9-M (time in zone >= 5%) gates every cell. Primary hypotheses: a,
-  CE failures rise with wind (the spec's N5 test); b, the covariance in
-  the risk terms reduces threat dwell when denial is hard; c, the
-  information terms pay in search when denial is hard (H5.8's open
-  question).
+### Tools built for N5 (use them for every level)
 
-**Sweep A has been restarted twice (Dec 20).** Run 1 found a guidance
-defect (ruling al: goto primitives orbit a target inside their turning
-circle; at 0 m/s they never reach it), which reversed H5.9a. Run 2 was
-stopped when a pilot seed showed that cell values ignored threats, which
-inflated the shadow price and the return forfeit and made agents burn fuel
-on transits (ruling am). Both runs are archived and recorded in
-`hypotheses.md`. **Next step: commit, then run sweep A a third time, then sweep B.**
-From `python/`:
+- `experiments/n5_compare.py`: re-fly one seed with all four agents and
+  draw tracks, beliefs, 95% ellipses, swept cells, targets, position error
+  and fuel. Checks the re-flight against the sweep record. Re-fly on the
+  machine that ran the sweep (`-march=native` rounding).
+  `python -m experiments.n5_compare z20_w25_d0.2 7`
+- `experiments/n5_scenarios.py`: deliberately built scenarios, flown with
+  `python -m experiments.n5_compare custom:hard_corner 0`.
+- `tools/setup_windows.bat` and `tools/check_c.bat`: conda env with gcc,
+  and a single-process rebuild of the C loops. Run `check_c.bat` after any
+  change to `mission/*.c` and before a parallel run: four processes
+  rebuilding at once on Windows can drop some to the NumPy path.
 
-```
-set OMP_NUM_THREADS=1
-python -m experiments.n5_sweep 50 4 A
-python -m experiments.n5_sweep 50 4 B
-python -m experiments.n5_sweep score
-```
+### What N5 taught about this codebase (guards for N7 to N9)
 
-Measured on the laptop: about 7 hours for A and 19 for B on 4
-processes (missions average 190 to 233 s each). Stop and restart freely; the runner resumes. Do not score a
-sweep until all of its cells are complete (H5.9, no peeking).
+- **Every defect found was a mismatch between parts:** guidance against
+  arrival radius, cell values against in-horizon costs, a noiseless model
+  against noisy flight. Look for these first at every new boundary.
+- **Pilot before any sweep:** fly a few seeds outside the sweep and one
+  built hard case through the compare tool, and look at the pictures.
+  Three defects were caught this way, each before it cost a night.
+- **Tests must be able to fail:** the first regression test for al's
+  revision passed on the old code too and was replaced. Run new tests
+  against the previous commit (a `git worktree` makes this cheap).
+- **Measured cost on the laptop:** 181 to 233 s per planning mission,
+  about 2x the sandbox. Budget from that.
+
+## Now: N7, alongside N5
+
+### Why N7 now, before N6
+
+The spec's dependency diagram: "N7 depends only on N1, so it can run
+alongside." Its instruction 2 says to finish N1 to N6 first so the
+mission level stands as a finished portfolio piece. That is scope
+discipline, not a dependency. **Decided by Daniel, Dec 20 2026:** N6 waits
+for N5's results (its scenes need them), so N7 proceeds now. N6 is still
+release 1 and still comes before N8. N7 touches no mission-level code, so
+it cannot disturb the running sweep. If N7 work needs any shared file
+(`config.py`, `world/wind.py`), commit those changes only after the sweep
+run finishes, so the code that produced the results stays the committed
+code.
+
+### What already exists
+
+- `config.Aero`: the Beard and McLain Aerosonde coefficient set (lift,
+  drag, pitch, roll, yaw, side force, control derivatives, stall blend),
+  source "bm". `config.Limits`: bank, load factor, stall margin, surface
+  limits (25 deg), surface rate (60 deg/s), servo time constant (0.05 s),
+  throttle rate. All marked assumed with ranges.
+- `config.derived()`: wing area from the Aerosonde aspect ratio at the
+  Reaper span; inertias scaled by (m b^2): Jx 17,190, Jy 23,666, Jz 36,677,
+  Jxz 2,510 kg m^2; stall speed at MTOW.
+- `mathematical_model.md` sec. 3.4: quaternion attitude, the same
+  parabolic polar as the 3-DOF model (which is what makes the agreement
+  test meaningful), thrust T = min(P_avail, throttle P_avail) eta_prop / V_a,
+  first-order servos with position and rate limits. Two consequences noted
+  for N9: the roll mode is fast (about 0.2 s), so the "slow escape" comes
+  from turn rate (about 5.5 deg/s at 103 m/s and 45 deg), not roll-in; and
+  a 60 deg break turn at cruise speed is outside the stall margin at MTOW
+  (`test_max_bank_turn_is_not_flyable_at_cruise_at_mtow`, which says N7
+  checks it on the 6-DOF model).
+
+### Deliverables and files (spec)
+
+- `aircraft/dynamics6dof.py`: 12 states (position NED, quaternion,
+  body velocities, body rates) plus actuator states; forces (lift, drag,
+  side force, thrust, gravity) and moments from the derivatives; wind and
+  turbulence through the air-relative velocity, so gusts make real force
+  and moment disturbances; saturation logged. Same fuel model as the 3-DOF
+  model (BSFC, eta_prop), so fuel flow can be compared.
+- `aircraft/autopilot.py`: inner loops for attitude and airspeed hold,
+  turning the 3-DOF commands (bank, airspeed) into surface deflections; a
+  direct attitude and load-factor command path for the reflex level.
+- Tests in `tests/test_n7_*.py`, written before or alongside the code.
+
+### Acceptance tests (spec), each able to fail
+
+1. Trim exists at cruise speed in level flight, surfaces inside limits.
+2. Steady coordinated turns match the 3-DOF turn radius and turn rate
+   within 2%, and its fuel flow within 5%.
+3. Actuator saturation is detected and logged.
+4. Energy is conserved within tolerance in gliding flight with zero drag
+   (an integrator check).
+5. Each emergency maneuver's precomputed funnel contains at least 95% of
+   fresh Monte Carlo trajectories under turbulence.
+
+Plus the existing MTOW finding: the 60 deg break turn at cruise and MTOW
+stalls or breaches the margin on the 6-DOF model.
+
+### Decisions to make early (rule them in sec. 11 before building)
+
+- **Test 5 needs N9's repertoire.** The spec lists funnels under N7 but
+  puts the six maneuvers (continue, break left, break right, pull up,
+  descend, wind-shear escape) in `maneuvers.py`, an N9 file. Options:
+  build the six as closed-loop autopilot modes in N7 and the funnel
+  machinery with them; or close N7 on tests 1 to 4 and move test 5 to N9
+  as a ruling. Recommendation: build the repertoire and funnels in N7,
+  because they test the dynamics and autopilot more than the reflex
+  logic, and N9 then only has to look them up.
+- **Altitude in the agreement test.** The 3-DOF model flies at fixed
+  altitude. A steady coordinated level turn on the 6-DOF model needs a
+  pitch or altitude loop the spec does not list (it names attitude and
+  airspeed hold). Name it and state it in the model doc.
+- **Integrator and rate.** The reflex level runs at 50 to 100 Hz; the
+  servo constant is 0.05 s. RK4 at 100 Hz or finer; the energy test says
+  whether the step is small enough.
+- **Turbulence for funnels.** The existing Dryden model is linear gusts
+  at the 3-DOF level; say whether angular gust components are included and
+  why (rule 4: name the decision it changes).
+- **Compute.** The spec keeps 6-DOF to N9's 60 to 120 s encounters and a
+  few page missions. Funnels are precomputed offline. Do not plan 6-DOF
+  full-mission sweeps.
+
+### Pilot check for N7
+
+Before calling N7 done: plot a few maneuvers and a steady turn against
+the 3-DOF prediction (the compare-tool habit), including one at MTOW and
+one in 25 m/s wind with turbulence.
 
 ## Then: N6 rebuilt on its visual layer
 
@@ -212,17 +324,11 @@ Confirm each file's role when paring; some shared helpers (for example
   step-out (the orbit form never occurred). Scene 4 shows H5.4's stated
   null (CE did not run short). Scenes 5 and 6 appear as stated limitations.
 
-N6 is release 1.
+N6 is release 1. It comes after N5's results and before N8.
 
-## Then: N7, N8, N9 as the spec defines them
+## Then: N8 and N9 as the spec defines them
 
-**N7, 6-DOF dynamics** (depends only on N1): rigid-body model with
-derivatives scaled to Reaper-class mass and span, actuators with position
-and rate limits and logged saturation, an inner-loop autopilot, agreement
-with the 3-DOF model (turn radius and rate within 2%, fuel flow within 5%),
-trim at cruise, an integrator energy check, and the emergency maneuver
-funnels (each contains at least 95% of fresh Monte Carlo trajectories).
-The vertical gust belongs here.
+N7 (above) is where the vertical gust belongs.
 
 **N8, tactical level**: intruders with Markov intent; one IMM per intruder
 (tested against brute-force mode-sequence enumeration, tolerance per ruling
@@ -238,13 +344,47 @@ triggers, the detection-only and no-reflex baselines, the onset-time sweep,
 the ROC study, the "inferred dodge" fixture, the downward-link ablation.
 Microburst cells belong here.
 
-## Open questions carried from N5 (unchanged, now after the sweeps)
+## Open questions
 
-1. Balance of epistemic and pragmatic value (H5.8). After the sweeps.
+Carried from N5, to take up after the sweeps:
+
+1. Balance of epistemic and pragmatic value (H5.8; H5.9c tests it where
+   denial is hard).
 2. Repeat sweeps at about 30% (H5.8c), not yet diagnosed since aj.
 3. H5.6 follow-up: the price of calibration needs a wider zone and an
    any-exit measure.
 4. H5.4 and H5.6 were fixture-only; generated-map versions not run.
+
+Found on Dec 20, recorded, not acted on:
+
+5. **Threat cost is a flat 2 nats/min** (assumed, range 0.5 to 5). One
+   minute inside equals two thirds of a detection, and agents knowingly
+   clip threat edges for a few seconds while sweeping beside them. A
+   constant hazard makes a linear log-survival cost, but its size should
+   scale with what is at stake (the rest of the mission plus the
+   aircraft). A structural ruling after H5.9 and before N8, where hazards
+   are the subject.
+6. **Position uncertainty stays near 80 m** even at 50% flow dropout,
+   against threats kilometres across, so H5.9b's effect may be small at
+   the mission level. If so, frame it as a finding: the belief-aware risk
+   case is expected to be strong at the tactical level, where intruder
+   uncertainty is large relative to separation.
+7. **The lawnmower never reaches the zone in 90 minutes** in the crossing
+   family (it sweeps rows from base, as the spec defines it). State this
+   when reporting the planners against it.
+8. **The Orbit primitive ends on an absolute turn sum**, so heading
+   jitter can end orbits slightly early (al made the goto backstop signed;
+   Orbit was left alone).
+9. **The lawnmower's edge-cell sweep in 25 m/s wind took 632 s** (lane
+   turns blown about at the map edge; predates al).
+10. **Precision is fixed (gamma 64 with a habit prior, ruling ab).** N9's
+    job is precision arbitration, so expect to revisit how it is set.
+
+Before N8, also write **one table of preferences and costs shared by all
+three levels**, in the same units, and a consistency test for each link
+between levels (for example: the encounter cost the tactical level
+reports upward matches what it then incurs). N5's defects were all
+mismatches at boundaries.
 
 ## Running locally (Windows, dell5410)
 
@@ -262,8 +402,10 @@ python -m pytest -q -m "not slow"
   (no torch).
 - C hot loops: the planner compiles `mission/*.c` with `gcc` on first use
   and falls back to NumPy (about 2.5x slower) if `gcc` is not on PATH.
-  Check with `gcc --version`. On Windows, a MinGW-w64 gcc (from MSYS2 or
-  conda-forge) is the usual source; untested on this machine.
+  On the laptop, `tools\setup_windows.bat` installed conda-forge's
+  MinGW-w64 gcc 16.2 into the `recon` env; the loaders use `$CC`
+  (`x86_64-w64-mingw32-gcc.exe` there) and link libgcc statically on
+  Windows. `tools\check_c.bat` rebuilds and reports all three loops.
 - Runners use `multiprocessing.Pool`; the second argument is the process
   count, for example `python -m experiments.n5_grid 20 4`. Every runner
   appends one JSON line per mission and resumes, so long runs can be
@@ -279,6 +421,10 @@ python -m pytest -q -m "not slow"
 | H5.4 | `python -m experiments.n5_headwind 10 2` | about 35 min |
 | H5.6 | `python -m experiments.n5_denied 10 2` | about 8 min |
 | H5.8 grid | `python -m experiments.n5_grid 20 2` | about 2.5 h |
+| H5.9 sweep A | `python -m experiments.n5_sweep 50 4 A` | about 7 h (laptop, 4 processes) |
+| H5.9 sweep B | `python -m experiments.n5_sweep 50 4 B` | about 19 h (laptop, 4 processes) |
+| Score H5.9 | `python -m experiments.n5_sweep score` | seconds |
+| Re-fly one seed | `python -m experiments.n5_compare <cell> <seed>` | about 4 min |
 
 Reproducing earlier stages: `time_cost="constant"` and `commit_bonus=0`
 reproduce N4's decisions exactly; `detect_new_only=False`,
@@ -299,8 +445,12 @@ paths agree to about 1e-9 relative.
 | H5.6 | scene 1: step out of a GPS-denied launch zone to calibrate | full 40/40, CE 0/40; cutoff measure met only as written |
 | H5.7 | re-run after ah, ai | 57% repeat sweeps (aj found) |
 | H5.8 | re-run after aj | planners beat the lawnmower; full 30 < CE 38 < goal-only 39 targets (not significant at 20 scenarios); 30% repeats |
+| H5.9 sweep A, run 1 | before al | H5.9-M passed; H5.9a reversed by the orbit-lock defect; superseded |
+| H5.9 sweep A, run 2 | before am | stopped at 239 of 800, not scored |
+| H5.9 sweep A, run 3 | al (revised) and am | running |
 
-Rulings during N5 (sec. 11): v to aj, all accepted. Summaries are in the
+Rulings during N5 (sec. 11): v to am, all accepted (ak to am on Dec 19
+and 20). Summaries are in the
 model document; the previous handoff at `b546d11` lists them one by one.
 
 ## Working conventions

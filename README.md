@@ -18,10 +18,10 @@ holds the acceptance checklist and the plan; read it first.
 | N2: navigation filter | done (two tests amended: rulings a, m) |
 | N3: search map | done |
 | N4: mission EFE | done; the "calibrate at the edge" orbit never occurred (recorded); landmark detour in 10/20 runs |
-| N5: mission comparison | **partial**: H5.1 to H5.8 run; the spec's sweeps are pre-registered as H5.9 (ruling ak) and ready to run |
+| N5: mission comparison | **partial**: H5.1 to H5.8 run; the spec's sweeps are pre-registered as H5.9 (ruling ak); sweep A's third run is under way (rulings al, am) |
 | N6: viewer and page | **not done to spec**: an exploratory Flight lab exists; it will be pared to its visual layer and rebuilt on replay schema 1.0 |
 | N6b: play mode | parked (not in the spec) |
-| N7: 6-DOF dynamics | not started |
+| N7: 6-DOF dynamics | next, alongside N5 (it depends only on N1; N6 waits for N5's results) |
 | N8: tactical level (IMM, intent, tactical EFE) | not started |
 | N9: reflex level (hazard beliefs, precision arbitration) | not started |
 
