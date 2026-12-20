@@ -113,13 +113,19 @@ class Aero:
     C_L_alpha: float = _p(5.61, "1/rad", src="bm")
     C_L_q: float = _p(7.95, "1/rad", src="bm")
     C_L_delta_e: float = _p(0.13, "1/rad", src="bm")
-    C_D_delta_e: float = _p(0.0135, "1/rad", src="bm")
+    C_D_delta_e: float = _p(0.0135, "1/rad", src="bm", used=False,
+                            note="sec. 11 an (ruled Dec 20 2026): the 6-DOF drag is the "
+                                 "parabolic polar on total C_L, as in the 3-DOF model; "
+                                 "this linear term (negative drag for up-elevator) is dropped")
     C_m_0: float = _p(0.0135, "", src="bm")
     C_m_alpha: float = _p(-2.74, "1/rad", src="bm")
     C_m_q: float = _p(-38.21, "1/rad", src="bm")
     C_m_delta_e: float = _p(-0.99, "1/rad", src="bm")
     stall_blend_M: float = _p(50.0, "", src="bm")
-    stall_alpha0: float = _p(0.47, "rad", src="bm")
+    stall_alpha0: float = _p(0.47, "rad", src="bm", used=False,
+                             note="sec. 11 ao (ruled Dec 20 2026): at 27 deg the 6-DOF lift "
+                                  "rises past C_L_max (reached at 12 deg); the blend centre "
+                                  "is derived from C_L_max instead: derived()['stall_alpha0']")
     C_D_p_aerosonde: float = _p(0.043, "", src="bm", used=False,
                                 note="kept for the record. With it the public "
                                      "speeds and power do not close: "
@@ -482,6 +488,83 @@ class Reflex:
     pi_tactical: float = _p(2.0, "", assumed=(1.0, 4.0))
 
 
+# ------------------------------------------------------------- 6-DOF (N7)
+@dataclass
+class SixDOF:
+    """N7: integrator, autopilot loop design and the emergency repertoire.
+    Rulings an to au (mathematical_model.md sec. 11). The autopilot is
+    successive loop closure (Beard-McLain ch. 6): gains are computed from the
+    model's own transfer-function coefficients at a design point, from the
+    natural frequencies and damping below, and scheduled with dynamic pressure."""
+    integrator: str = _p("rk4", setting="sec. 11 as (ruled Dec 20 2026): RK4 at "
+                         "sim.dt_6dof; the energy test decides whether the step is small "
+                         "enough")
+    va_floor: float = _p(30.0, "m/s", assumed=(20.0, 50.0),
+                         note="thrust = power / max(V_a, va_floor); only guards the "
+                              "division, far below stall")
+    roll_wn: float = _p(3.0, "rad/s", assumed=(1.5, 5.0), note="roll attitude loop")
+    roll_zeta: float = _p(0.9, "", assumed=(0.6, 1.2))
+    roll_ki: float = _p(0.3, "1/s", assumed=(0.0, 1.0),
+                        note="integral on bank error, as a share of kp per second; "
+                             "removes the steady rolling moment of a turn")
+    roll_int_band: float = _p(5 * DEG, "rad", assumed=(2 * DEG, 15 * DEG),
+                              note="the bank integral runs only within this of the target; "
+                                   "integrating through the roll-in overshot a 45 deg command "
+                                   "by 4 deg, settling over 10 s")
+    pitch_wn: float = _p(5.0, "rad/s", assumed=(3.0, 8.0),
+                         note="angle-of-attack loop (elevator), designed on the short-period "
+                              "transfer function; static elevator comes from moment balance")
+    pitch_zeta: float = _p(0.8, "", assumed=(0.6, 1.2))
+    load_ki: float = _p(0.03, "rad/(g s)", assumed=(0.0, 0.2),
+                        note="integral of load-factor error into the alpha command; removes "
+                             "the lift model's small errors (pitch-rate lift, thrust)")
+    alt_wn: float = _p(0.3, "rad/s", assumed=(0.1, 0.6),
+                       note="altitude loop: commands vertical acceleration, turned into a "
+                            "load factor through bank and pitch (sec. 11 ar)")
+    alt_zeta: float = _p(1.0, "", assumed=(0.7, 1.5))
+    alt_ki: float = _p(0.003, "1/s^3", assumed=(0.0, 0.02),
+                       note="integral on altitude error")
+    theta_k: float = _p(1.0, "1/s", assumed=(0.3, 3.0),
+                        note="pitch-hold mode: commanded flight-path rate per radian of pitch "
+                             "error")
+    speed_wn: float = _p(0.15, "rad/s", assumed=(0.05, 0.5),
+                         note="airspeed by throttle; at 0.5 the throttle demand (1.1 per m/s) "
+                              "outran the 0.5/s throttle rate limit and limit-cycled")
+    speed_zeta: float = _p(1.0, "", assumed=(0.7, 1.5))
+    speed_filter_tau: float = _p(5.0, "s", assumed=(2.0, 15.0),
+                                 note="low-pass on the airspeed the throttle loop sees; "
+                                      "unfiltered, it chased gusts (3 m/s swung the throttle "
+                                      "through its whole range) and sat on its rate limit")
+    beta_kp: float = _p(2.0, "", assumed=(0.5, 5.0),
+                        note="rudder per radian of sideslip (sec. 11 ar: sideslip hold)")
+    beta_ki: float = _p(1.0, "1/s", assumed=(0.0, 3.0))
+    yaw_damper: float = _p(1.0, "s", assumed=(0.0, 3.0),
+                           note="rudder per rad/s of washed-out yaw rate")
+    yaw_washout: float = _p(2.0, "s", assumed=(0.5, 5.0))
+    # repertoire (sec. 11 aq: built in N7; the reflex logic that picks one is N9)
+    pullup_pitch_max: float = _p(25 * DEG, "rad", assumed=(15 * DEG, 35 * DEG),
+                                 note="pull up flies max load factor until this pitch, "
+                                      "then holds it")
+    descend_pitch: float = _p(-8 * DEG, "rad", assumed=(-15 * DEG, -4 * DEG))
+    shear_pitch: float = _p(15 * DEG, "rad", assumed=(10 * DEG, 20 * DEG),
+                            note="wind-shear escape pitch target")
+    funnel_T: float = _p(10.0, "s", setting="spec, Reflex: T_h is 3 to 10 s; funnels "
+                         "cover the longest")
+    funnel_dt: float = _p(0.25, "s", assumed=(0.1, 0.5), note="funnel sample interval")
+    funnel_warmup: float = _p(3.0, "s", assumed=(1.0, 10.0),
+                              note="turbulent flight on Continue before a maneuver "
+                                   "starts, so the start state carries gust response")
+    funnel_runs: int = _p(400, "", assumed=(200, 2000))
+    funnel_quantile: float = _p(0.99, "", assumed=(0.95, 0.999),
+                                note="simultaneous radius: this quantile of each build "
+                                     "run's largest Mahalanobis distance over the funnel")
+    funnel_floor: float = _p(1.0, "m", assumed=(0.1, 5.0),
+                             note="added to each axis std, so the start is not singular")
+    funnel_turbulence: str = _p("moderate", setting="sec. 11 at (ruled Dec 20 2026): "
+                                "funnels are built under moderate turbulence; coverage is "
+                                "also checked under light and in calm air")
+
+
 # ---------------------------------------------------------------- simulation
 @dataclass
 class Sim:
@@ -547,6 +630,7 @@ class Config:
     mission: Mission = field(default_factory=Mission)
     tactical: Tactical = field(default_factory=Tactical)
     reflex: Reflex = field(default_factory=Reflex)
+    sixdof: SixDOF = field(default_factory=SixDOF)
     sim: Sim = field(default_factory=Sim)
     sweep: Sweep = field(default_factory=Sweep)
 
@@ -587,6 +671,31 @@ def turbulence_sigma(cfg, intensity="light", h=None):
             w = (h_ft - xs[i]) / (xs[i + 1] - xs[i])
             return ((1 - w) * row[i] + w * row[i + 1]) * FT
     return row[-1] * FT
+
+
+def blended_lift(ae, alpha, alpha0):
+    """Beard-McLain C_L(alpha): linear lift blended into a flat plate by a
+    sigmoid of steepness stall_blend_M centred at +/- alpha0."""
+    import numpy as _np
+    a = _np.asarray(alpha, dtype=float)
+    M = ae.stall_blend_M
+    e1 = _np.exp(_np.clip(-M * (a - alpha0), -50, 50))
+    e2 = _np.exp(_np.clip(M * (a + alpha0), -50, 50))
+    sig = (1 + e1 + e2) / ((1 + e1) * (1 + e2))
+    flat = 2 * _np.sign(a) * _np.sin(a) ** 2 * _np.cos(a)
+    return (1 - sig) * (ae.C_L_0 + ae.C_L_alpha * a) + sig * flat, sig
+
+
+def stall_alpha0(cfg):
+    """Sec. 11 ao: choose the blend centre so the peak of C_L(alpha) is C_L_max."""
+    import numpy as _np
+    from scipy.optimize import brentq
+    ae = cfg.aero
+    grid = _np.linspace(0.0, 0.6, 6001)
+
+    def peak_minus(a0):
+        return blended_lift(ae, grid, a0)[0].max() - ae.C_L_max
+    return brentq(peak_minus, 0.05, 0.5, xtol=1e-12)
 
 
 def derived(cfg=None):
@@ -631,6 +740,9 @@ def derived(cfg=None):
     out["L_over_D_cruise"] = (W * af.v_cruise / p_req(af.v_cruise), "W V / P_req")
     out["fuel_flow_cruise"] = (p_req(af.v_cruise) / pr.eta_prop * pr.bsfc,
                                "P_req / eta_prop * bsfc")
+    out["stall_alpha0"] = (stall_alpha0(cfg),
+                           "blend centre at which the peak of the blended C_L(alpha) "
+                           "equals C_L_max (sec. 11 ao)")
     out["v_stall_mtow"] = (math.sqrt(2 * af.mass_mtow * G0 / (rho * S * ae.C_L_max)),
                            "level, at MTOW")
     out["v_min_power"] = (math.sqrt(2 * W / (rho * S)) * (k_ind / (3 * cdp)) ** 0.25,

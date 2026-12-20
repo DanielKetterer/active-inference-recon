@@ -1,0 +1,297 @@
+{
+ "runs": 400,
+ "build_seed": 7001,
+ "fresh_seed": 7002,
+ "turbulence_built": "moderate",
+ "T": 10.0,
+ "rows": [
+  {
+   "mass": "closure",
+   "maneuver": "continue",
+   "radius": 3.1511208023553596,
+   "surface_saturated_share": 0.0,
+   "throttle_saturated_share": 0.785,
+   "aileron_position_s": 0.0,
+   "elevator_position_s": 0.0,
+   "end_mean_along_cross_climb": [
+    1025.5,
+    -3.2,
+    0.1
+   ],
+   "end_std": [
+    21.3,
+    25.0,
+    2.2
+   ],
+   "end_airspeed": 102.44402528758312,
+   "max_alpha_deg": 3.8593207368383706,
+   "inside_moderate": 0.995,
+   "inside_light": 1.0,
+   "inside_calm": 1.0
+  },
+  {
+   "mass": "closure",
+   "maneuver": "break_left",
+   "radius": 3.500065565238423,
+   "surface_saturated_share": 1.0,
+   "throttle_saturated_share": 0.6675,
+   "aileron_position_s": 0.43447500000000017,
+   "elevator_position_s": 0.03532500000000001,
+   "end_mean_along_cross_climb": [
+    701.0,
+    -585.0,
+    -8.2
+   ],
+   "end_std": [
+    26.8,
+    22.2,
+    6.5
+   ],
+   "end_airspeed": 103.29359342005209,
+   "max_alpha_deg": 9.135705982518116,
+   "inside_moderate": 0.985,
+   "inside_light": 1.0,
+   "inside_calm": 1.0
+  },
+  {
+   "mass": "closure",
+   "maneuver": "break_right",
+   "radius": 3.6154307293960146,
+   "surface_saturated_share": 1.0,
+   "throttle_saturated_share": 0.6675,
+   "aileron_position_s": 0.4335000000000002,
+   "elevator_position_s": 0.035725000000000014,
+   "end_mean_along_cross_climb": [
+    705.4,
+    580.2,
+    -7.8
+   ],
+   "end_std": [
+    26.6,
+    22.1,
+    6.2
+   ],
+   "end_airspeed": 103.27831131935149,
+   "max_alpha_deg": 9.158343551022346,
+   "inside_moderate": 0.9825,
+   "inside_light": 1.0,
+   "inside_calm": 1.0
+  },
+  {
+   "mass": "closure",
+   "maneuver": "pull_up",
+   "radius": 3.2169155366517477,
+   "surface_saturated_share": 1.0,
+   "throttle_saturated_share": 0.6675,
+   "aileron_position_s": 0.0,
+   "elevator_position_s": 0.2633750000000001,
+   "end_mean_along_cross_climb": [
+    882.7,
+    -2.7,
+    256.1
+   ],
+   "end_std": [
+    16.0,
+    23.0,
+    15.1
+   ],
+   "end_airspeed": 78.28724959846198,
+   "max_alpha_deg": 8.619872486032573,
+   "inside_moderate": 0.9875,
+   "inside_light": 1.0,
+   "inside_calm": 1.0
+  },
+  {
+   "mass": "closure",
+   "maneuver": "descend",
+   "radius": 3.0961013015239525,
+   "surface_saturated_share": 1.0,
+   "throttle_saturated_share": 1.0,
+   "aileron_position_s": 0.0,
+   "elevator_position_s": 0.0,
+   "end_mean_along_cross_climb": [
+    1061.0,
+    -3.4,
+    -143.8
+   ],
+   "end_std": [
+    20.4,
+    25.7,
+    12.3
+   ],
+   "end_airspeed": 112.51869224667938,
+   "max_alpha_deg": 3.473100136988053,
+   "inside_moderate": 0.9875,
+   "inside_light": 1.0,
+   "inside_calm": 1.0
+  },
+  {
+   "mass": "closure",
+   "maneuver": "shear_escape",
+   "radius": 3.1464828739998225,
+   "surface_saturated_share": 1.0,
+   "throttle_saturated_share": 0.6675,
+   "aileron_position_s": 0.0,
+   "elevator_position_s": 0.2633750000000001,
+   "end_mean_along_cross_climb": [
+    951.1,
+    -3.0,
+    166.6
+   ],
+   "end_std": [
+    14.8,
+    23.9,
+    14.4
+   ],
+   "end_airspeed": 88.91205505512336,
+   "max_alpha_deg": 7.906388193057236,
+   "inside_moderate": 0.9875,
+   "inside_light": 1.0,
+   "inside_calm": 1.0
+  },
+  {
+   "mass": "mtow",
+   "maneuver": "continue",
+   "radius": 3.144586131369246,
+   "surface_saturated_share": 0.0,
+   "throttle_saturated_share": 0.8425,
+   "aileron_position_s": 0.0,
+   "elevator_position_s": 0.0,
+   "end_mean_along_cross_climb": [
+    1023.5,
+    -3.3,
+    0.2
+   ],
+   "end_std": [
+    19.2,
+    25.3,
+    2.1
+   ],
+   "end_airspeed": 102.15160672676512,
+   "max_alpha_deg": 5.132373816913773,
+   "inside_moderate": 0.995,
+   "inside_light": 1.0,
+   "inside_calm": 1.0
+  },
+  {
+   "mass": "mtow",
+   "maneuver": "break_left",
+   "radius": 3.842904925495497,
+   "surface_saturated_share": 1.0,
+   "throttle_saturated_share": 0.655,
+   "aileron_position_s": 0.40007500000000024,
+   "elevator_position_s": 0.039275000000000004,
+   "end_mean_along_cross_climb": [
+    783.6,
+    -536.8,
+    -47.2
+   ],
+   "end_std": [
+    25.8,
+    28.3,
+    5.3
+   ],
+   "end_airspeed": 106.28904597873512,
+   "max_alpha_deg": 9.272840897734682,
+   "inside_moderate": 0.99,
+   "inside_light": 1.0,
+   "inside_calm": 1.0
+  },
+  {
+   "mass": "mtow",
+   "maneuver": "break_right",
+   "radius": 4.14534154689112,
+   "surface_saturated_share": 1.0,
+   "throttle_saturated_share": 0.655,
+   "aileron_position_s": 0.39880000000000027,
+   "elevator_position_s": 0.03912500000000001,
+   "end_mean_along_cross_climb": [
+    787.3,
+    531.6,
+    -46.6
+   ],
+   "end_std": [
+    24.4,
+    27.6,
+    5.5
+   ],
+   "end_airspeed": 106.25281425929083,
+   "max_alpha_deg": 9.295260801011823,
+   "inside_moderate": 0.9925,
+   "inside_light": 1.0,
+   "inside_calm": 1.0
+  },
+  {
+   "mass": "mtow",
+   "maneuver": "pull_up",
+   "radius": 3.1862457174507886,
+   "surface_saturated_share": 1.0,
+   "throttle_saturated_share": 0.655,
+   "aileron_position_s": 0.0,
+   "elevator_position_s": 0.22545000000000004,
+   "end_mean_along_cross_climb": [
+    906.0,
+    -2.8,
+    223.4
+   ],
+   "end_std": [
+    15.6,
+    23.5,
+    14.2
+   ],
+   "end_airspeed": 80.46347077826478,
+   "max_alpha_deg": 9.188791077275932,
+   "inside_moderate": 0.9825,
+   "inside_light": 1.0,
+   "inside_calm": 1.0
+  },
+  {
+   "mass": "mtow",
+   "maneuver": "descend",
+   "radius": 3.099978136622043,
+   "surface_saturated_share": 1.0,
+   "throttle_saturated_share": 1.0,
+   "aileron_position_s": 0.0,
+   "elevator_position_s": 0.0,
+   "end_mean_along_cross_climb": [
+    1062.5,
+    -3.5,
+    -154.0
+   ],
+   "end_std": [
+    17.7,
+    26.0,
+    12.0
+   ],
+   "end_airspeed": 113.7148435612957,
+   "max_alpha_deg": 4.7247432716769895,
+   "inside_moderate": 0.9875,
+   "inside_light": 1.0,
+   "inside_calm": 1.0
+  },
+  {
+   "mass": "mtow",
+   "maneuver": "shear_escape",
+   "radius": 3.183943306854595,
+   "surface_saturated_share": 1.0,
+   "throttle_saturated_share": 0.655,
+   "aileron_position_s": 0.0,
+   "elevator_position_s": 0.22210000000000005,
+   "end_mean_along_cross_climb": [
+    958.9,
+    -3.0,
+    145.9
+   ],
+   "end_std": [
+    13.6,
+    24.3,
+    13.9
+   ],
+   "end_airspeed": 89.7438257691964,
+   "max_alpha_deg": 8.692983185729096,
+   "inside_moderate": 0.985,
+   "inside_light": 1.0,
+   "inside_calm": 1.0
+  }
+ ]
+}

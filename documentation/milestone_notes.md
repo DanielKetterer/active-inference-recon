@@ -472,3 +472,68 @@ fewest targets of the three planners. Its information terms buy
 calibration and map certainty, which saved it in the threat-drift scene,
 but on open search they cost detections. N5 ends with that tension stated,
 not resolved.
+
+## N7. 6-DOF dynamics (Dec 20 2026, branch `n7-6dof`)
+
+Built alongside N5's sweep (Daniel's decision, Dec 20). Rulings an to au
+were made before any code; av to ax were found while building and are
+built pending Daniel's ruling (model sec. 11).
+
+**Spec acceptance tests.**
+
+| Test | Result |
+|---|---|
+| 1. Trim at cruise, level, surfaces inside limits | pass: alpha 2.0 deg, elevator -4.7 deg, throttle 0.63 at closure mass; 3.0, -7.6, 0.69 at MTOW; residual 0 |
+| 2. Steady coordinated turns: radius and rate within 2%, fuel within 5% | pass: 30 and 45 deg at both masses, radius +0.9 to +1.1%, rate -0.9 to -1.1%, fuel -0.1 to -0.3% |
+| 3. Saturation detected and logged | pass: rate and position limits per actuator, with first times |
+| 4. Energy conserved in a zero-drag glide | pass: 1e-11 at 0.01 s while trading 480 m for 38 m/s; fourth-order convergence |
+| 5. Funnels contain at least 95% of fresh Monte Carlo runs | pass: six maneuvers, closure mass and MTOW, 400 runs each; fresh coverage 0.983 to 0.995 under moderate turbulence, 1.000 under light and calm |
+| (R1 finding) 60 deg break turn at cruise and MTOW | pass, on the 6-DOF model: the stall margin binds (2.0 g needed, about 1.9 g allowed) and the aircraft sinks about 100 m; at closure mass the same command holds |
+
+Added beyond the spec's list, each for a boundary N5 taught me to check:
+level-trim fuel flow equals the 3-DOF model's (0.01%); one 3-DOF command
+sequence flown through both models in a crosswind ends within 3% of
+distance flown (a bank-sign or frame error misses by kilometres); the
+torque-free rotation and the moment response test the rotational equations
+apart from the aerodynamics.
+
+**Each test can fail.** `tools/n7_mutants.py` applies 11 deliberate defects
+(Beard-McLain drag, Euler integration, a dropped inertia coupling in two
+places, eta counted twice, no rate-limit logging, no sideslip hold, no
+stall-margin cap, a 3 deg elevator limit, the funnel radius calibrated on
+its own fitting runs, the 3-DOF bank sign unflipped). All are caught. On
+the first pass two were not: the torque-free test cannot see the Jxz
+moment term (it has no moments), and my MTOW test counted a command
+*above* the margin as "binding". Both tests were strengthened.
+
+**Demo:** `python -m demos.demo_n7` writes `figures/n7_demo.png`. The
+funnels are built offline by `python -m experiments.n7_funnels` (about
+90 s) into `results/n7_funnels.npz` and `.json`.
+
+**What surprised me.**
+
+- My first autopilot, the textbook pitch-attitude altitude hold, diverged
+  in a 30 deg bank. In a bank, the elevator also tightens the turn, and
+  pitch attitude no longer measures the flight path. Making the elevator a
+  load-factor loop fixed it, and that loop is also the reflex level's
+  direct path and the natural place to enforce the stall margin (av).
+- Holding sideslip at zero does not give the 3-DOF model's turn rate: the
+  aileron and rudder deflections a steady turn needs make a side force, and
+  the turn comes out 0.9% slow (0.1% with those terms zeroed). Inside the
+  tolerance, and kept, but it is a real difference between "coordinated"
+  in the two models (ax).
+- The 6-DOF aircraft rolls in faster than the 3-DOF model says (90% of a
+  45 deg bank in 1.25 s against 2.3 s), and a break turn holds the aileron
+  at its limit for about half a second. At MTOW the break turn is a
+  descending turn, about 47 m in 10 s. N9's funnels must be computed on a
+  mass grid; a closure-mass funnel does not contain the MTOW break turn.
+- The funnel's first coverage check came in at 0.94 to 0.98 on fresh runs
+  against a 0.99 target. The radius had been calibrated on the runs that
+  fit the covariance. Split-conformal calibration fixed it without
+  widening anything by hand (aw).
+
+**Not done, as stated limitations:** funnels exist at cruise speed and two
+masses only (N9 needs a speed and mass grid); no angular gusts (sized in
+sec. 4.1); no microburst cells (N9); inertias do not change with fuel; the
+autopilot reads attitude, rates, altitude and sideslip without sensor
+error. Merging waits for sweep A run 3's results to be committed.

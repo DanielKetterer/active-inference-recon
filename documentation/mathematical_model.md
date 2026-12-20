@@ -112,26 +112,94 @@ honest options:
   reduces to about -w_h / V, and the scene becomes a sinking-air escape, not
   a shear escape.
 
-### 3.4 6-DOF model (N7)
+### 3.4 6-DOF model (N7, as built)
 
-This is the Beard-McLain rigid-body model with quaternion attitude.
-Forces and moments come from the coefficient set in `config.Aero` (C_D_p
-from sec. 3.2), using the same parabolic polar as the 3-DOF model, which is
-what makes the N7 agreement test meaningful. Thrust is
-T = min(P_avail, throttle * P_avail) * eta_prop / V_a. The actuators are
-first-order servos with position and rate limits. Inertias are the
-Aerosonde's scaled by (m b^2)_Reaper / (m b^2)_Aerosonde: Jx = 17,190,
-Jy = 23,666, Jz = 36,677, Jxz = 2,510 kg m^2.
+This is the Beard-McLain rigid-body model with quaternion attitude, in NED
+position and FRD body axes (`aircraft/dynamics6dof.py`), batched over runs
+so that a single flight and a 400-run funnel use the same code. Forces and
+moments come from the coefficient set in `config.Aero`, with three
+departures ruled before any code (sec. 11 an to ap):
 
-Two consequences to carry into N9:
+- **Drag (an):** C_D = C_D_p + k_i C_L^2 on the *total* C_L (angle of
+  attack, pitch rate and elevator), the 3-DOF polar. Beard-McLain's polar on
+  the angle-of-attack lift plus a linear elevator-drag term differs from it
+  by 3.9% at cruise trim at closure mass and 5.4% at MTOW, which would have
+  used up the 5% fuel-flow tolerance on a modeling choice. Through stall,
+  drag follows the linear lift (as in Beard-McLain), so it rises.
+- **Stall (ao):** the lift blend's centre alpha0 is derived so the peak of
+  C_L(alpha) is C_L_max = 1.40: alpha0 = 15.9 deg, peak at 13.1 deg.
+  Beard-McLain's 27 deg let lift pass C_L_max by more than 0.5.
+- **Thrust (ap):** T = throttle P_thrust / max(V_a, va_floor), where
+  P_thrust = P_max sigma^n eta_prop is `derived()["power_available"]`. This
+  section first wrote a second factor eta_prop, which would have made
+  thrust 20% low. Fuel flow = throttle P_thrust / eta_prop * bsfc, the
+  3-DOF fuel model.
 
-- The roll mode is fast (time constant about 0.2 s from these derivatives).
-  The "slow escape" comes from turn rate: at 103 m/s and 45 deg, the
-  aircraft turns about 5.5 deg/s. It does not come from roll-in time.
-- At MTOW, a 60 deg break turn at cruise speed is inside the stall margin
-  (`test_max_bank_turn_is_not_flyable_at_cruise_at_mtow`). The break turn's
-  funnel must be computed at the current mass and speed, and the repertoire
-  may need to trade bank for speed.
+Wind enters through the air-relative velocity,
+V_a,b = v_b - (R^T w_ned + gust_b), so gusts make real force and moment
+disturbances through alpha and beta. Actuators are first-order servos
+(servo_tau) with position and rate limits; the throttle uses the same form
+with its own rate limit. Every step records, per run and actuator, time at
+the position limit, time rate-limited and the first time of each
+(`SaturationLog`). Integration is RK4 at `sim.dt_6dof` = 0.01 s with the
+quaternion renormalized after each step (sec. 11 as); the zero-drag energy
+test holds to 1e-11 and the error falls about 19x per halved step.
+Inertias are the scaled values (Jx = 17,190, Jy = 23,666, Jz = 36,677,
+Jxz = 2,510 kg m^2), held fixed as fuel burns; mass is not.
+
+At cruise and mission altitude the model trims at alpha 2.0 deg, elevator
+-4.7 deg, throttle 0.63 (closure mass) and 3.0, -7.6, 0.69 (MTOW), and
+level-trim fuel flow equals the 3-DOF model's to 0.01%.
+
+**Autopilot (`aircraft/autopilot.py`; sec. 11 ar, av).** Successive loop
+closure, gains from the model's own transfer-function coefficients at the
+design point (cruise, closure mass), scheduled with dynamic pressure:
+
+    roll       da = kp (phi_c - phi) - kd p + ki int(e_phi)   (integral only
+               within roll_int_band of the target)
+    sideslip   dr = -kb beta - kbi int(beta) + kyd (r - r_washout)
+    load       elevator tracks a normal load factor n_c: the alpha that
+               gives n_c from the lift model, plus an integral on n error;
+               static elevator from moment balance at that alpha; PD on
+               alpha and pitch rate from the short-period transfer function
+    altitude   n_c = (1 + hdd_c / g) / (cos phi cos theta),
+               hdd_c = wn^2 e_h - 2 zeta wn hdot + ki int(e_h)
+    pitch hold n_c turning the flight path toward theta_c
+    airspeed   throttle PI on low-passed measured airspeed (1 + k) V_a
+
+n_c is limited to [0, load_factor_max] and to the stall margin:
+C_L <= C_L_max / stall_margin^2 at the current dynamic pressure and mass.
+The 3-DOF commands (bank, airspeed) map to {phi: -phi_c, V, h}
+(`from_3dof`): the 3-DOF heading runs counter-clockwise, so its positive
+bank is a left turn and FRD's is a right turn. A test flies one command
+sequence through both models in a crosswind and requires the tracks to
+meet.
+
+**Emergency repertoire (`aircraft/maneuvers.py`; sec. 11 aq).** Continue;
+break left and right (full power, altitude hold, bank as far as the stall
+margin allows, capped at bank_max); pull up (full power, wings level,
+pitch toward 25 deg, which flies the maximum load factor the margin allows
+until near it); descend (pitch -8 deg, airspeed held); wind-shear escape
+(full power, wings level, pitch 15 deg). Each funnel (sec. 11 aw) is built
+from 400 Monte Carlo runs at one mass and speed under moderate turbulence:
+3 s of turbulent Continue, then 10 s of the maneuver, positions in the
+start-heading frame. Half the runs fit a mean and covariance per 0.25 s
+sample; the other half set one simultaneous Mahalanobis radius at their
+99th percentile.
+
+Consequences to carry into N9, measured on this model:
+
+- The roll mode is fast (about 0.19 s). With the autopilot, a 45 deg bank
+  is 90% reached in 1.25 s (the 3-DOF lag takes 2.3 s), and a break turn
+  holds the aileron at its limit for about 0.5 s. The "slow escape" comes
+  from turn rate (5.5 deg/s at 103 m/s and 45 deg), not roll-in.
+- At MTOW and cruise, a 60 deg level turn needs about 2.0 g against about
+  1.9 g inside the stall margin, and about 118% of available power. Flown
+  with altitude hold at full power, the margin binds and the aircraft
+  sinks about 100 m before speed builds. The break turn at MTOW therefore
+  sinks about 47 m in 10 s; at closure mass it holds within about 8 m.
+- Funnels depend on mass: a closure-mass funnel does not contain the MTOW
+  break turn (test). N9 needs funnels on a mass (and speed) grid.
 
 ---
 
@@ -147,6 +215,16 @@ MIL-F-8785C forms with L_u = L_v = L_w = 1750 ft:
 
 H_w has the same form as H_v. The intensities come from Figure 7 at
 mission altitude: light (1e-2) is 1.11 m/s and moderate (1e-3) is 2.22 m/s.
+
+**N7 (sec. 11 at).** The 6-DOF model takes u, v and w gusts in body axes
+(`world/gust3d.py`, which reuses `wind.py`'s filters without editing it),
+one independent gust state per run, started stationary. Angular gust
+components are left out. Their size, from the MIL-F-8785C p_g form as
+given in secondary sources (which differ by up to 2x in variance
+normalization): under moderate turbulence sigma_p is about 0.028 rad/s,
+an rms rolling moment of 1.9% of aileron authority, half the 3.8% that the
+kept sideslip gust makes. The decision they would change is funnel width;
+at this share the roll loop rejects them.
 The filters are discretized exactly (zero-order hold on the state-space
 form), so the N1 spectrum test checks physics, not integration error.
 
@@ -621,6 +699,31 @@ comparison on generated maps.
 - The aircraft's airspeed hold closes on its own air-data sensor, so true airspeed is V_cmd / (1 + k). The agent commands, and knows, only the measured airspeed.
 - Fuel burned is read from a fuel gauge, which the agent knows exactly.
 
+### Ruled Dec 20 2026, before any N7 code
+
+| # | Spec or model says | Problem | Ruling |
+|---|---|---|---|
+| an | sec. 3.4: "the same parabolic polar as the 3-DOF model"; Beard-McLain drag | Beard-McLain's polar on the angle-of-attack lift plus C_D,delta_e delta_e differs from the 3-DOF polar on total C_L by 3.9% at cruise trim (closure mass) and 5.4% (MTOW): the whole 5% fuel tolerance, and negative drag for up-elevator | 6-DOF drag = C_D_p + k_i C_L,total^2; C_D,delta_e is kept in config, unused |
+| ao | Beard-McLain stall blend at alpha0 = 27 deg | Lift keeps rising past config's C_L_max (1.4 at 12 deg): the 6-DOF model would not stall where the 3-DOF stall speed and margin say | alpha0 derived so the blended C_L peaks at C_L_max (15.9 deg; peak at 13.1 deg) |
+| ap | sec. 3.4: T = min(P_avail, throttle P_avail) eta_prop / V_a | `power_available` already includes eta_prop: thrust 20% low | T = throttle P_thrust / V_a; fuel = throttle P_thrust / eta_prop * bsfc (doc correction) |
+| aq | test 5 (funnels) in N7; the repertoire in `maneuvers.py`, an N9 file | The test cannot run without the maneuvers | Build the six maneuvers as closed-loop autopilot modes and the funnel machinery in N7; N9 picks among them. Break turns: full power, altitude hold, bank capped by the stall margin at current speed and mass (at MTOW a 60 deg level turn needs about 118% of power) |
+| ar | the autopilot has attitude and airspeed hold | A steady level turn needs an altitude loop; a coordinated turn needs sideslip control | Add altitude hold and a sideslip hold on the rudder; airspeed by throttle. (As built the altitude loop drives a load-factor loop, not pitch: av) |
+| as | integrator unspecified | | RK4 at sim.dt_6dof = 0.01 s; the energy test decides |
+| at | Dryden at the 3-DOF level is horizontal only | The 6-DOF model needs gusts that make moments | u, v, w body gusts through the air-relative velocity; angular gusts left out with a number (sec. 4.1). Funnels built under moderate turbulence, coverage also checked under light and calm (Daniel: "all 3") |
+| au | compute | | No 6-DOF full-mission sweeps; funnels precomputed offline (`experiments/n7_funnels.py`) |
+
+Process: N7 lives on branch `n7-6dof` and merges only after sweep A run 3's
+results are committed, so the code that produced them stays the committed
+code.
+
+### Found while building N7 (Dec 20 2026): built, for Daniel to rule
+
+| # | Ruled or first built | Finding | As built |
+|---|---|---|---|
+| av | ar: altitude hold through a pitch-attitude loop | A pitch-attitude altitude hold went unstable in a 30 deg bank (growing 8 s oscillation): in a bank, elevator also tightens the turn, and pitch attitude stops measuring the flight path. Separately, the first airspeed loop (0.5 rad/s, about 1.1 throttle per m/s) outran the 0.5/s throttle rate limit and limit-cycled; once stable, it chased gusts. The bank integral wound up through the roll-in (4 deg overshoot) | **Load-factor inner loop** for the elevator (alpha from the lift model, moment-balance trim, short-period PD, integral on n error); altitude and pitch hold command n_c; the stall margin caps n_c. Airspeed loop at 0.15 rad/s on airspeed low-passed with a 5 s time constant. Bank integral only within 5 deg of the target. The same loop is the reflex level's direct load-factor path |
+| aw | test 5: "each funnel contains at least 95% of fresh Monte Carlo trajectories" | A funnel calibrated on the runs that fit it covered 0.94 to 0.98 of fresh runs at a 0.99 target (estimated covariance overfits) | **Split-conformal funnels:** half the build runs fit mean and covariance, half set the radius. Fresh coverage 0.983 to 0.995 under moderate, 1.000 under light and calm (`results/n7_funnels.json`) |
+| ax | sideslip hold (ar) | Holding beta = 0 leaves a side force from the aileron and rudder deflections a steady turn needs; the turn rate comes out 0.9% below g tan phi / V (0.1% with those control side forces zeroed) | Kept: well inside the 2% test, and a real difference between the models. Holding zero lateral acceleration instead would close it |
+
 ---
 
 ## 12. Test map
@@ -647,4 +750,10 @@ comparison on generated maps.
 | N4 scenes H4.1 to H4.6 | `test_n4_scenes.py` (scene), `experiments/n4_scenes.py` | see `milestone_notes.md` |
 | N5 sweeps: crossing family geometry, budget, cells, bootstrap (ruling ak) | `test_n5_sweep.py` | passing |
 | Goto guidance reaches a target inside its turning circle in still air, C equal to Python (ruling al) | `test_n4_planner.py` | passing |
-| N5 to N9 | per milestone | to come |
+| N5, N6, N8, N9 | per milestone | to come |
+| N7: trim at cruise with surfaces in limits; level-trim fuel equals 3-DOF | `test_n7_dynamics.py` | passing |
+| N7: steady turns match 3-DOF radius and rate (2%), fuel (5%); settled; same track on the same 3-DOF command (frame and bank-sign boundary) | `test_n7_dynamics.py` | passing (radius +0.9 to +1.1%, rate -0.9 to -1.1%, fuel -0.1 to -0.3%) |
+| N7: saturation detected and logged (rate, position, break-turn aileron) | `test_n7_dynamics.py` | passing |
+| N7: zero-drag glide energy (1e-8), fourth-order error, torque-free rotation, moment response against J^-1 M | `test_n7_dynamics.py` | passing |
+| N7: 60 deg level turn not holdable at MTOW (margin binds, height lost), holdable at closure mass | `test_n7_dynamics.py` | passing |
+| N7 test 5: funnels contain >= 95% of fresh runs (six maneuvers, two masses; moderate, light, calm); calm funnel and closure funnel fail as they should | `test_n7_funnels.py` (mostly slow) | passing (worst 0.983) |
