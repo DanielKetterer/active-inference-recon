@@ -136,7 +136,8 @@ class Primitive:
         self.terminal = kind == RETURN
         self.turned = 0.0
         self.prev_psi = psi
-        self.extend = False                 # ruling al: breaking an orbit lock
+        self.extend = False                 # ruling al: running out to 2R
+        self.pursue = False                 # ruling al: committed to pursuit
         if kind in TRANSIT:
             c, r = ctx.cell_of(x, y)
             dc, dr = DIRS[kind]
@@ -208,23 +209,28 @@ class Primitive:
         # Ruling al: pure pursuit at goto_bank locks into an orbit around a
         # target inside its turning circle (turn radius ~1.9 km against a
         # 400 m arrival radius). Wind drifts the orbit off; in still air it
-        # never ends. So: while the target is inside either turning circle,
-        # fly wings level. Backstop: after a full net turn without arriving, fly
-        # wings level to two turn radii, then pursue again.
+        # never ends. So, decided once: if the target starts inside either
+        # turning circle, fly wings level until it is two turn radii away
+        # (then it is outside both circles), and only then pursue. Once
+        # pursuing, do not recheck: an easing bank widens the turn and the
+        # target can re-enter the nominal circle (revision after pilot 1001).
+        # Backstop: a full signed turn while pursuing runs out again.
         R = goto_radius(self.ctx.cfg)
-        sn, cs = math.sin(psi), math.cos(psi)
-        inside = (math.hypot(tx - (x - R * sn), ty - (y + R * cs)) < R or
-                  math.hypot(tx - (x + R * sn), ty - (y - R * cs)) < R)
         self.turned += wrap(psi - self.prev_psi)    # signed: estimate jitter cancels
         self.prev_psi = psi
         if self.extend:
-            if dist <= 2.0 * goto_radius(self.ctx.cfg):
+            if dist <= 2.0 * R:
                 return 0.0, False, False
-            self.extend, self.turned = False, 0.0
+            self.extend, self.pursue, self.turned = False, True, 0.0
+        elif not self.pursue:
+            sn, cs = math.sin(psi), math.cos(psi)
+            if (math.hypot(tx - (x - R * sn), ty - (y + R * cs)) < R or
+                    math.hypot(tx - (x + R * sn), ty - (y - R * cs)) < R):
+                self.extend = True
+                return 0.0, False, False
+            self.pursue, self.turned = True, 0.0
         elif abs(self.turned) >= 2 * math.pi:
-            self.extend = True
-            return 0.0, False, False
-        if inside:
+            self.extend, self.pursue = True, False
             return 0.0, False, False
         want = math.atan2(ty - y, tx - x)
         return _hold(psi, want, m.goto_bank), False, False

@@ -79,7 +79,7 @@ int plan_path(int kind, const double *prm, const double *st, const double *tgt,
     double rho = prm[18], S = prm[19], cdp = prm[20], k_ind = prm[21];
     double p_avail = prm[22], eta = prm[23], bsfc = prm[24], mass0 = prm[25];
     double tcap = prm[26], bturn = 0.0, esc = prm[27], Rg = prm[28];
-    int extend = 0;
+    int extend = 0, pursue = 0;
     double x = st[0], y = st[1], psi = st[2], phi = st[3], fuel = st[4];
     double turned = 0.0, prev_psi = psi;
     int lane = -1;
@@ -104,19 +104,21 @@ int plan_path(int kind, const double *prm, const double *st, const double *tgt,
                 } else {
                     /* ruling al (Primitive.command, line for line) */
                     double dist = hypot(tgt[0] - x, tgt[1] - y);
-                    double sn = sin(psi), cs = cos(psi);
-                    int inside = hypot(tgt[0] - (x - Rg * sn), tgt[1] - (y + Rg * cs)) < Rg ||
-                                 hypot(tgt[0] - (x + Rg * sn), tgt[1] - (y - Rg * cs)) < Rg;
                     int level = 0;
                     turned += wrap(psi - prev_psi);   /* signed */
                     prev_psi = psi;
                     if (extend) {
                         if (dist <= esc) level = 1;
-                        else { extend = 0; turned = 0.0; }
+                        else { extend = 0; pursue = 1; turned = 0.0; }
+                    } else if (!pursue) {
+                        double sn = sin(psi), cs = cos(psi);
+                        if (hypot(tgt[0] - (x - Rg * sn), tgt[1] - (y + Rg * cs)) < Rg ||
+                            hypot(tgt[0] - (x + Rg * sn), tgt[1] - (y - Rg * cs)) < Rg) {
+                            extend = 1; level = 1;
+                        } else { pursue = 1; turned = 0.0; }
                     } else if (fabs(turned) >= 2.0 * M_PI) {
-                        extend = 1; level = 1;
+                        extend = 1; pursue = 0; level = 1;
                     }
-                    if (!level && inside) level = 1;
                     phi_c = level ? 0.0 : hold(psi, atan2(tgt[1] - y, tgt[0] - x), goto_bank);
                 }
             }

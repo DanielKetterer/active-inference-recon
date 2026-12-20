@@ -449,3 +449,49 @@ def test_goto_escapes_an_orbit_lock_in_still_air(d, ang):
         c = plan_path_fast(RETURN, st, ctx, (0.0, 0.0), 103.0, 0.0, g3, 4760.0)
         assert c.duration == pytest.approx(p.duration, abs=1e-9)
         assert np.max(np.abs(p.blocks - c.blocks)) < 1e-9
+
+
+def _fly_goto_noisy(ctx, x, y, psi, seed, sd_psi=math.radians(1.0), sd_pos=20.0):
+    """Kinematic aircraft (cruise speed, first-order bank lag) flown by
+    Primitive.command with a noisy believed heading and position, as in
+    flight. Returns the time to arrival, capped at 1800 s."""
+    from mission.guidance import Primitive
+    rng = np.random.default_rng(seed)
+    V, dt, tau, phi, t = 103.0, 0.1, 1.0, 0.0, 0.0
+    pr = Primitive(RETURN, ctx, x, y, psi)
+    while t < 1800.0:
+        phi_c, _, done = pr.command(x + rng.normal(0, sd_pos), y + rng.normal(0, sd_pos),
+                                    psi + rng.normal(0, sd_psi))
+        if done:
+            return t
+        phi += (phi_c - phi) * dt / tau
+        psi += 9.80665 * math.tan(phi) / V * dt
+        x += V * math.cos(psi) * dt
+        y += V * math.sin(psi) * dt
+        t += dt
+    return t
+
+
+def test_goto_does_not_flip_between_run_out_and_pursuit():
+    """Ruling al, revised after pilot 1001: the first version rechecked the
+    turning circles while pursuing. With estimate noise near the boundary the
+    check flipped, and the aircraft alternated between flying level and
+    turning (one flown sweep approach took about 280 s too long). The
+    noiseless planner model never shows it, so this flies the guidance law
+    with noisy estimates. The five starts below took 330 to 408 s under the
+    first version (39 of 576 grid starts over 300 s); decided once, none do."""
+    import copy
+    cfg = Config()
+    sc = fixture("calibrate_edge_noflow", cfg)
+    known = copy.deepcopy(sc.known())
+    known["base"] = np.array([30000.0, 30000.0])
+    ctx = MapCtx(known, cfg)
+    starts = [(1500, 330, 0, 1), (1500, 270, 135, 1), (3000, 30, 270, 0),
+              (3000, 30, 135, 0), (3000, 240, 135, 1)]
+    starts += [(d, ang, psi, 0) for d in (1500, 3000) for ang in range(0, 360, 60)
+               for psi in range(0, 360, 90)]
+    for d, ang, psi, seed in starts:
+        a = math.radians(ang)
+        t = _fly_goto_noisy(ctx, 30000 + d * math.cos(a), 30000 + d * math.sin(a),
+                            math.radians(psi), seed)
+        assert t < 300.0, (d, ang, psi, seed, t)

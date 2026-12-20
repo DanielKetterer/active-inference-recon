@@ -336,10 +336,32 @@ class Planner:
                 ig[r, c], cr[r, c], fd[r, c] = self.terms.cell_value(c, r, bk)
                 _, cr_ce[r, c], fd_ce[r, c] = self.terms.cell_value(c, r, -1)
         goal = cfg.pref_confirm * cr + cfg.pref_detect * fd
+        if cfg.cell_value_threat:
+            # sec. 11 am: sweeping a cell inside a threat zone costs what a
+            # plan inside the horizon would pay for the same exposure
+            exposure = self._threat_share() * self.cfg.scenario.cell_sweep_time
+            pen = cfg.cost_threat_per_min * exposure / 60.0
+            goal = goal - pen
+        else:
+            pen = 0.0
         # A hypothetical sweep beyond the horizon has no explicit follow-up.
         # Keep its mission value, including in the fuel and time prices.
         return {"full": ig + goal if self.information == "all" else goal.copy(), "goal_only": goal,
-                "ce": cfg.pref_confirm * cr_ce + cfg.pref_detect * fd_ce}
+                "ce": cfg.pref_confirm * cr_ce + cfg.pref_detect * fd_ce - pen}
+
+    def _threat_share(self):
+        """Share of each cell's area inside a threat zone (n, n), on a 7 x 7
+        grid of points per cell; computed once per map (sec. 11 am)."""
+        if getattr(self, "_tshare", None) is None:
+            ctx, n, k = self.ctx, self.ctx.n, 7
+            off = (np.arange(k) + 0.5) / k
+            sub = (np.arange(n)[:, None] + off[None, :]).ravel() * ctx.cell   # n*k points
+            PX, PY = np.meshgrid(sub, sub)                                    # [row, col]
+            inside = np.zeros(PX.shape, bool)
+            for c, r in ctx.threats:
+                inside |= (PX - c[0]) ** 2 + (PY - c[1]) ** 2 <= r * r
+            self._tshare = inside.reshape(n, k, n, k).mean(axis=(1, 3))
+        return self._tshare
 
     def _togo(self, plans, values, wind, V_hat, mass0, rates):
         """V_togo per plan and mode (sec. 11 v). The straight trip to the cell

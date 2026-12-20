@@ -614,3 +614,18 @@ H5.9's result. The first run stays on record at
 comparisons were seen when scoring; none of them changed the design,
 which is unchanged from the pre-registration above. Sweep B had not
 started.
+
+### Sweep A, second run (Dec 20 2026): stopped, not scored
+
+Started under ruling al at 05:00. At 07:30, after 239 of 800 missions
+(cells 0 m/s complete, 10 m/s at 39), it was stopped because a pilot
+seed (1000, outside the sweep) showed the stake defect of ruling am,
+which affects every planning agent's late-mission behaviour and so H5.9a.
+The partial results were counted, not scored, and are archived at
+`documentation/results/n5_sweep_h59_run2_partial_pre_am.jsonl`.
+
+**Amendment, written before the third run:** sweep A is run again in full
+under rulings al (as revised Dec 20) and am, same design, seeds and
+hypotheses; that run is H5.9's result. Before it, pilot seed 1001 was
+flown at 0 and 25 m/s with all four agents (outside the sweep) to look
+for further defects; it found the al revision and nothing else.

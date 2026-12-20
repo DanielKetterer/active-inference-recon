@@ -150,11 +150,13 @@ pre-registered in `hypotheses.md`. In short:
   information terms pay in search when denial is hard (H5.8's open
   question).
 
-**Sweep A's first run (Dec 20) found a guidance defect (ruling al): goto
-primitives orbit a target inside their turning circle, and at 0 m/s never
-reach it.** H5.9a came out reversed because of it. The first run is
-archived as `n5_sweep_h59_run1_pre_al.jsonl` and recorded in
-`hypotheses.md`. **Next step: commit, then rerun sweep A, then sweep B.**
+**Sweep A has been restarted twice (Dec 20).** Run 1 found a guidance
+defect (ruling al: goto primitives orbit a target inside their turning
+circle; at 0 m/s they never reach it), which reversed H5.9a. Run 2 was
+stopped when a pilot seed showed that cell values ignored threats, which
+inflated the shadow price and the return forfeit and made agents burn fuel
+on transits (ruling am). Both runs are archived and recorded in
+`hypotheses.md`. **Next step: commit, then run sweep A a third time, then sweep B.**
 From `python/`:
 
 ```

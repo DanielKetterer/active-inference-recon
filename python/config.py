@@ -374,6 +374,11 @@ class Mission:
                         "term; 'constant' is cost_time_per_min and reproduces N4")
     return_forfeit: bool = _p(True, setting="sec. 11 ag (ruled Dec 18 2026): a plan that "
                               "returns is charged the stake it abandons")
+    cell_value_threat: bool = _p(True, setting="sec. 11 am (ruled Dec 20 2026): a cell's "
+                                 "one-sweep value (V_togo, the shadow price, the stake) is "
+                                 "charged the threat exposure of sweeping it, at "
+                                 "cost_threat_per_min, as plans inside the horizon are; False "
+                                 "counts threat-covered cells at full value")
     togo_charges_sweep: bool = _p(True, setting="sec. 11 ah (ruled Dec 18 2026): V_togo charges "
                                   "the promised sweep its own cell_sweep_time at the decision's "
                                   "rates; False is the H5.5 behaviour (deferral was free)")
