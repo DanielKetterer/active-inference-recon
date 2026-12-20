@@ -14,8 +14,8 @@ sweeps are pre-registered as H5.9 and the third run of sweep A is running
 on Daniel's laptop (114 of 800 missions at 09:44 Dec 20, about 7 hours in
 all); runs 1 and 2 were stopped by defects found on the way (rulings al and
 am) and are archived. N6 waits for N5's results. **N7 is built on branch
-`n7-6dof`** with all five spec tests passing; three findings from the build
-(av to ax) await Daniel's ruling, and the branch merges after run 3's
+`n7-6dof`** with all five spec tests passing; the three findings from the
+build (av to ax) were ruled and accepted, and the branch merges after run 3's
 results are committed. N8 and N9 follow the spec.
 
 ## The Dec 19 realignment (why the roadmap reads as it does)
@@ -57,7 +57,7 @@ milestone is checked against the spec's own tests before it is called done.
 | N5 mission comparison | **partial** | H5.1 to H5.8 done; H5.9 (spec sweeps) pre-registered; sweep A run 3 running, sweep B after it |
 | N6 viewer and page | **not done to spec; waits for N5** | exploratory Flight lab exists; to be pared to its visual layer, then rebuilt on schema 1.0 |
 | N6b play mode | **parked** | not in the spec; archived with the exploratory lab |
-| N7 6-DOF dynamics | **built on branch `n7-6dof`; spec tests pass** | rulings an to au before code; av to ax found while building, built, for Daniel to rule; merge after run 3 is committed |
+| N7 6-DOF dynamics | **built on branch `n7-6dof`; spec tests pass** | rulings an to au before code; av to ax found while building, accepted Dec 20; merge after run 3 is committed |
 | N8 tactical level | not started | spec definition below |
 | N9 reflex level | not started | spec definition below |
 
@@ -212,7 +212,7 @@ funnels, ruling aq), `world/gust3d.py`, tests in `tests/test_n7_*.py`,
 `experiments/n7_funnels.py`, `demos/demo_n7.py`, `tools/n7_mutants.py`.
 Model sec. 3.4 describes it as built; milestone notes have the numbers.
 
-**For Daniel to rule (model sec. 11):**
+**Ruled Dec 20 2026, all accepted (model sec. 11):**
 - **av** the elevator is a load-factor loop, not a pitch-attitude loop (the
   textbook altitude hold diverged in a 30 deg bank); slower, filtered
   airspeed loop; bank integral only near the target.

@@ -716,13 +716,15 @@ Process: N7 lives on branch `n7-6dof` and merges only after sweep A run 3's
 results are committed, so the code that produced them stays the committed
 code.
 
-### Found while building N7 (Dec 20 2026): built, for Daniel to rule
+### Found while building N7 (Dec 20 2026): ruled the same day
 
 | # | Ruled or first built | Finding | As built |
 |---|---|---|---|
 | av | ar: altitude hold through a pitch-attitude loop | A pitch-attitude altitude hold went unstable in a 30 deg bank (growing 8 s oscillation): in a bank, elevator also tightens the turn, and pitch attitude stops measuring the flight path. Separately, the first airspeed loop (0.5 rad/s, about 1.1 throttle per m/s) outran the 0.5/s throttle rate limit and limit-cycled; once stable, it chased gusts. The bank integral wound up through the roll-in (4 deg overshoot) | **Load-factor inner loop** for the elevator (alpha from the lift model, moment-balance trim, short-period PD, integral on n error); altitude and pitch hold command n_c; the stall margin caps n_c. Airspeed loop at 0.15 rad/s on airspeed low-passed with a 5 s time constant. Bank integral only within 5 deg of the target. The same loop is the reflex level's direct load-factor path |
 | aw | test 5: "each funnel contains at least 95% of fresh Monte Carlo trajectories" | A funnel calibrated on the runs that fit it covered 0.94 to 0.98 of fresh runs at a 0.99 target (estimated covariance overfits) | **Split-conformal funnels:** half the build runs fit mean and covariance, half set the radius. Fresh coverage 0.983 to 0.995 under moderate, 1.000 under light and calm (`results/n7_funnels.json`) |
 | ax | sideslip hold (ar) | Holding beta = 0 leaves a side force from the aileron and rudder deflections a steady turn needs; the turn rate comes out 0.9% below g tan phi / V (0.1% with those control side forces zeroed) | Kept: well inside the 2% test, and a real difference between the models. Holding zero lateral acceleration instead would close it |
+
+**Rulings (Dec 20 2026).** av: accepted ("seems unavoidable"). aw: accepted. ax: accepted, kept as built.
 
 ---
 

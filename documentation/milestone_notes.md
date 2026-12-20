@@ -476,8 +476,8 @@ not resolved.
 ## N7. 6-DOF dynamics (Dec 20 2026, branch `n7-6dof`)
 
 Built alongside N5's sweep (Daniel's decision, Dec 20). Rulings an to au
-were made before any code; av to ax were found while building and are
-built pending Daniel's ruling (model sec. 11).
+were made before any code; av to ax were found while building and were
+accepted the same day (model sec. 11).
 
 **Spec acceptance tests.**
 

@@ -21,7 +21,7 @@ holds the acceptance checklist and the plan; read it first.
 | N5: mission comparison | **partial**: H5.1 to H5.8 run; the spec's sweeps are pre-registered as H5.9 (ruling ak); sweep A's third run is under way (rulings al, am) |
 | N6: viewer and page | **not done to spec**: an exploratory Flight lab exists; it will be pared to its visual layer and rebuilt on replay schema 1.0 |
 | N6b: play mode | parked (not in the spec) |
-| N7: 6-DOF dynamics | built on branch `n7-6dof`, all five spec tests pass; rulings av to ax await Daniel; merges after sweep A run 3's results are committed |
+| N7: 6-DOF dynamics | built on branch `n7-6dof`, all five spec tests pass; rulings an to ax accepted; merges after sweep A run 3's results are committed |
 | N8: tactical level (IMM, intent, tactical EFE) | not started |
 | N9: reflex level (hazard beliefs, precision arbitration) | not started |
 
