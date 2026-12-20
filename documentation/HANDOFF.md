@@ -170,7 +170,7 @@ question). Full text: `hypotheses.md`, "N5 sweeps. H5.9".
    minus 0 m/s, bootstrap CI). H5.9b and c need sweep B.
 2. Commit `results/n5_sweep_h59.jsonl` (it is local to the laptop until
    then).
-3. (Started Dec 20, evening.) Run sweep B: `python -m experiments.n5_sweep 50 4 B` (about 19 hours on
+3. (Next, on the laptop.) Run sweep B: `python -m experiments.n5_sweep 50 4 B` (about 19 hours on
    4 processes; 6 processes may cut it 20 to 30%). Score once, after all
    of B's cells are done (no peeking).
 4. Write N5 up honestly, including runs 1 and 2. Then N6.
