@@ -94,7 +94,7 @@ away (spec rule 8).
 - [pass] Discrete search terms match pymdp to 1e-8
 
 ### N5 (open)
-- [open] At least 50 seeds per primary cell; bootstrap CIs on paired differences
+- [open, pre-registered as H5.9] At least 50 seeds per primary cell; bootstrap CIs on paired differences
 - [open] Each hypothesis reported as supported, not supported, or inconclusive
   (done for H5.1 to H5.8; to do for the sweeps)
 - [open] CE mission failures rise with wind speed (expected; reported either way)
@@ -129,35 +129,39 @@ computed under the predicted covariance), so full minus goal-only isolates
 the direct IG_nav bonus. Rulings r and w found log-det IG_nav is
 scale-free and pays for shrinking uncertainty no decision needs.
 
-### Proposed ruling ak (needs Daniel's decision before any sweep run)
+### Ruling ak and H5.9 (Dec 19 2026): ready to run
 
-Missions currently fly about 5.5 simulated hours at about 6 core-minutes
-each. The spec's compute section assumed 90-minute missions. Proposal: for
-the sweep runs, set the on-station budget so missions last about 90
-simulated minutes, profile one mission to confirm the cost, then fix it.
-Rough estimate if cost scales with mission length: about 1.6 core-minutes
-per mission.
+Ruling ak is recorded in `mathematical_model.md` sec. 11 and H5.9 is
+pre-registered in `hypotheses.md`. In short:
 
-### Proposed sweep design (to become H5.9 in hypotheses.md, committed before any run)
+- 90-minute missions on a new scenario family, `generate_crossing`
+  (layout `inside`): one jammed zone two cells from the base, the intel
+  inside it, threats on or beyond its edge. Settings in `config.Sweep`;
+  tests in `tests/test_n5_sweep.py`.
+- Why this layout: on the plain generator, 90-minute missions barely
+  entered a zone. With the intel behind the zone and threats on its core,
+  the full agent flanked the zone under GPS (median time in zone 0 to 5%).
+  With the intel inside, the pilot's median time in zone is 31 to 67%.
+- 12 cells (sweep A: wind; sweep B: zone size x flow dropout), seeds 0 to
+  49, four agents. Paired bootstrap intervals, medians and worst deciles.
+- H5.9-M (time in zone >= 5%) gates every cell. Primary hypotheses: a,
+  CE failures rise with wind (the spec's N5 test); b, the covariance in
+  the risk terms reduces threat dwell when denial is hard; c, the
+  information terms pay in search when denial is hard (H5.8's open
+  question).
 
-- Agents: full, goal-only, CE, lawnmower; paired by seed.
-- Sweep A, wind: 0, 10, 20, 25 m/s at a fixed medium GPS-denial zone.
-- Sweep B, denial: small, medium, large zone, crossed with flow dropout
-  0%, 20%, 50% only if compute allows; otherwise zone size at dropout 20%,
-  at 20 m/s wind.
-- 50 seeds per cell. Report medians, the worst decile and bootstrap 95% CIs
-  on paired differences (`config.bootstrap = 10000` is already defined and
-  unused).
-- Primary metrics: targets confirmed, false confirmations, threat dwell,
-  fuel margin at landing, mission failures.
-- Pre-register: "CE mission failures rise with wind speed."
-- Rough cost for sweep A plus a 3-cell sweep B: 7 cells x 50 seeds x 3
-  planners x 1.6 core-min, about 28 core-hours: overnight on a 4-core
-  machine, split over two nights if needed. Runners append JSONL and
-  resume, so a killed run loses only missions in flight.
+**Next step: commit, then run sweep A, then sweep B.** From `python/`:
 
-Sensor-error sweep (0.5x, 1x, 2x) and the traffic and hazard sweeps come
-later (traffic and hazards need N8 and N9).
+```
+set OMP_NUM_THREADS=1
+python -m experiments.n5_sweep 50 4 A
+python -m experiments.n5_sweep 50 4 B
+python -m experiments.n5_sweep score
+```
+
+About 16 core-hours for A and 32 for B: roughly 4 and 8 hours on 4
+processes. Stop and restart freely; the runner resumes. Do not score a
+sweep until all of its cells are complete (H5.9, no peeking).
 
 ## Then: N6 rebuilt on its visual layer
 

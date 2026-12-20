@@ -494,3 +494,101 @@ H5.7:
     for Daniel to weigh before release 1.
 - With 20 scenarios the differences among the three planners are not
   significant; their advantage over the lawnmower is.
+
+
+---
+
+## N5 sweeps. H5.9 (written Dec 19 2026, before any sweep run)
+
+The spec's N5 sweeps, under ruling ak (`mathematical_model.md` sec. 11):
+90-minute missions on `generate_crossing` (layout `inside`: one jammed
+zone two cells from the base with the intel inside it, threats on or
+beyond its edge). Runner: `experiments/n5_sweep.py`; results to
+`documentation/results/n5_sweep_h59.jsonl`.
+
+### Design, fixed now
+
+- **Agents:** full, goal-only, certainty-equivalent (CE), lawnmower. Same
+  seeds in every cell (paired). Decisions sampled from the action marginal.
+- **Seeds:** 0 to 49 in every cell (spec: at least 50).
+- **Sweep A (wind):** 0, 10, 20, 25 m/s; medium zone (20 km); flow
+  dropout 20%.
+- **Sweep B (denial):** zone 15, 20, 25 km x flow dropout 0, 20%, 50%;
+  wind 20 m/s. B's (20 km, 20%) cell is A's 20 m/s cell, flown once.
+  12 cells in all; A is flown first.
+- **Failure:** the mission does not end in Return (fuel exhausted or
+  time cap), or true threat dwell exceeds `threat_dwell_limit` (300 s).
+- **Outcomes come from truth:** targets detected (at least one true
+  camera detection), confirmed cells (posterior >= 0.95) split into true
+  and false, threat dwell, fuel margin at landing (fuel left minus the
+  reserve), share of flight time inside the jammed zone.
+- **Statistics:** per agent and cell, medians and the worst decile (10th
+  percentile of targets, 90th of dwell). For comparisons, paired
+  differences by seed, mean with a percentile bootstrap 95% interval
+  (10,000 resamples, `config.sim.bootstrap`). "Supported" means the
+  interval excludes 0 in the predicted direction; "not supported" means it
+  excludes 0 the other way or the point estimate has the wrong sign;
+  otherwise "inconclusive". No correction for multiple comparisons: the
+  primary hypotheses are H5.9a to c, and everything else is reported as
+  description.
+- **No peeking:** results are scored once per sweep, after all of its
+  cells are complete. A run stopped early is reported with its n.
+
+### H5.9-M manipulation check (gates every hypothesis in a cell)
+
+The full agent's median share of flight time inside the jammed zone is
+at least 5% (`sweep.min_zone_share`) in every cell. A cell that fails is
+reported as not testing its question, and its hypotheses as
+inconclusive. (Pilot, seeds 1000 to 1003 at 20 m/s and 20%: 31.5%, 45.3%,
+66.7% for 15, 20, 25 km.)
+
+### H5.9a CE mission failures rise with wind (the spec's N5 test)
+
+In sweep A, CE's failure indicator at 25 m/s minus at 0 m/s, paired by
+seed, is positive. The same quantity is reported for full and goal-only.
+My expectation, stated so it can be wrong: this may come out
+inconclusive. No mission failed in H5.1 to H5.8, and every agent prices
+fuel. A wind-driven failure needs the headwind to arrive while the agent
+is deep inside the zone, where CE has no wind estimate it doubts.
+
+### H5.9b uncertainty in the risk terms buys safety when denial is hard
+
+- In sweep B's hardest cell (25 km, 50%), CE's threat dwell minus
+  goal-only's, paired, is positive.
+- Difference in differences on the medium zone: (CE - goal-only dwell at
+  50% dropout) minus (the same at 0%), bootstrapped over seeds, is
+  positive.
+
+Goal-only and CE differ only in whether risk is evaluated under the
+covariance, so this isolates the instrumental value of the belief.
+
+### H5.9c the epistemic terms pay in search when denial is hard
+
+- In the hardest cell (25 km, 50%), full's targets detected minus
+  goal-only's, paired, is positive.
+- Difference in differences: (full - goal-only targets) in the hardest
+  cell minus the same in the easiest cell (15 km, 0%), bootstrapped over
+  seeds, is positive.
+
+This is H5.8's open question asked where the thesis says it should
+reverse. H5.8 found full behind goal-only on the plain generator. If c
+fails here too, the direct information terms do not pay for themselves in
+search under this model, and that is the result.
+
+### Descriptive (reported, not hypotheses)
+
+- Every planner against the lawnmower, per cell.
+- False confirmations by agent and cell (search attributed through a wide
+  belief should smear; the spec's "poor navigation directly degrades
+  search").
+- Fuel margin and the worst decile of every metric.
+- Zone share for every agent, not only full.
+- Sensor-error sweep (0.5x, 1x, 2x): not in H5.9; run later if compute
+  allows.
+
+### Compute
+
+About 75 to 130 s of wall time per planning mission on one core (pilot),
+so about 1.6 core-minutes. Sweep A: 4 cells x 50 seeds x 3 planners,
+about 16 core-hours. Sweep B adds 8 cells, about 32 core-hours. The
+lawnmower is nearly free. The runner resumes from its JSONL.

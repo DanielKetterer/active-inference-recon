@@ -214,7 +214,8 @@ def _mclib():
         if not os.path.exists(so) or os.path.getmtime(so) < os.path.getmtime(src):
             os.makedirs(os.path.dirname(so), exist_ok=True)
             tmp = so + f".{os.getpid()}.tmp"
-            subprocess.run(["gcc", "-O3", "-march=native", "-shared", "-fPIC", "-o", tmp,
+            subprocess.run([os.environ.get("CC") or "gcc", "-O3", "-march=native", "-shared", "-fPIC"]
+                           + (["-static-libgcc"] if os.name == "nt" else []) + ["-o", tmp,
                             src, "-lm"], check=True, capture_output=True)
             os.replace(tmp, so)
         lib = ctypes.CDLL(so)

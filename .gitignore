@@ -3,3 +3,4 @@ __pycache__/
 .pytest_cache/
 python/out/
 python/mission/_build/
+tools/_check.so

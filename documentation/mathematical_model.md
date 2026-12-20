@@ -593,6 +593,13 @@ comparison on generated maps.
 |---|---|---|---|
 | aj | U_detect = pref_detect x sum_j q_j (1 - prod_t (1 - Pd f_jt)): mass found, counting mass already found | Re-detection pays again. 57% of the full agent's sweeps in H5.7 were repeats, growing through each mission. The magnet is a target's neighbouring cell in 15/20 runs: the swath's edge catches the target, and every re-sweep earns about 2.6 nats for the same target | **Ruled Dec 19 2026: accepted** (`detect_new_only`, built as proposed; `SearchMap.U`). **U_detect counts only new detections.** The search map carries a second per-sub-cell belief u_j = P(target at j and not yet truly detected), updated per look like the presence belief but over three states (absent, present-undetected, present-detected), with the same independence approximation as N3. Then U_detect = pref_detect x sum_j u_j (1 - prod_t (1 - Pd f_jt)), exact as now. After a detection, u_j near the swath collapses and the reward for re-sweeping it goes with it. pref_detect = 3 nats unchanged. The CE agent uses its own u at bucket -1 |
 
+
+### Found in the spec review (Dec 19 2026): ruled the same day
+
+| # | Now | Finding | Proposal |
+|---|---|---|---|
+| ak | N5 compared agents on 20 generated maps, 5.5 h missions, wind as drawn; the spec's sweeps were not run | Missions cost about 6 core-minutes, so the spec's sweeps at 50 seeds per cell were out of reach. A profile of 90-minute missions (the spec's Compute assumption) on the plain generator: the agent searched near base, spent 0% and 4.6% of its time in a jammed zone and found nothing. A first crossing layout (zone between base and intel, threats on the zone's core) failed its manipulation check: the full agent flanked the zone under GPS (median time in zone 0%, 2.2%, 5.0% for small, medium, large; pilot seeds 1000 to 1003, `n5_sweep_pilot_behind.jsonl`) | **Ruled Dec 19 2026:** the sweeps fly 90-minute missions (`sweep.mission_minutes`) on `generate_crossing`, layout `inside`: one jammed zone two cells from the base, the intel inside it (bumps 1 to 2 cells wide, 3 km inside the edge, intel floor 0.05), threats on or beyond its edge. Pilot of the full agent (same seeds, `n5_sweep_pilot.jsonl`): median time in zone 31.5%, 45.3%, 66.7%. Settings in `config.Sweep`. The plain generator and H5.5 to H5.8 are unchanged. Both crossing pilots used seeds 1000 to 1003, outside the sweep's seeds 0 to 49, and recorded no outcome metric. The plain-generator profile used seeds 0 and 1 of `generate()`, a different scenario family from the sweep's |
+
 **Defaults taken with these rulings (Dec 18 2026).**
 - The planner treats flow dropout as a thinned measurement schedule (rate times 1 - dropout). That is first-order expected information, not exact. The dropout rate is part of the known map (`Scenario.known()`), like terrain.
 - Fixture tests take the mode of the action marginal and report its probability. Demos and N5 sample from the marginal.
@@ -624,4 +631,5 @@ comparison on generated maps.
 | N4 tier 2: orbit with GPS within 20% of the flown filter | `test_n4_tier2.py` (slow) | passing (+7%) |
 | N4 tier 2: Landmark then Orbit in a zone within 20% | `test_n4_tier2.py` (slow) | **fails, reported** (+27 to +38%), strict xfail |
 | N4 scenes H4.1 to H4.6 | `test_n4_scenes.py` (scene), `experiments/n4_scenes.py` | see `milestone_notes.md` |
+| N5 sweeps: crossing family geometry, budget, cells, bootstrap (ruling ak) | `test_n5_sweep.py` | passing |
 | N5 to N9 | per milestone | to come |

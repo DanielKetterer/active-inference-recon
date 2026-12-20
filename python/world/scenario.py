@@ -266,3 +266,97 @@ DENIED_LAUNCH = ("denied_launch_1", "denied_launch_3", "denied_launch_5", "denie
 FIXTURES = ("calibrate_edge", "landmark_detour", "reacquire_gps", "headwind_fuel")
 N5_FIXTURES = ("threat_drift", "threat_drift_mirror", "headwind_fuel_graded")   # sec. 11 ae, af
 VARIANTS = ("calibrate_edge_noflow", "landmark_detour_noflow")      # sec. 11 t
+
+
+# ------------------------------------------------- N5 sweep family (ruling ak)
+def fuel_budget_minutes(cfg, minutes):
+    """Budget for a mission of about `minutes` at cruise, plus the reserve."""
+    ff = derived(cfg)["fuel_flow_cruise"][0]
+    return minutes * 60.0 * ff * (1 + cfg.mission.fuel_reserve)
+
+
+def generate_crossing(seed, cfg=None, across=None, wind_speed=None, flow_dropout=None,
+                      name=None, layout=None):
+    """Ruling ak: one jammed zone lies between the base and the high-prior
+    region, so a useful mission crosses denied airspace or flies around it.
+    Everything else is drawn per seed as in generate(). across, wind_speed
+    and flow_dropout are the swept quantities (None: drawn or default)."""
+    cfg = cfg or Config()
+    sc, se, sw = cfg.scenario, cfg.sensors, cfg.sweep
+    layout = layout or sw.crossing_layout
+    rng = np.random.default_rng(seed)
+    n, A = sc.cells, sc.area
+    cell = A / n
+    side = int(rng.integers(4))
+    i = int(rng.integers(2, n - 2))                       # keep off the corners
+    bc = [(i, 0), (n - 1, i), (i, n - 1), (0, i)][side]
+    u = np.array([(0.0, 1.0), (-1.0, 0.0), (0.0, -1.0), (1.0, 0.0)][side])   # inward
+    v = np.array([-u[1], u[0]])                                              # sideways
+    base = np.array([(bc[0] + 0.5) * cell, (bc[1] + 0.5) * cell])
+
+    if across is None:
+        across = rng.uniform(*sc.jammed_size)
+    lateral = rng.uniform(-sw.crossing_lateral, sw.crossing_lateral)
+    c = base + u * (sw.crossing_gap + across / 2) + v * lateral
+    c = np.clip(c, across / 2, A - across / 2)
+    zone = JammedZone(_polygon(rng, c, across))
+
+    threats = []
+    for _ in range(int(rng.integers(sc.threat_zones[0], sc.threat_zones[1] + 1))):
+        for _attempt in range(200):
+            r = rng.uniform(*sc.threat_radius)
+            ang = rng.uniform(0, 2 * np.pi)
+            if layout == "inside":                          # on or beyond the edge
+                d = rng.uniform(across / 2, across / 2 + r / 2)
+            else:                                           # inside or beside
+                d = rng.uniform(0, across / 2 + r / 2)
+            tc = zone.centroid + d * np.array([np.cos(ang), np.sin(ang)])
+            if np.linalg.norm(tc - base) > r + 2 * cell and np.all((tc > 0) & (tc < A)):
+                threats.append(ThreatZone(tc, r))
+                break
+    landmarks = []
+    n_lm = int(rng.integers(sc.landmarks[0], sc.landmarks[1] + 1))
+    while len(landmarks) < 2:                             # at least 2 inside the zone
+        p = rng.uniform(0, A, 2)
+        if zone.contains(*p):
+            landmarks.append(Landmark(p, f"L{len(landmarks) + 1}"))
+    while len(landmarks) < n_lm:
+        landmarks.append(Landmark(rng.uniform(0, A, 2), f"L{len(landmarks) + 1}"))
+
+    # Intel: the generator's floor plus bumps. Layout 'inside': within the
+    # zone, crossing_margin from its edge. Layout 'behind': from the zone
+    # centre to crossing_beyond past its far side, within the zone's width.
+    yy, xx = np.mgrid[0:n, 0:n] + 0.5
+    w = np.full((n, n), sw.crossing_floor if layout == "inside" else 0.2)
+    if layout == "inside":
+        half = max(across / 2 - sw.crossing_margin, 0.0)
+        near, far = sw.crossing_gap + across / 2 - half, sw.crossing_gap + across / 2 + half
+        width = half
+    else:
+        near, far = sw.crossing_gap + across / 2, sw.crossing_gap + across + sw.crossing_beyond
+        width = across / 2
+    for _ in range(int(rng.integers(2, 5))):
+        bump = base + u * rng.uniform(near, far) + v * (lateral + rng.uniform(-width, width))
+        bx, by = np.clip(bump, cell, A - cell) / cell
+        s_ = rng.uniform(*sw.crossing_bump_sigma) if layout == "inside" else rng.uniform(1.5, 4.0)
+        w += rng.uniform(0.5, 2.0) * np.exp(-((xx - bx) ** 2 + (yy - by) ** 2) / (2 * s_ * s_))
+    w /= w.sum()
+    n_t = int(rng.integers(sc.targets[0], sc.targets[1] + 1))
+    idx = rng.choice(n * n, size=n_t, replace=False, p=w.ravel())
+    prior = np.clip(n_t * w, 1e-4, 0.95)
+    targets = [(int(k % n), int(k // n)) for k in idx]
+    tpos = np.array([[(c_ + rng.uniform(0.1, 0.9)) * cell, (r_ + rng.uniform(0.1, 0.9)) * cell]
+                     for c_, r_ in targets])
+
+    ws = rng.uniform(*sc.wind_speed) if wind_speed is None else float(wind_speed)
+    wd = rng.uniform(0, 2 * np.pi)
+    out = Scenario(name=name or f"crossing-{seed}", seed=seed, area=A, cell=cell, base=base,
+                   zones=Zones([zone], threats, landmarks), intel_prior=prior,
+                   targets=targets, target_positions=tpos,
+                   wind_steady=ws * np.array([np.cos(wd), np.sin(wd)]),
+                   turbulence=sc.turbulence,
+                   heading_bias=rng.uniform(-se.heading_bias_max, se.heading_bias_max),
+                   airspeed_scale=rng.uniform(-se.airspeed_scale_max, se.airspeed_scale_max),
+                   fuel_budget=fuel_budget_minutes(cfg, sw.mission_minutes))
+    out.flow_dropout = flow_dropout
+    return out
