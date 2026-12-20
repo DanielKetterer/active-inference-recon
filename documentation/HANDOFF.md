@@ -1,4 +1,4 @@
-# Handoff: N5 run 3 in progress, N7 next (Dec 20 2026)
+# Handoff: N5 run 3 in progress, N7 built on a branch (Dec 20 2026)
 
 Read this first. Earlier handoffs are in git history (`b546d11` for the
 N6/N6b Flight lab, `039b6fd` for the Dec 19 realignment).
@@ -13,8 +13,10 @@ disagree, the spec wins unless a ruling says otherwise.
 sweeps are pre-registered as H5.9 and the third run of sweep A is running
 on Daniel's laptop (114 of 800 missions at 09:44 Dec 20, about 7 hours in
 all); runs 1 and 2 were stopped by defects found on the way (rulings al and
-am) and are archived. N6 waits for N5's results. **N7 starts now, alongside
-N5** (decision below). N8 and N9 follow the spec.
+am) and are archived. N6 waits for N5's results. **N7 is built on branch
+`n7-6dof`** with all five spec tests passing; the three findings from the
+build (av to ax) were ruled and accepted, and the branch merges after run 3's
+results are committed. N8 and N9 follow the spec.
 
 ## The Dec 19 realignment (why the roadmap reads as it does)
 
@@ -55,7 +57,7 @@ milestone is checked against the spec's own tests before it is called done.
 | N5 mission comparison | **partial** | H5.1 to H5.8 done; H5.9 (spec sweeps) pre-registered; sweep A run 3 running, sweep B after it |
 | N6 viewer and page | **not done to spec; waits for N5** | exploratory Flight lab exists; to be pared to its visual layer, then rebuilt on schema 1.0 |
 | N6b play mode | **parked** | not in the spec; archived with the exploratory lab |
-| N7 6-DOF dynamics | **next, alongside N5** | plan below; config already holds the generic coefficients and scaled inertias |
+| N7 6-DOF dynamics | **built on branch `n7-6dof`; spec tests pass** | rulings an to au before code; av to ax found while building, accepted Dec 20; merge after run 3 is committed |
 | N8 tactical level | not started | spec definition below |
 | N9 reflex level | not started | spec definition below |
 
@@ -111,7 +113,19 @@ away (spec rule 8).
 - [open] Each scene button lands on the frame its text describes
 - [open] Works at phone width with no script errors
 
-### N7, N8, N9 (open)
+### N7 (branch `n7-6dof`, Dec 20 2026)
+- [pass] Trim at cruise, level flight, surfaces inside limits (both masses)
+- [pass] Steady coordinated turns: radius and rate within 2% (+0.9 to +1.1%,
+  -0.9 to -1.1%), fuel flow within 5% (-0.1 to -0.3%); 30 and 45 deg, both masses
+- [pass] Actuator saturation detected and logged
+- [pass] Energy conserved in a zero-drag glide (1e-11 at 0.01 s)
+- [pass (method: aw)] Funnels contain >= 95% of fresh runs: 0.983 to 0.995
+  under moderate, 1.000 under light and calm; six maneuvers, two masses
+- [pass] R1 finding on the 6-DOF model: the 60 deg break turn at MTOW sinks
+  on the stall margin; at closure mass it holds
+- Each test catches a deliberate defect: `tools/n7_mutants.py` (11 of 11)
+
+### N8, N9 (open)
 All tests as listed in the spec.
 
 ## N5: what is running and what to do when it finishes
@@ -190,97 +204,43 @@ question). Full text: `hypotheses.md`, "N5 sweeps. H5.9".
 - **Measured cost on the laptop:** 181 to 233 s per planning mission,
   about 2x the sandbox. Budget from that.
 
-## Now: N7, alongside N5
+## N7: built, what remains
 
-### Why N7 now, before N6
+Everything the previous plan listed is built: `aircraft/dynamics6dof.py`,
+`aircraft/autopilot.py`, `aircraft/maneuvers.py` (the repertoire and
+funnels, ruling aq), `world/gust3d.py`, tests in `tests/test_n7_*.py`,
+`experiments/n7_funnels.py`, `demos/demo_n7.py`, `tools/n7_mutants.py`.
+Model sec. 3.4 describes it as built; milestone notes have the numbers.
 
-The spec's dependency diagram: "N7 depends only on N1, so it can run
-alongside." Its instruction 2 says to finish N1 to N6 first so the
-mission level stands as a finished portfolio piece. That is scope
-discipline, not a dependency. **Decided by Daniel, Dec 20 2026:** N6 waits
-for N5's results (its scenes need them), so N7 proceeds now. N6 is still
-release 1 and still comes before N8. N7 touches no mission-level code, so
-it cannot disturb the running sweep. If N7 work needs any shared file
-(`config.py`, `world/wind.py`), commit those changes only after the sweep
-run finishes, so the code that produced the results stays the committed
-code.
+**Ruled Dec 20 2026, all accepted (model sec. 11):**
+- **av** the elevator is a load-factor loop, not a pitch-attitude loop (the
+  textbook altitude hold diverged in a 30 deg bank); slower, filtered
+  airspeed loop; bank integral only near the target.
+- **aw** funnels are split-conformal (half the runs fit, half calibrate the
+  radius); calibrating on the fitting runs gave 0.94 to 0.98 coverage.
+- **ax** sideslip hold leaves the turn 0.9% slow (control side force);
+  kept.
 
-### What already exists
+**Before merging:**
+1. Wait for sweep A run 3 to finish and its results to be committed on
+   main (the branch touches `config.py`).
+2. On the laptop: `git fetch`, `git checkout n7-6dof`, then
+   `python -m pytest -q tests/test_n7_dynamics.py tests/test_n7_funnels.py`
+   (about 1 min) and `python -m pytest -q -m slow tests/test_n7_funnels.py`
+   (about 2 min on the sandbox; budget 2x on the laptop). The 6-DOF code is
+   NumPy only; no C loop.
+3. Merge the PR. The mission code is untouched, so N5 results stand.
 
-- `config.Aero`: the Beard and McLain Aerosonde coefficient set (lift,
-  drag, pitch, roll, yaw, side force, control derivatives, stall blend),
-  source "bm". `config.Limits`: bank, load factor, stall margin, surface
-  limits (25 deg), surface rate (60 deg/s), servo time constant (0.05 s),
-  throttle rate. All marked assumed with ranges.
-- `config.derived()`: wing area from the Aerosonde aspect ratio at the
-  Reaper span; inertias scaled by (m b^2): Jx 17,190, Jy 23,666, Jz 36,677,
-  Jxz 2,510 kg m^2; stall speed at MTOW.
-- `mathematical_model.md` sec. 3.4: quaternion attitude, the same
-  parabolic polar as the 3-DOF model (which is what makes the agreement
-  test meaningful), thrust T = min(P_avail, throttle P_avail) eta_prop / V_a,
-  first-order servos with position and rate limits. Two consequences noted
-  for N9: the roll mode is fast (about 0.2 s), so the "slow escape" comes
-  from turn rate (about 5.5 deg/s at 103 m/s and 45 deg), not roll-in; and
-  a 60 deg break turn at cruise speed is outside the stall margin at MTOW
-  (`test_max_bank_turn_is_not_flyable_at_cruise_at_mtow`, which says N7
-  checks it on the 6-DOF model).
+**Carry into N9 (measured, model sec. 3.4):** roll-in is fast (90% of 45 deg
+in 1.25 s) and aileron-limited for about 0.5 s in a break; at MTOW the break
+turn sinks about 47 m in 10 s; funnels depend on mass, so N9 needs a mass
+and speed grid (cost about 7 s per funnel); `fly_maneuver` takes a
+`wind_ned` argument for microburst work; precision arbitration will hand a
+maneuver name to `maneuvers.command_fn`.
 
-### Deliverables and files (spec)
-
-- `aircraft/dynamics6dof.py`: 12 states (position NED, quaternion,
-  body velocities, body rates) plus actuator states; forces (lift, drag,
-  side force, thrust, gravity) and moments from the derivatives; wind and
-  turbulence through the air-relative velocity, so gusts make real force
-  and moment disturbances; saturation logged. Same fuel model as the 3-DOF
-  model (BSFC, eta_prop), so fuel flow can be compared.
-- `aircraft/autopilot.py`: inner loops for attitude and airspeed hold,
-  turning the 3-DOF commands (bank, airspeed) into surface deflections; a
-  direct attitude and load-factor command path for the reflex level.
-- Tests in `tests/test_n7_*.py`, written before or alongside the code.
-
-### Acceptance tests (spec), each able to fail
-
-1. Trim exists at cruise speed in level flight, surfaces inside limits.
-2. Steady coordinated turns match the 3-DOF turn radius and turn rate
-   within 2%, and its fuel flow within 5%.
-3. Actuator saturation is detected and logged.
-4. Energy is conserved within tolerance in gliding flight with zero drag
-   (an integrator check).
-5. Each emergency maneuver's precomputed funnel contains at least 95% of
-   fresh Monte Carlo trajectories under turbulence.
-
-Plus the existing MTOW finding: the 60 deg break turn at cruise and MTOW
-stalls or breaches the margin on the 6-DOF model.
-
-### Decisions to make early (rule them in sec. 11 before building)
-
-- **Test 5 needs N9's repertoire.** The spec lists funnels under N7 but
-  puts the six maneuvers (continue, break left, break right, pull up,
-  descend, wind-shear escape) in `maneuvers.py`, an N9 file. Options:
-  build the six as closed-loop autopilot modes in N7 and the funnel
-  machinery with them; or close N7 on tests 1 to 4 and move test 5 to N9
-  as a ruling. Recommendation: build the repertoire and funnels in N7,
-  because they test the dynamics and autopilot more than the reflex
-  logic, and N9 then only has to look them up.
-- **Altitude in the agreement test.** The 3-DOF model flies at fixed
-  altitude. A steady coordinated level turn on the 6-DOF model needs a
-  pitch or altitude loop the spec does not list (it names attitude and
-  airspeed hold). Name it and state it in the model doc.
-- **Integrator and rate.** The reflex level runs at 50 to 100 Hz; the
-  servo constant is 0.05 s. RK4 at 100 Hz or finer; the energy test says
-  whether the step is small enough.
-- **Turbulence for funnels.** The existing Dryden model is linear gusts
-  at the 3-DOF level; say whether angular gust components are included and
-  why (rule 4: name the decision it changes).
-- **Compute.** The spec keeps 6-DOF to N9's 60 to 120 s encounters and a
-  few page missions. Funnels are precomputed offline. Do not plan 6-DOF
-  full-mission sweeps.
-
-### Pilot check for N7
-
-Before calling N7 done: plot a few maneuvers and a steady turn against
-the 3-DOF prediction (the compare-tool habit), including one at MTOW and
-one in 25 m/s wind with turbulence.
+**Guards that worked (add to the N5 list):** a test that flies the same
+command through both models across the boundary; a mutation script for
+each new test file; look at the roll-in, not only the steady state.
 
 ## Then: N6 rebuilt on its visual layer
 
@@ -328,7 +288,7 @@ N6 is release 1. It comes after N5's results and before N8.
 
 ## Then: N8 and N9 as the spec defines them
 
-N7 (above) is where the vertical gust belongs.
+N7 (above) built the vertical gust.
 
 **N8, tactical level**: intruders with Markov intent; one IMM per intruder
 (tested against brute-force mode-sequence enumeration, tolerance per ruling
@@ -425,6 +385,9 @@ python -m pytest -q -m "not slow"
 | H5.9 sweep B | `python -m experiments.n5_sweep 50 4 B` | about 19 h (laptop, 4 processes) |
 | Score H5.9 | `python -m experiments.n5_sweep score` | seconds |
 | Re-fly one seed | `python -m experiments.n5_compare <cell> <seed>` | about 4 min |
+| N7 funnels | `python -m experiments.n7_funnels` | about 90 s |
+| N7 demo figure | `python -m demos.demo_n7` | about 30 s |
+| N7 mutants | `python ../tools/n7_mutants.py` | about 1 min |
 
 Reproducing earlier stages: `time_cost="constant"` and `commit_bonus=0`
 reproduce N4's decisions exactly; `detect_new_only=False`,

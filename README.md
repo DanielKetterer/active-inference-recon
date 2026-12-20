@@ -21,7 +21,7 @@ holds the acceptance checklist and the plan; read it first.
 | N5: mission comparison | **partial**: H5.1 to H5.8 run; the spec's sweeps are pre-registered as H5.9 (ruling ak); sweep A's third run is under way (rulings al, am) |
 | N6: viewer and page | **not done to spec**: an exploratory Flight lab exists; it will be pared to its visual layer and rebuilt on replay schema 1.0 |
 | N6b: play mode | parked (not in the spec) |
-| N7: 6-DOF dynamics | next, alongside N5 (it depends only on N1; N6 waits for N5's results) |
+| N7: 6-DOF dynamics | built on branch `n7-6dof`, all five spec tests pass; rulings an to ax accepted; merges after sweep A run 3's results are committed |
 | N8: tactical level (IMM, intent, tactical EFE) | not started |
 | N9: reflex level (hazard beliefs, precision arbitration) | not started |
 
@@ -72,6 +72,21 @@ belief.
 
 ![N4 demo](documentation/figures/n4_demo.png)
 
+N7 adds the 6-DOF model, run alongside N5 (it depends only on N1):
+
+- `aircraft/dynamics6dof.py`: rigid body with quaternion attitude, batched
+  over runs; drag on the 3-DOF polar, stall at C_L_max, first-order servos
+  with position and rate limits, a saturation log (rulings an to ap).
+- `aircraft/autopilot.py`: roll, sideslip, load-factor, altitude, pitch and
+  airspeed loops, gains from the model's own transfer functions; the
+  stall margin caps the load factor; `from_3dof` maps a 3-DOF command.
+- `aircraft/maneuvers.py`: the six emergency maneuvers and their funnels
+  (split-conformal, ruling aw); `experiments/n7_funnels.py` builds them
+  offline.
+- `world/gust3d.py`: body-axis u, v, w Dryden gusts.
+
+![N7 demo](documentation/figures/n7_demo.png)
+
 `documentation/milestone_notes.md` records what each milestone built, what
 it left out, and what surprised me.
 
@@ -88,7 +103,8 @@ Not yet built, as stated limitations:
 - the N5 sweeps (wind, GPS denial and flow dropout, sensor error) with 50
   seeds per cell and bootstrap intervals
 - replay schema 1.0 and the scene page (N6)
-- the 6-DOF model, autopilot and maneuver funnels (N7)
+- maneuver funnels on a speed and mass grid (N7 built cruise speed at two
+  masses); angular gusts (sized and left out, model sec. 4.1)
 - the tactical level: intruders with Markov intent, IMM tracking, tactical
   EFE, the encounter-cost link to the mission level (N8)
 - the reflex level: hazard beliefs, wind-shear cells, precision
@@ -124,6 +140,9 @@ From `python/` on any platform:
     python -m demos.demo_n2          # the filter, plus 50-seed consistency (about 30 s)
     python -m demos.demo_n3          # the same sweep with a tight and a wide belief
     python -m demos.demo_n4          # the agent flies calibrate_edge_noflow for an hour
+    python -m experiments.n7_funnels # build the maneuver funnels (about 90 s)
+    python -m demos.demo_n7          # the 6-DOF checks and funnels figure
+    python ../tools/n7_mutants.py    # each N7 test catches a deliberate defect (about 1 min)
     python -m experiments.n4_scenes  # the pre-registered scene protocol
     python config.py                 # derived aircraft quantities and provenance counts
     python -m analysis.observability
