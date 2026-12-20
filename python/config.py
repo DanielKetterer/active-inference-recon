@@ -686,16 +686,24 @@ def blended_lift(ae, alpha, alpha0):
     return (1 - sig) * (ae.C_L_0 + ae.C_L_alpha * a) + sig * flat, sig
 
 
+_STALL_CACHE = {}
+
+
 def stall_alpha0(cfg):
-    """Sec. 11 ao: choose the blend centre so the peak of C_L(alpha) is C_L_max."""
+    """Sec. 11 ao: choose the blend centre so the peak of C_L(alpha) is C_L_max.
+    Cached on the four coefficients it depends on (derived() is called at
+    every mission's start)."""
     import numpy as _np
     from scipy.optimize import brentq
     ae = cfg.aero
-    grid = _np.linspace(0.0, 0.6, 6001)
+    key = (ae.C_L_0, ae.C_L_alpha, ae.stall_blend_M, ae.C_L_max)
+    if key not in _STALL_CACHE:
+        grid = _np.linspace(0.0, 0.6, 6001)
 
-    def peak_minus(a0):
-        return blended_lift(ae, grid, a0)[0].max() - ae.C_L_max
-    return brentq(peak_minus, 0.05, 0.5, xtol=1e-12)
+        def peak_minus(a0):
+            return blended_lift(ae, grid, a0)[0].max() - ae.C_L_max
+        _STALL_CACHE[key] = brentq(peak_minus, 0.05, 0.5, xtol=1e-12)
+    return _STALL_CACHE[key]
 
 
 def derived(cfg=None):
