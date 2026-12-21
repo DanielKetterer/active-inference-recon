@@ -21,15 +21,17 @@ const viewer = (() => {
   const $ = id => document.getElementById(id);
   const cache = {};
   let doc = null, id = '', time = 0, end = 0, agent = 'full', row = null, raf = 0, last = 0;
-  let view = {}, box = null, panelKey = '', current = '';
+  let view = {}, box = null, panelKey = '', current = '', n5 = null;
 
   // ---------------------------------------------------------------- numbers
-  const path = p => p.match(/[^.[\]]+/g).reduce((o, k) => o == null ? o : o[k], doc);
+  const path = p => p.match(/[^.[\]]+/g).reduce((o, k) => o == null ? o : o[k], p.startsWith('n5.') ? {n5} : doc);
   const plain = s => /^-0(\.0+)?$/.test(s) ? s.slice(1) : s;
   const two = v => String(v).padStart(2, '0');
   const show = {
     f0: v => plain(v.toFixed(0)), f1: v => plain(v.toFixed(1)), f2: v => plain(v.toFixed(2)),
     f3: v => plain(v.toFixed(3)), pct0: v => (100 * v).toFixed(0) + '%', pct1: v => (100 * v).toFixed(1) + '%',
+    n0: v => Math.round(v).toLocaleString('en-US'),
+    s1: v => (v > 0 ? '+' : '') + plain(v.toFixed(1)), s2: v => (v > 0 ? '+' : '') + plain(v.toFixed(2)),
     km: v => plain((v / 1000).toFixed(0)), km1: v => plain((v / 1000).toFixed(1)), str: v => String(v), hash: v => v.slice(0, 7),
     clock: v => {
       const s = Math.floor(v), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
@@ -404,7 +406,25 @@ const viewer = (() => {
     story(); seek(0);
     $('viewer').setAttribute('aria-busy', false);
   }
+  function results() {                            // the N5 sweeps, from replays/n5_results.json
+    const R = RESULTS, H = 'n5.hypotheses.', A = 'n5.agents.';
+    const ci = q => `${num(q + '.mean', 's2')} <small>[${num(q + '.lo', 's2')}, ${num(q + '.hi', 's2')}]</small>`;
+    $('results').innerHTML = `<h2>${fill(R.title)}</h2>${R.intro.map(t => `<p>${fill(t)}</p>`).join('')}
+      <table class="agents"><thead><tr><th></th><th>Targets found per mission</th><th>Missions failed</th><th>Time under threat, worst tenth (s)</th></tr></thead><tbody>
+      ${R.agents.map(([a, name]) => `<tr><td>${name}</td><td>${num(A + a + '.targets_mean', 'f2')}</td><td>${num(A + a + '.failures', 'f0')} of ${num(A + a + '.missions', 'f0')}</td><td>${num(A + a + '.dwell_p90', 'f0')}</td></tr>`).join('')}</tbody></table>
+      ${R.middle.map(t => `<p>${fill(t)}</p>`).join('')}
+      <h3>The questions written down before the missions flew</h3>
+      <table class="questions"><thead><tr><th>Question</th><th>Measured as</th><th>Difference [${num('n5.interval', 'pct0')} interval]</th><th>Result</th></tr></thead><tbody>
+      ${R.questions.map(([id, q, m]) => `<tr><td>${q}</td><td>${m}</td><td>${ci(H + id)}</td><td>${num(H + id + '.verdict', 'str')}</td></tr>`).join('')}</tbody></table>
+      ${R.end.map(t => `<p>${fill(t)}</p>`).join('')}`;
+  }
   function init() {
+    if (window.IntersectionObserver)                // the playback bar steps aside for the results
+      new IntersectionObserver(([e]) => $('transport').classList.toggle('away', e.isIntersecting))
+        .observe($('results'));
+    fetch('replays/n5_results.json').then(r => { if (!r.ok) throw Error(); return r.json(); })
+      .then(d => { n5 = d; results(); },
+            () => { $('results').innerHTML = '<p class="error">The comparison results could not be loaded. Reload the page to try again.</p>'; });
     $('scenes').innerHTML = Object.entries(SCENES).map(([k, s]) => `<button data-scene="${k}" class="${s.moments ? '' : 'later'}">${s.name}</button>`).join('');
     $('scenes').onclick = e => { const b = e.target.closest('button'); if (b) { history.replaceState(null, '', '#' + b.dataset.scene); open(b.dataset.scene); } };
     $('story').onclick = e => {

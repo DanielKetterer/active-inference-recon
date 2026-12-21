@@ -36,6 +36,7 @@ def build(dest=DEFAULT, web=ROOT / "web"):
         src = web / "replays" / (name + ".json")
         replay.read(src)                               # refuses anything but schema 1.0
         shutil.copyfile(src, dest / "replays" / src.name)
+    shutil.copyfile(web / "replays" / "n5_results.json", dest / "replays" / "n5_results.json")
     (dest / "index.html").write_text(html, encoding="utf8")
     return dest
 

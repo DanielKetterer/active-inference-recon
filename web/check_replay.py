@@ -38,6 +38,7 @@ from experiments import n6_scenes as N                      # noqa: E402
 from interface import replay as R                           # noqa: E402
 
 SCENES = tuple(N.SCENES)
+RESULTS = ROOT / "web/replays/n5_results.json"
 FALLBACK = {"scene2": "closest", "scene3": "widest"}
 PHONE = dict(width=375, height=812)
 
@@ -77,6 +78,10 @@ def fmt(v, f):
         return _fixed(v, int(f[1]))
     if f in ("pct0", "pct1"):
         return _fixed(100 * v, int(f[3])) + "%"
+    if f in ("s1", "s2"):
+        return ("+" if v > 0 else "") + _fixed(v, int(f[1]))
+    if f == "n0":
+        return f"{round(v):,}"
     if f in ("km", "km1"):
         return _fixed(v / 1000, 1 if f == "km1" else 0)
     if f == "clock":
@@ -91,10 +96,23 @@ def fmt(v, f):
 
 
 def field(doc, path):
-    v = doc
+    v = {"n5": n5()} if path.startswith("n5.") else doc
     for k in re.findall(r"[^.\[\]]+", path):
         v = v[int(k)] if isinstance(v, list) else v[k]
     return v
+
+
+@functools.lru_cache(None)
+def n5():
+    """The sweep results the page reads, checked against the sweep file they
+    were computed from (python -m experiments.n5_results writes them)."""
+    import hashlib
+    import json
+    doc = json.loads(RESULTS.read_text(encoding="utf8"))
+    src = (ROOT / doc["source"]["file"]).read_bytes()
+    assert hashlib.sha256(src).hexdigest() == doc["source"]["sha256"], \
+        "n5_results.json was computed from another version of the sweep file"
+    return doc
 
 
 # ------------------------------------------------------------------ checks
@@ -182,6 +200,18 @@ def check_landing(page, name, doc):
     return landed
 
 
+def check_results(page):
+    """The results section: every claim its words rest on holds, and its
+    numbers trace (they are on the page throughout, so check_numbers sees them
+    at every frame too). Returns how many numbers it shows."""
+    page.wait_for_function("document.querySelector('#results h2') !== null")
+    for path, want in page.evaluate("RESULTS.claims"):
+        assert field({}, path) == want, f"results: the text relies on {path} = {want}"
+    shown = page.evaluate("[...document.querySelectorAll('#results [data-f]')].length")
+    assert shown >= 40, f"results: only {shown} numbers shown"
+    return shown
+
+
 def check_small_screen(page, errors):
     """Test 3, at the page's current size."""
     fits = "document.documentElement.scrollWidth <= innerWidth"
@@ -249,6 +279,7 @@ def opened(browser, url, size, errors):
     page.add_init_script(WATCH_CANVAS)
     page.goto(url)
     page.wait_for_selector("#viewer[aria-busy=false]", state="attached")
+    page.wait_for_selector("#results h2, #results .error", state="attached")
     try:
         yield page
     finally:
@@ -266,6 +297,7 @@ def main():
             print(f"1. {n} numbers traced to replay fields")
             k = sum(check_landing(page, k, d) for k, d in docs.items())
             print(f"2. {k} buttons land on their frames; every claim holds")
+            print(f"   results: {check_results(page)} numbers, every claim holds")
         for w, h in ((375, 812), (320, 640), (768, 1024), (1360, 900)):
             with opened(b, url, dict(width=w, height=h), errors) as page:
                 check_small_screen(page, errors)

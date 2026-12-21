@@ -42,6 +42,15 @@ def test_each_button_lands_on_the_frame_its_text_describes(web, scene):
     assert not errors
 
 
+def test_the_sweep_results_trace_to_their_file(web):
+    errors = []
+    with C.opened(*web, dict(width=1360, height=900), errors) as page:
+        assert C.check_results(page) >= 40
+        first = page.evaluate("viewer.state().scene")      # the page opens on a scene
+        assert C.check_numbers(page, C.R.read(C.ROOT / "web/replays" / (first + ".json"))) >= 40
+    assert not errors
+
+
 @pytest.mark.parametrize("size", [(375, 812), (320, 640)])
 def test_phone_width_without_script_errors(web, size):
     errors = []

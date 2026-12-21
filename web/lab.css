@@ -102,6 +102,20 @@ tr.total td{font-weight:680;border-bottom:0}
 #timer span+span{font-weight:400;color:var(--soft)}
 .layers{display:flex;gap:12px;font-size:14px}
 .layers label{display:flex;gap:5px;align-items:center;cursor:pointer}
+#results{max-width:1360px;margin:auto;padding:8px clamp(12px,3vw,40px) 26px;border-top:1px solid var(--line)}
+#results h2{font-size:clamp(21px,2.3vw,28px);letter-spacing:-.02em;line-height:1.2;margin:16px 0 8px;font-weight:620}
+#results h3{font-size:16px;margin:22px 0 6px;font-weight:640}
+#results p{max-width:74ch;margin-top:10px}
+#results table{margin-top:14px;max-width:980px}
+#results td small{color:var(--soft)}
+#results .questions th:first-child,#results .questions td:first-child{width:34%}
+#results .questions td:nth-child(2){color:var(--soft);font-size:13.5px}
+#results .agents th:first-child{width:28%}
+#results td{vertical-align:top}
+#results th:first-child,#results td:first-child,#results .questions th:nth-child(2),#results .questions td:nth-child(2){text-align:left}
+#results .questions td:nth-child(2){padding-left:12px}
+#transport.away{visibility:hidden}
+@media(max-width:700px){#results .questions td:nth-child(2),#results .questions th:nth-child(2){display:none}#results table{font-size:13px}}
 footer{padding-block:4px 30px;color:var(--soft);font-size:14.5px}
 footer details{border-top:1px solid var(--line);padding:12px 0}
 footer summary{cursor:pointer;color:var(--ink);font-weight:600}

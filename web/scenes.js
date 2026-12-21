@@ -55,3 +55,29 @@ const SCENES = {
     text: ['The last scene will show a reflex that starts an emergency manoeuvre on a predicted hazard, before any sensor has detected it. The aircraft physics it needs is built and tested. The reflex itself has not been written, so there is nothing to play here.']
   }
 };
+
+// The comparison over many maps (python/experiments/n5_results.py).
+const RESULTS = {
+  title: 'What {{n5.n_missions|n0}} missions showed',
+  intro: [
+    'Each scene above is a single flight. To see whether the differences hold up, the same agents flew {{n5.n_seeds|f0}} random maps in each of {{n5.n_cells|f0}} conditions: wind from calm to very strong, a smaller or larger jammed zone, and more or less of the optical flow lost. Two more agents flew beside them: a goal-only agent, which weighs risk with its uncertainty but gives learning no value, and a lawnmower, which sweeps a fixed pattern outward from base. The questions below were written down before any of it flew.'],
+  agents: [['full', 'Full agent'], ['goal_only', 'Goal-only agent'], ['ce', 'Best-guess agent'], ['lawnmower', 'Lawnmower']],
+  middle: [
+    'The three planners found about twice as many targets as the lawnmower and almost never failed. The full agent found more than the lawnmower in all {{n5.full_beats_lawnmower_cells|f0}} conditions. The lawnmower failed {{n5.agents.lawnmower.failures|f0}} times, {{n5.lawnmower.failures_by_dwell|f0}} of them by staying inside a threat zone past the {{n5.dwell_limit|f0}} s limit. It rarely reached the jammed zone at all, so it is no test of flying without GPS.'],
+  questions: [
+    ['a', 'Does the best-guess agent fail more often in strong wind?', 'its failures per map in the strongest wind minus in calm air'],
+    ['b', 'Where GPS is hardest to do without, does weighing risk with the uncertainty cut time under threat?', 'best-guess minus goal-only, seconds under threat, largest zone, half the flow lost'],
+    ['b_did', 'Does that gap widen as more of the flow is lost?', 'the same gap with half the flow lost minus with none, middle zone'],
+    ['c', 'Where GPS is hardest to do without, does valuing what it learns find more targets?', 'full minus goal-only, targets per map, largest zone, half the flow lost'],
+    ['c_did', 'Does that gain grow as denial gets harder?', 'the same gap in the hardest condition minus the easiest']],
+  end: [
+    'None of the questions came out as predicted. Giving learning a value, or weighing risk with the uncertainty, did not make an agent fail less, spend less time under threat or find more than an agent that does neither. No planner failed in strong wind: every one of them prices its fuel as it flies.',
+    'Over all the conditions together, the full agent found slightly more than the best-guess agent ({{n5.full_targets.ce.mean|s2}} targets per map, interval {{n5.full_targets.ce.lo|s2}} to {{n5.full_targets.ce.hi|s2}}) and spent longer inside threat zones than either other planner ({{n5.full_dwell.ce.mean|s1}} s per mission against the best-guess agent, interval {{n5.full_dwell.ce.lo|s1}} to {{n5.full_dwell.ce.hi|s1}}), always far below the limit. Neither comparison was among the questions written down in advance, so both are a description, not a finding.',
+    'The likely reason is scale. Over a map tens of kilometres across, the agent rarely knows its position badly enough for the difference to matter. Another aircraft whose intentions are uncertain, a few hundred metres away, is a different matter, and that is what the tactical level is built to test.'],
+  claims: [['n5.check_passed', true], ['n5.full_beats_lawnmower_cells', 12], ['n5.n_cells', 12],
+    ['n5.hypotheses.a.verdict', 'not supported'], ['n5.hypotheses.b.verdict', 'inconclusive'],
+    ['n5.hypotheses.b_did.verdict', 'not supported'], ['n5.hypotheses.c.verdict', 'not supported'],
+    ['n5.hypotheses.c_did.verdict', 'not supported'], ['n5.full_targets.ce.excludes_zero', true],
+    ['n5.full_dwell.ce.excludes_zero', true], ['n5.full_dwell.goal_only.excludes_zero', true],
+    ['n5.agents.full.failures', 2], ['n5.agents.goal_only.failures', 3], ['n5.agents.ce.failures', 2]]
+};

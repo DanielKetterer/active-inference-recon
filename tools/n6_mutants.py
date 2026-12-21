@@ -55,6 +55,9 @@ MUT0 = {
  "script throws on narrow screens": (J, "  function drawStrips() {\n", "  function drawStrips() {\n    if (innerWidth < 500) null.x;\n",
    PAGE, "phone"),
  "table too wide for a phone": ("../web/lab.css", "table{border-collapse:collapse;width:100%", "table{border-collapse:collapse;min-width:460px", PAGE, "phone"),
+ "results number typed in": (S, "{{n5.agents.lawnmower.failures|f0}} times", "208 times", PAGE, "sweep_results"),
+ "results read from another cell": ("experiments/n5_results.py", 'row("H5.9c", diff(HARDEST, "full", "goal_only", "targets_detected"))',
+   'row("H5.9c", diff(EASIEST, "full", "goal_only", "targets_detected"))', "tests/test_n5_results.py", "match"),
  "a strip is never drawn": (J, "cached($('prec'), id + agent, (q, w, h) => {", "cached($('prec'), id + agent, (q, w, h) => { return;", PAGE, "phone"),
 }
 
