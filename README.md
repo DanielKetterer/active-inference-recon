@@ -10,7 +10,8 @@ project: Python computes, the page replays.
 ## Status
 
 The spec is the definition of done. [HANDOFF.md](documentation/HANDOFF.md)
-holds the acceptance checklist and the plan; read it first.
+holds the acceptance checklist and the plan; read it first. N1 to N7 are
+done and N8 starts next, from its "Start here" section.
 
 | Stage | State |
 |---|---|
@@ -22,7 +23,7 @@ holds the acceptance checklist and the plan; read it first.
 | N5: mission comparison | done: the spec's sweeps (H5.9, 2,400 missions) scored. The planners beat the lawnmower in every cell and almost never failed; the information terms and the covariance in the risk terms did not measurably help; CE did not fail more in wind, so the spec's directional N5 test is not met (recorded) |
 | N6: viewer and page | done, released Dec 21: four replayed scenes and N5's results, every number traced to its file; rulings ay to bd |
 | N7: 6-DOF dynamics | done (PR #2): all five spec tests pass; rulings an to ax |
-| N8: tactical level (IMM, intent, tactical EFE) | next: preparation and open decisions in HANDOFF.md |
+| N8: tactical level (IMM, intent, tactical EFE) | next: rulings be to bk made Dec 21 (one hazard price for all levels, 3-DOF flight with height, 200 m climb step); no code yet |
 | N9: reflex level (hazard beliefs, precision arbitration) | not started |
 
 N1 contains:
@@ -146,6 +147,7 @@ From `python/` on any platform:
     python -m demos.demo_n7          # the 6-DOF checks and funnels figure
     python ../tools/n7_mutants.py    # each N7 test catches a deliberate defect (about 1 min)
     python -m experiments.n4_scenes  # the pre-registered scene protocol
+    python ../tools/n8_measurements.py climb   # altitude steps on the 6-DOF model, behind rulings bg and bh
     python -m experiments.n5_sweep score   # score the N5 sweeps (seconds)
     python -m experiments.n5_results # N5's results for the page
     python -m demos.demo_n6 --serve  # build the replay page and open it

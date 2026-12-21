@@ -100,8 +100,8 @@ available power, and L/D at cruise is 17.7. Over the altitude range
 
 ### 3.3 Altitude and wind shear (ruled: approach)
 
-The mission and tactical levels fly at a fixed altitude, 20,000 ft by
-default. An Oseguera-Bowles microburst's horizontal outflow lives in the
+The mission level flies at a fixed altitude, 20,000 ft by default (the
+tactical level adds height in N8, ruling bg, sec. 3.5). An Oseguera-Bowles microburst's horizontal outflow lives in the
 lowest few hundred meters. Aloft, only the downdraft core remains. Two
 honest options:
 
@@ -200,6 +200,37 @@ Consequences to carry into N9, measured on this model:
   sinks about 47 m in 10 s; at closure mass it holds within about 8 m.
 - Funnels depend on mass: a closure-mass funnel does not contain the MTOW
   break turn (test). N9 needs funnels on a mass (and speed) grid.
+
+### 3.5 3-DOF model with height (N8, ruling bg; not built yet)
+
+Proposed form, the standard point-mass model, still air for brevity:
+
+    x' = V cos(gamma) cos(psi)      y' = V cos(gamma) sin(psi)
+    h' = V sin(gamma)
+    V' = (T - D) / m - g sin(gamma)            T <= P_thrust / V
+    gamma' = (g / V) (n cos(phi) - cos(gamma))
+    psi'   = g n sin(phi) / (V cos(gamma))
+
+D is the sec. 3.2 polar at lift n m g; n is limited by the load factor and
+the stall margin, throttle to [0, 1]. At gamma = 0 and n = 1/cos(phi) it
+must reduce to sec. 3.1, so level flight and N1 to N6 do not change.
+
+What it has to reproduce, measured on the 6-DOF model at 20,000 ft from
+cruise (103 m/s), closure mass and MTOW:
+
+| Maneuver | Height after 10 s | Past 150 m at | Lowest airspeed in 30 s |
+|---|---|---|---|
+| step +150 m | 131, 128 m | 14.9, 15.2 s | 92, 91 m/s |
+| step +200 m | 171, 163 m | 8.4, 9.0 s | 88, 86 m/s |
+| step -200 m | -164, -164 m | 8.9, 8.9 s | speeds up to 114 m/s |
+| +200 m in each of 3 segments | 171, 163 m | 8.4, 9.0 s | **63, 65 m/s** |
+
+- The climb is a loan against airspeed: at constant airspeed the aircraft
+  climbs only 3.4 or 2.3 m/s.
+- **Climbs do not stack.** Three in a row take the airspeed below the
+  model's minimum (67 or 74.5 m/s). A plan tree that treats segments as
+  independent would offer such plans. The model must refuse or shorten them,
+  and a test should check that no scored plan goes below v_min.
 
 ---
 
@@ -465,7 +496,7 @@ nodes, so 2,379 primitive rollouts per decision instead of 6,591.
 ## 7. Tactical level (N8)
 
 Plans are 3 segments of about 10 s, drawn from {continue, left/right at
-standard or steep bank, climb/descend 150 m, slow/fast}.
+standard or steep bank, climb/descend 200 m (ruling bh), slow/fast}.
 
     G = cost_los * P_LOS + deviation(cross-track, along-track; allowance)
         + fuel_extra - I(mode; next returns)
@@ -475,6 +506,13 @@ the next returns along the plan. It is estimated with 64 fixed samples per
 mode (common random numbers). It is **exactly 0** when the plan puts the
 intruder outside the field of regard or out of range, because the "no
 return" outcome is then the same under every mode. That is the N8 test.
+
+**Open: the sensor does not measure height.** Range and bearing say nothing
+direct about z, yet the IMM (sec. 5.3) tracks z and v_z, one of its four
+modes is climb or descend, and P_LOS has a vertical part. Without a height
+measurement that mode is close to unobservable and vertical separation rests
+on the prior. Proposed, for Daniel to rule: add an elevation angle with the
+bearing's 1 deg noise (about 52 m at 3 km, 175 m at 10 km).
 
 ---
 
@@ -744,6 +782,30 @@ that differ from the handoff (az: no second evaluation for CE's pick; ba:
 the budget is 3 MB gzipped per scene). Release 1 is published on
 `danielketterer.github.io` under `recon/`, linked from the
 graduate-research entry.
+
+---
+
+### Ruled Dec 21 2026, before any N8 code
+
+| # | Spec or model says | Problem | Ruling |
+|---|---|---|---|
+| be | flat costs: threat 2 nats/min, loss of separation 30 nats, fuel shortfall 50 nats | Three unrelated numbers. Nothing says what a hazard costs in terms of what it can destroy | **One principle:** a hazard costs P(loss) x (A + S). A = 50 nats is the aircraft, S is the planner's stake (sec. 6, the value of the sweeps it can still afford). Threat zones: 4% chance of loss per minute (2.0 nats/min at S = 0, as before). Loss of separation: weight 0.6 (30 nats at S = 0, as before). The flat prices stay behind a switch that reproduces N5 |
+| bf | a traffic sensor of range and bearing: 50 m, 1 deg, 10 km, +/-110 deg, 1 Hz | none | The spec's non-cooperative sensor, as already in `config.Sensors`. (The ruling was put to Daniel as also measuring range rate; the spec does not, so it is not added) |
+| bg | altitude fixed at the mission and tactical levels; the tactical repertoire climbs and descends | The spec contradicts itself, and the 3-DOF model has no height | The tactical level plans and flies the 3-DOF model with height and climb angle added, including the trade of speed for height (sec. 3.5). A test holds it to the 6-DOF model, as N7 did for turns. The mission level stays at fixed altitude |
+| bh | climb or descend 150 m; vertical separation 150 m | One climb ends on the separation line: 155 m at 20 s, past 150 m only after about 15 s | Step 200 m: past 150 m in 8.4 to 9.0 s, inside one segment |
+| bi | 0 to 3 intruders | If density is the same everywhere, the encounter-rate belief has nothing to learn | Traffic density differs by region; the values go in the pre-registration |
+| bj | the tactical level decides every 1 to 2 s | 343 plans per decision over a 90-minute mission is far past N5's compute | It wakes only when an intruder is inside a range gate |
+| bk | separation losses over "the encounter set" | N5's lesson: a belief is worth little when its uncertainty is small next to the hazard | The encounter set is built where intent uncertainty is large next to the separation; the reason is stated in the pre-registration |
+
+Notes on be. S ran from 7.8 and 6.2 nats at takeoff to 0 before the return
+on two crossing missions (seeds 1001, 1002), so the price moves by about 15%
+over a mission; the level matters more than the scaling. Pricing on S alone
+was rejected: it falls to 0 and the agent would turn reckless. The 0.6 is a
+stated preference about near misses, not a collision probability. The linear
+rate slightly overstates long exposures: the exact loss 1 - exp(-0.04 T) is
+9% lower at 5 minutes.
+
+Measurements behind be, bg and bh: `tools/n8_measurements.py`.
 
 ---
 
