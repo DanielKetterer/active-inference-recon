@@ -1,21 +1,25 @@
-# Handoff: N6 built and waiting on sweep B, N7 done (Dec 20 2026)
+# Handoff: N5, N6 and N7 done; next N8, the tactical level (Dec 21 2026)
 
 Read this first. Earlier handoffs are in git history (`b546d11` for the
-N6/N6b Flight lab, `039b6fd` for the Dec 19 realignment).
+N6/N6b Flight lab, `039b6fd` for the Dec 19 realignment, `e93104f` for N6
+waiting on sweep B).
 
 The project is defined by the original spec ("Spec: Active inference for
 GPS-denied reconnaissance", Dec 18 2026) and by
 [mathematical_model.md](mathematical_model.md), whose sec. 11 records every
-accepted departure from it (rulings a to am). Where this file and the spec
+accepted departure from it (rulings a to bd). Where this file and the spec
 disagree, the spec wins unless a ruling says otherwise.
 
-**Where things stand, in one paragraph.** N1 to N4 are done. N5's spec
-sweeps are H5.9: sweep A's third run is complete and scored (H5.9-M passed;
-H5.9a null, no planning agent failed in any wind), and sweep B runs next on
-Daniel's laptop (about 19 hours), scored once when complete. N7 is done and
-merged (PR #2). **N6 is built** on branch `n6-replay` (steps 1 to 7), and
-waits there: nothing merges to main until B's results are committed.
-N8 and N9 follow the spec, after N6 (release 1).
+**Where things stand, in one paragraph.** N1 to N7 are done. N5's spec
+sweeps (H5.9, 2,400 missions) are scored and written up: the planners beat
+the lawnmower safely, but neither the information terms nor the covariance
+in the risk terms measurably helped, and CE did not fail more in wind; the
+spec's directional N5 test is not met, and that is reported. N6 is merged
+and release 1 is published on Daniel's portfolio
+(`danielketterer.github.io/recon/`, linked from the graduate-research
+entry), with N5's results on the page under the same number check as the
+replays. N8 is next; its preparation is below and starts with decisions for
+Daniel.
 
 ## The Dec 19 realignment (why the roadmap reads as it does)
 
@@ -53,11 +57,11 @@ milestone is checked against the spec's own tests before it is called done.
 | N2 navigation filter | done, two tests amended | a (orbit test), m (NEES: never overconfident) |
 | N3 search map | done, model amended | o, p (footprint geometry, quadrature) |
 | N4 mission EFE | done, scene tests mostly fail | see checklist; failures are recorded as strict xfails |
-| N5 mission comparison | **partial** | H5.1 to H5.8 done; H5.9 (spec sweeps) pre-registered; sweep A run 3 scored (H5.9-M passed, H5.9a null); sweep B next |
-| N6 viewer and page | **built, not merged** | branch `n6-replay`; three spec tests pass; rulings ay to bd proposed; step 8 waits for B |
+| N5 mission comparison | **done, spec test not met (recorded)** | H5.1 to H5.9 reported; H5.9: M passed, a not supported (null), b inconclusive and not supported, c not supported |
+| N6 viewer and page | **done, released Dec 21** | three spec tests pass; N5 results on the page; rulings ay to bd accepted; `danielketterer.github.io/recon/` |
 | N6b play mode | **retired** | not in the spec; in the commit tagged `n6-exploratory` |
 | N7 6-DOF dynamics | **done, merged Dec 20 (PR #2)** | rulings an to ax; mission behaviour unchanged (same mission flown on both commits: identical) |
-| N8 tactical level | not started | spec definition below |
+| N8 tactical level | **next** | preparation and decisions below |
 | N9 reflex level | not started | spec definition below |
 
 ## Spec acceptance checklist
@@ -98,25 +102,27 @@ away (spec rule 8).
   out of a denied launch zone to calibrate under GPS (full 40/40, CE 0/40).
 - [partial] "landmark detour": 6/10 with flow, 4/10 without at gamma 64 on
   Dec 18, covariance-driven in every case. **On the current planner: 1/10
-  and 3/10** (re-run Dec 20, `hypotheses.md`). H4.5's strict xfail would now
-  fail under `-m scene`
+  and 3/10.** Diagnosed Dec 21: the drop comes from ruling al's revision (decide the run-out once per goto), not from ruling am. With am switched off on current main, all 20 runs make the same decisions; with only al's revision reverted, the detour is back to 5/10 and 8/10, as at the commit before it. H4.5's strict xfail is now removed (see N6 below)
 - [pass (amended: b)] Nav IG is zero when w, b and k are known and fixed
 - [pass] Discrete search terms match pymdp to 1e-8
 
-### N5 (open)
-- [open, pre-registered as H5.9] At least 50 seeds per primary cell; bootstrap CIs on paired differences
-- [open] Each hypothesis reported as supported, not supported, or inconclusive
-  (done for H5.1 to H5.8; to do for the sweeps)
-- [open] CE mission failures rise with wind speed (expected; reported either way)
+### N5 (done Dec 21 2026)
+- [pass] At least 50 seeds per primary cell; bootstrap CIs on paired
+  differences (H5.9: 50 seeds, 12 cells, 10,000 resamples)
+- [pass] Each hypothesis reported as supported, not supported, or
+  inconclusive (H5.1 to H5.9, `hypotheses.md`)
+- [fail (recorded)] CE mission failures rise with wind speed: no planner
+  failed in any wind (H5.9a, 0.00 [0.00, 0.00]). Every agent prices fuel
 
-### N6 (branch `n6-replay`, Dec 20 2026)
+### N6 (merged and released Dec 21 2026)
 - [pass] Every number on the page traces to a replay field (and is read at
   the frame on show)
 - [pass] Each scene button lands on the frame its text describes
 - [pass] Works at phone width with no script errors (375 and 320 px)
-- Each test catches a deliberate defect: `tools/n6_mutants.py` (27 of 27)
+- Each test catches a deliberate defect: `tools/n6_mutants.py` (29 of 29,
+  two added for the N5 results section)
 
-### N7 (branch `n7-6dof`, Dec 20 2026)
+### N7 (merged Dec 20 2026, PR #2)
 - [pass] Trim at cruise, level flight, surfaces inside limits (both masses)
 - [pass] Steady coordinated turns: radius and rate within 2% (+0.9 to +1.1%,
   -0.9 to -1.1%), fuel flow within 5% (-0.1 to -0.3%); 30 and 45 deg, both masses
@@ -128,56 +134,26 @@ away (spec rule 8).
   on the stall margin; at closure mass it holds
 - Each test catches a deliberate defect: `tools/n7_mutants.py` (11 of 11)
 
-### N8, N9 (open)
+### N8 (next)
+- [open] IMM matches brute-force mode-sequence enumeration (tolerance: ruling i)
+- [open] Intent information gain is exactly 0 outside the field of regard or range
+- [open] "Keep it in view" fixture
+- [open] Losses of separation below both tactical baselines, paired, with CIs
+- [open] Cutting the upward link worsens a mission metric
+
+### N9 (open)
 All tests as listed in the spec.
 
-## N5: what is running and what to do when it finishes
+## N5: done (Dec 21)
 
-### What H5.9 is
-
-The spec's sweeps, under ruling ak: 90-minute missions on a scenario
-family (`generate_crossing`, layout `inside`) with one jammed zone two
-cells from base, the intel inside it, and threats on or beyond its edge.
-12 cells (sweep A: wind 0, 10, 20, 25 m/s at a 20 km zone and 20% flow
-dropout; sweep B: zone 15, 20, 25 km x dropout 0, 20%, 50% at 20 m/s),
-seeds 0 to 49, four agents paired by seed, bootstrap 95% intervals,
-medians and worst deciles. H5.9-M (the full agent's median time in zone
-at least 5%) gates every cell. Primary hypotheses: a, CE failures rise
-with wind (the spec's N5 test); b, risk under the covariance cuts threat
-dwell when denial is hard (CE minus goal-only); c, the information terms
-pay in search when denial is hard (full minus goal-only, H5.8's open
-question). Full text: `hypotheses.md`, "N5 sweeps. H5.9".
-
-### Why sweep A is on its third run
-
-- **Run 1 (complete, scored, superseded):** H5.9a came out reversed
-  because every 0 m/s failure was a guidance defect. Pure pursuit at
-  goto_bank (turn radius about 1.9 km) orbits a target inside its turning
-  circle and never meets the 400 m arrival radius in still air
-  (**ruling al**). Archived: `results/n5_sweep_h59_run1_pre_al.jsonl`.
-- **Run 2 (stopped at 239, not scored):** a pilot seed showed agents
-  burning fuel on straight transits late in missions. Cell values ignored
-  threats, so cells under threats inflated the fuel shadow price and the
-  return forfeit (**ruling am**: cell values pay the threat exposure of
-  sweeping them). Archived: `results/n5_sweep_h59_run2_partial_pre_am.jsonl`.
-- **Before run 3:** pilot seed 1001 at 0 and 25 m/s found that al's first
-  version flipped between running out and pursuing under estimate noise
-  (**al revised**: decide the run-out once per goto). A built
-  `hard_corner` scenario found nothing further.
-- Each amendment was written into `hypotheses.md` before the next run.
-  Design, seeds and hypotheses are unchanged since the pre-registration.
-
-### When run 3 finished (done Dec 20: steps 1 and 2)
-
-1. The runner prints its score. Then score H5.9-M and H5.9a by hand as in
-   the run-1 record in `hypotheses.md` (paired failure difference, 25
-   minus 0 m/s, bootstrap CI). H5.9b and c need sweep B.
-2. Commit `results/n5_sweep_h59.jsonl` (it is local to the laptop until
-   then).
-3. (Next, on the laptop.) Run sweep B: `python -m experiments.n5_sweep 50 4 B` (about 19 hours on
-   4 processes; 6 processes may cut it 20 to 30%). Score once, after all
-   of B's cells are done (no peeking).
-4. Write N5 up honestly, including runs 1 and 2. Then N6.
+H5.9 ran in full: sweep A (wind 0, 10, 20, 25 m/s) on its third run, after
+rulings al and am stopped the first two (both archived and recorded), and
+sweep B (zone 15, 20, 25 km x flow dropout 0, 20, 50%) once, 19 hours on
+the laptop. 2,400 missions, scored once per sweep after it was complete.
+Full text, verdicts and descriptive results: `hypotheses.md`, "N5 sweeps.
+H5.9"; the short version is in the results table at the end of this file
+and on the page. `python -m experiments.n5_results` recomputes everything
+the page shows from the sweep file; `test_n5_results.py` checks it.
 
 ### Tools built for N5 (use them for every level)
 
@@ -230,73 +206,157 @@ each new test file; look at the roll-in, not only the steady state; before
 merging anything that touches files the sweep imports, fly one mission on
 both commits and compare.
 
-## Now: finish N6 (release 1)
+## N6: done (release 1, Dec 21)
 
-Built on `n6-replay`: steps 1 to 7 of the plan (the plan itself is in git
-history, `9418f96`). What it is and what surprised me: `milestone_notes.md`,
-N6. What the scenes showed: `hypotheses.md`, "Results, N6 scenes".
+Merged to main after `tools/same_mission.py` reported IDENTICAL for all
+three agents, the fast suite passed, and `web/check_replay.py` passed (about
+7,500 numbers traced, every button landing, 4 screen sizes). Published to
+`danielketterer.github.io` under `recon/`, with a card in Selected work and
+a line in the graduate-research entry. The tag `n6-exploratory` is on
+GitHub and points at `b546d11` (Daniel's own tag from Dec 19, not
+`9418f96` as the plan said: of the 66 files the branch retires, 65 are
+identical at both commits, and the 66th, `test_play_planner.py`, differs
+by 5 lines).
 
-### Left to do
-
-1. **Daniel: push the tag.** The build session could not push tags.
-   `git tag n6-exploratory 9418f96` then `git push origin n6-exploratory`.
-2. **Daniel: rule on ay to bd** (model sec. 11) and say where release 1 is
-   published. Also decide the H4.5 xfail (below).
-3. **When sweep B is committed on main and scored:** write N5 up (runs 1 and
-   2 included) and put its results on the page. Put the numbers in a file
-   the page reads, stamped the same way as the replay's, so the number check
-   covers them.
-4. **Then merge.** Bring main into the branch, run
-   `python tools/same_mission.py <main checkout> .` (needs IDENTICAL for all
-   three agents), the fast suite, and `python web/check_replay.py`. Do not
-   re-record the scenes unless the mission code changed.
-5. Build with `python -m demos.demo_n6` and copy `python/out/n6/` to the
-   site. It is static and must be served over HTTP, not opened as a file.
+To publish again after a change: from `python/`, `python -m demos.demo_n6`,
+then copy `python/out/n6/` over `recon/` in the site repository and push.
+The page is static but must be served over HTTP.
 
 ### Rules that still hold
 
-- Nothing merges to main while sweep B runs, and sweep B's folder on the
-  laptop stays on the commit it started from: do not check out this branch
-  there. Use a separate clone.
 - The recorder is never given the agent. `sim/mission.py` calling
-  `predict_to` when it logs is part of the sweep's behaviour; leave it.
+  `predict_to` when it logs is part of the mission's behaviour; leave it.
 - A scene is recorded once. If its text stops being true of the file, the
-  check fails; fix the words, not the flight.
+  check fails; fix the words, not the flight. Re-record only if the
+  mission code changes, and then re-register first.
+- The page computes nothing about a flight or a sweep. A new number goes
+  into a file the page reads, through `num()`.
 
 ### Found while building it
 
-- **The landmark detour mostly went away** between Dec 18 and now (10/20 to
-  4/20). It should be diagnosed before the page or a write-up leans on it.
-  Cheap to bisect: rulings ad, ah, ai, aj and am each have a config switch
-  or a commit, and the protocol takes about 5 minutes for 20 runs.
-- **H4.5's strict xfail** now has its prediction met (1/10 against at most
-  2/10), so `-m scene` would report it as a failure. The other N4 scenes
-  were not re-run and may also have moved.
+- **The landmark detour went away, and why.** Bisected Dec 21 over the commits since Dec 18, 20 runs each (`hypotheses.md`, "Landmark detour: what moved it"; raw rows in `results/n4_detour_bisect.jsonl`; tool `tools/detour_bisect.py`). It held at 8 to 13 of 20 through ruling al and fell to 4 of 20 at `7733a22`, which brought in ruling am and al's revision together. Switching am off changes no decision in any of the 20 runs. Reverting only al's revision (`guidance.py` and `_path.c` from `91601c6`) on current main restores 13 of 20 (5/10 and 8/10). So the cause is the revision, which changes how a goto whose target starts inside a turning circle is flown and predicted, by tens of seconds. It moves no G term directly. It moves the detour because the detour is a near-tie: when the landmark plan is not chosen it is typically within 0.07 to 0.09 nats of the best plan. The revision stays: it fixed a real flip under estimate noise. The detour is fragile emergent behaviour, and the page's scene 2 says it did not happen in that flight.
+- **H4.5's strict xfail** now had its prediction met (1/10 against at most 2/10), so `-m scene` would have failed on an XPASS. Its marker is removed and the test passes on the current planner; its docstring records that it was not supported on Dec 18 (6/10) and why it passes now. H4.6 stays a strict xfail with the new count (3/10) in its reason. The pre-registered verdicts in `hypotheses.md` are unchanged. My call, not a ruling: Daniel can overrule.
 
-## Then: N8 and N9 as the spec defines them
+## Now: N8, the tactical level
 
-N7 (above) built the vertical gust.
+N8 is where the project's thesis gets its real test. N5 found that the
+mission level's belief buys almost nothing measurable, because position
+uncertainty (about 80 m) is tiny next to threats kilometres across. At the
+tactical level the uncertain thing is another aircraft's intent, a few
+hundred metres to a few kilometres away, against a separation of 2 km and
+150 m. If belief-aware planning pays anywhere in this model, it pays here.
+Pre-register N8's hypotheses so that a null is as reportable as a success.
 
-**N8, tactical level**: intruders with Markov intent; one IMM per intruder
-(tested against brute-force mode-sequence enumeration, tolerance per ruling
-i); tactical EFE over 3-segment plans with separation risk, path deviation,
-fuel and intent information gain; the Gamma-Poisson encounter-cost report
-to the mission level; the rule-based and most-likely-intent baselines; the
-"keep it in view" fixture; the upward-link ablation.
+### Before any N8 code
 
-**N9, reflex level**: conflict and wind-shear hazard beliefs (F-factor),
+1. **One table of preferences and costs for all three levels**, in the
+   same units (nats), in `config.py` and model sec. 9: threat exposure,
+   loss of separation, path deviation, fuel, time, a detection, the
+   encounter cost reported upward. Each entry marked public, setting or
+   assumed, as now. Then one consistency test per link between levels
+   (for example: the encounter cost the tactical level reports upward
+   matches what it then incurs, within its own uncertainty). Every N5
+   defect was a mismatch at a boundary; this is the guard.
+2. **Rule on the threat cost (open question 5)** while writing the table.
+   H5.9 showed its effect: the full agent spends about 12 s more per
+   mission under threat than either baseline, because a flat 2 nats/min
+   lets a few seconds of edge clipping pay for search. The loss-of-
+   separation cost should be set on the same principle, so decide the
+   principle once.
+3. **Write the N8 hypotheses in `hypotheses.md`** (H8.x), with design,
+   seeds, cells and statistics fixed before any run, in the H5.9 form.
+
+### Decisions for Daniel to rule on early
+
+- **a. The shared cost principle** (above, items 1 and 2): flat per-minute
+  costs as now, or costs that scale with what is at stake (the rest of the
+  mission plus the aircraft).
+- **b. The traffic sensor.** Cooperative (ADS-B-like: identity, position
+  and velocity, long range, all round) or non-cooperative (radar-like:
+  range, bearing and rate, a field of regard, shorter range). The spec's
+  "intent information gain is zero outside the field of regard" test needs
+  a field of regard, so the non-cooperative sensor is the default unless
+  ruled otherwise. Range, field of regard and noise from public sources.
+- **c. Vertical maneuvers.** The mission and tactical levels fly at a fixed
+  altitude (sec. 3.3), but the tactical repertoire includes climb and
+  descend 150 m. Either the tactical level flies the 3-DOF model with an
+  added altitude channel, or it hands vertical segments to the 6-DOF model
+  from N7. The first is cheaper; the second is what N9 needs anyway.
+- **d. Traffic generation.** How many intruders, where, and how dense per
+  region. Regions must differ in density, or the Gamma-Poisson encounter
+  cost (sec. 9) has nothing to learn and the upward-link ablation cannot
+  show anything.
+- **e. When the tactical level runs.** Planning every 1.5 s over 3
+  segments of 7 types is 343 plans, each scored with 64 samples per mode
+  and 4 modes, for every intruder. Over a 90-minute mission that is far
+  more than N5's budget. Proposed: the tactical level wakes only when an
+  intruder is inside a range gate, and the mission level flies otherwise.
+  Measure the cost per decision on the laptop before fixing the design.
+- **f. Where the test lives.** The cells N8's hypotheses are tested in
+  should be chosen so that intent uncertainty is large relative to the
+  separation (the lesson of H5.9b). State the choice in the
+  pre-registration, with the reason.
+- **g. Tactical precision** stays constant (ruling h) unless ruled
+  otherwise; the confidence-tracking version is an N9 ablation.
+
+### Build order
+
+1. **Traffic truth:** intruders with Markov intent over four modes
+   (constant velocity, turn left, turn right, climb or descend), with a
+   minimum dwell (model sec. 5.3). The traffic sensor of decision b.
+2. **One IMM per intruder**, gated nearest-neighbour association.
+   **Spec test:** the IMM against brute-force enumeration of mode
+   sequences on short horizons, within the tolerance of ruling i.
+3. **Tactical EFE** over 3-segment plans (model sec. 7): P(loss of
+   separation) from predictive samples with common random numbers, path
+   deviation against an allowance set by fuel margin (sec. 9), extra fuel,
+   and the intent information gain from 64 fixed samples per mode.
+   **Spec test:** the intent information gain is exactly 0 when a plan
+   puts the intruder outside the field of regard or out of range.
+4. **The two baselines:** rule-based (a fixed turn-away rule) and
+   most-likely-intent (plans against the IMM's most probable mode only,
+   the tactical analogue of CE).
+5. **The upward link:** each encounter updates the region's Gamma(a, b)
+   posterior, and the mission level adds the expected avoidance cost to
+   every plan that crosses the region. **Consistency test** from the
+   shared table.
+6. **The "keep it in view" fixture** (spec test): an intruder whose intent
+   is ambiguous, where the full tactical agent turns to keep it inside the
+   field of regard until its intent resolves, and the baselines do not.
+7. **The comparison** (spec tests, pre-registered): losses of separation
+   below both baselines, paired by seed, with bootstrap intervals; and the
+   upward-link ablation (cut the link) worsening a mission metric.
+8. **The replay:** fill the `tactical` stream (schema 1.0 already defines
+   it, empty, with `built: False`), the page's tactical inset, and a scene
+   for the fixture. Same rules as N6: every number traces to a field, and
+   each test gets a mutant.
+
+### Guards carried from N5 to N7
+
+- Pilot a few seeds and one built hard case before any sweep, and look at
+  the pictures.
+- Every new test file gets a mutation script; run new tests against the
+  previous commit to see them fail.
+- Before merging anything that touches files a running sweep imports, fly
+  one mission on both commits (`tools/same_mission.py`).
+- Score once, after a sweep is complete.
+
+## Then: N9, the reflex level
+
+As the spec defines it: conflict and wind-shear hazard beliefs (F-factor),
 precision arbitration with hysteresis (sec. 8, ruling h), the six-maneuver
-repertoire on the 6-DOF model with funnel lookup, detected versus inferred
-triggers, the detection-only and no-reflex baselines, the onset-time sweep,
-the ROC study, the "inferred dodge" fixture, the downward-link ablation.
-Microburst cells belong here.
+repertoire on the 6-DOF model with funnel lookup (N7 built the funnels),
+detected versus inferred triggers, the detection-only and no-reflex
+baselines, the onset-time sweep, the ROC study, the "inferred dodge"
+fixture, and the downward-link ablation. Microburst cells belong here.
 
 ## Open questions
 
-Carried from N5, to take up after the sweeps:
+Carried from N5:
 
-1. Balance of epistemic and pragmatic value (H5.8; H5.9c tests it where
-   denial is hard).
+1. Balance of epistemic and pragmatic value. H5.9c asked it where denial
+   is hardest and the answer was no: the information terms did not pay in
+   search (wrong sign, CI spanning 0).
 2. Repeat sweeps at about 30% (H5.8c), not yet diagnosed since aj.
 3. H5.6 follow-up: the price of calibration needs a wider zone and an
    any-exit measure.
@@ -310,15 +370,17 @@ Found on Dec 20, recorded, not acted on:
    constant hazard makes a linear log-survival cost, but its size should
    scale with what is at stake (the rest of the mission plus the
    aircraft). A structural ruling after H5.9 and before N8, where hazards
-   are the subject.
+   are the subject. **H5.9 measured its cost:** the full agent spends about
+   12 s more per mission under threat than either baseline (CIs above 0).
+   Now decision a of N8.
 6. **Position uncertainty stays near 80 m** even at 50% flow dropout,
-   against threats kilometres across, so H5.9b's effect may be small at
-   the mission level. If so, frame it as a finding: the belief-aware risk
-   case is expected to be strong at the tactical level, where intruder
-   uncertainty is large relative to separation.
-7. **The lawnmower never reaches the zone in 90 minutes** in the crossing
-   family (it sweeps rows from base, as the spec defines it). State this
-   when reporting the planners against it.
+   against threats kilometres across. H5.9b came out inconclusive and not
+   supported, as this predicted. Framed on the page and in the write-up as
+   the reason N8 matters: intruder uncertainty is large relative to
+   separation.
+7. **The lawnmower rarely reaches the zone in 90 minutes** in the crossing
+   family (median time in zone 0; it sweeps rows from base, as the spec
+   defines it). Stated in the write-up and on the page.
 8. **The Orbit primitive ends on an absolute turn sum**, so heading
    jitter can end orbits slightly early (al made the goto backstop signed;
    Orbit was left alone).
@@ -327,11 +389,14 @@ Found on Dec 20, recorded, not acted on:
 10. **Precision is fixed (gamma 64 with a habit prior, ruling ab).** N9's
     job is precision arbitration, so expect to revisit how it is set.
 
-Before N8, also write **one table of preferences and costs shared by all
-three levels**, in the same units, and a consistency test for each link
-between levels (for example: the encounter cost the tactical level
-reports upward matches what it then incurs). N5's defects were all
-mismatches at boundaries.
+Found on Dec 21:
+
+11. **The landmark detour depends on goto guidance.** It is a near-tie (the landmark plan is
+    within about 0.1 nats of the best when not chosen), so a guidance change
+    that moved no G term took it from 13/20 to 4/20. Before the page or a
+    write-up leans on an emergent behaviour, check its margin, not only its
+    count. A candidate N8 guard: report the G gap of every scene's key
+    decision in the replay.
 
 ## Running locally (Windows, dell5410)
 
@@ -361,7 +426,7 @@ python -m pytest -q -m "not slow"
 
 | What | Command (from `python/`) | Cost (2 cores) |
 |---|---|---|
-| Fast tests | `python -m pytest -q -m "not slow"` | about 2 min |
+| Fast tests | `python -m pytest -q -m "not slow and not scene"` | about 4 min |
 | Slow tests | `python -m pytest -q -m slow` | about 10 min |
 | N4 scenes | `python -m experiments.n4_scenes 10 2` | about 30 min |
 | H5.1 to H5.3 | `python -m experiments.n5_scenes 10 2` | about 10 min |
@@ -375,6 +440,11 @@ python -m pytest -q -m "not slow"
 | N7 funnels | `python -m experiments.n7_funnels` | about 90 s |
 | N7 demo figure | `python -m demos.demo_n7` | about 30 s |
 | N7 mutants | `python ../tools/n7_mutants.py` | about 1 min |
+| N5 page results | `python -m experiments.n5_results` | seconds |
+| N6 page | `python -m demos.demo_n6 --serve` (writes `out/n6/`) | seconds |
+| N6 page tests | `python ../web/check_replay.py` (needs Playwright) | about 3 min |
+| N6 mutants | `python ../tools/n6_mutants.py` | about 10 min |
+| Same mission, two checkouts | `python ../tools/same_mission.py <other checkout> ..` | about 5 min |
 
 Reproducing earlier stages: `time_cost="constant"` and `commit_bonus=0`
 reproduce N4's decisions exactly; `detect_new_only=False`,
@@ -398,9 +468,11 @@ paths agree to about 1e-9 relative.
 | H5.9 sweep A, run 1 | before al | H5.9-M passed; H5.9a reversed by the orbit-lock defect; superseded |
 | H5.9 sweep A, run 2 | before am | stopped at 239 of 800, not scored |
 | H5.9 sweep A, run 3 | al (revised) and am | complete, scored Dec 20: H5.9-M passed, H5.9a null |
+| H5.9 sweep B | zone x flow dropout, 1,600 missions | scored Dec 21: H5.9-M passed; H5.9b inconclusive (+0.14 s [0.00, +0.41]), its difference in differences not supported; H5.9c not supported, both parts |
+| H5.9 overall | 2,400 missions | planners beat the lawnmower in all 12 cells; the belief's value does not show at mission scale; spec's directional test not met |
 
 Rulings during N5 (sec. 11): v to am, all accepted (ak to am on Dec 19
-and 20). Summaries are in the
+and 20). N7: an to ax. N6: ay to bd (Dec 21). Summaries are in the
 model document; the previous handoff at `b546d11` lists them one by one.
 
 ## Working conventions

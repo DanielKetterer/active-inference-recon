@@ -590,7 +590,10 @@ planning agents: IDENTICAL against main.
 
 - Scene 2 did not happen, and the reason is bigger than the scene: the
   landmark detour, N4's one emergent success, fell from 10/20 runs to 4/20
-  somewhere in rulings ac to am, and nobody had re-run it (`hypotheses.md`).
+  and nobody had re-run it. Bisected Dec 21: ruling al's revision, a
+  guidance change that moved no G term, did it, because the detour is a
+  near-tie (within about 0.1 nats). Count margins, not only outcomes
+  (`hypotheses.md`, "Landmark detour: what moved it").
 - The handoff expected new hooks through the mission and filter code. The
   logs were already there. The whole recorder needed one callback.
 - `find` and `holds`, two versions of each scene's condition, disagreed on

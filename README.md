@@ -3,7 +3,8 @@
 A Reaper-class fixed-wing UAV agent that flies a reconnaissance mission
 through GPS-denied zones. Every decision, from mission routing to sub-second
 hazard response, comes from active inference, and a browser replay shows
-why each one was made. This is the successor to the active-inference maze
+why each one was made. Release 1 is live at
+[danielketterer.github.io/recon](https://danielketterer.github.io/recon/). This is the successor to the active-inference maze
 project: Python computes, the page replays.
 
 ## Status
@@ -17,11 +18,11 @@ holds the acceptance checklist and the plan; read it first.
 | N1: aircraft and world | done |
 | N2: navigation filter | done (two tests amended: rulings a, m) |
 | N3: search map | done |
-| N4: mission EFE | done; the "calibrate at the edge" orbit never occurred (recorded); landmark detour in 10/20 runs then, 4/20 on the current planner |
-| N5: mission comparison | **partial**: H5.1 to H5.8 run; the spec's sweeps are pre-registered as H5.9 (ruling ak); sweep A's third run is scored (H5.9-M passed, H5.9a null: no planner failed in any wind); sweep B next |
-| N6: viewer and page | built on branch `n6-replay`, all three spec tests pass; merges and releases after sweep B is scored |
+| N4: mission EFE | done; the "calibrate at the edge" orbit never occurred (recorded); landmark detour in 10/20 runs then, 4/20 on the current planner (a near-tie that ruling al's revision moved, `hypotheses.md`) |
+| N5: mission comparison | done: the spec's sweeps (H5.9, 2,400 missions) scored. The planners beat the lawnmower in every cell and almost never failed; the information terms and the covariance in the risk terms did not measurably help; CE did not fail more in wind, so the spec's directional N5 test is not met (recorded) |
+| N6: viewer and page | done, released Dec 21: four replayed scenes and N5's results, every number traced to its file; rulings ay to bd |
 | N7: 6-DOF dynamics | done (PR #2): all five spec tests pass; rulings an to ax |
-| N8: tactical level (IMM, intent, tactical EFE) | not started |
+| N8: tactical level (IMM, intent, tactical EFE) | next: preparation and open decisions in HANDOFF.md |
 | N9: reflex level (hazard beliefs, precision arbitration) | not started |
 
 N1 contains:
@@ -95,6 +96,8 @@ N6 adds the replay and its page:
   checkable condition for the frame its button lands on.
 - `web/`: the page. It computes nothing: every number carries the replay
   field it came from, and `web/check_replay.py` compares each with the file.
+- `experiments/n5_results.py`: N5's results for the page, computed from the
+  sweep file into `web/replays/n5_results.json` and checked the same way.
 
 ![N6 page](documentation/figures/n6_demo.png)
 
@@ -111,8 +114,7 @@ Not yet built, as stated limitations:
   preference with a 2 h half-life; the half-life is a stated preference,
   not derived
 - precision is gamma 64 with a habit prior (sec. 11 ab)
-- the N5 sweeps (wind, GPS denial and flow dropout, sensor error) with 50
-  seeds per cell and bootstrap intervals
+- N5's sensor-error sweep (0.5x, 1x, 2x), which H5.9 left for later
 - maneuver funnels on a speed and mass grid (N7 built cruise speed at two
   masses); angular gusts (sized and left out, model sec. 4.1)
 - the tactical level: intruders with Markov intent, IMM tracking, tactical
@@ -144,9 +146,11 @@ From `python/` on any platform:
     python -m demos.demo_n7          # the 6-DOF checks and funnels figure
     python ../tools/n7_mutants.py    # each N7 test catches a deliberate defect (about 1 min)
     python -m experiments.n4_scenes  # the pre-registered scene protocol
+    python -m experiments.n5_sweep score   # score the N5 sweeps (seconds)
+    python -m experiments.n5_results # N5's results for the page
     python -m demos.demo_n6 --serve  # build the replay page and open it
     python ../web/check_replay.py    # check the page in a browser (needs playwright)
-    python ../tools/n6_mutants.py    # each N6 test catches a deliberate defect (about 6 min)
+    python ../tools/n6_mutants.py    # each N6 test catches a deliberate defect (about 10 min)
     python config.py                 # derived aircraft quantities and provenance counts
     python -m analysis.observability
 

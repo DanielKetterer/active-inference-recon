@@ -874,3 +874,41 @@ for searching nearby cells the old agent flew past. Consequences:
 - H4.5's prediction (at most 2/10) is met again, so its strict xfail would
   now fail the scene suite (`-m scene`). Not changed: Daniel's call.
 - The other N4 scene results predate the same rulings and were not re-run.
+
+### Landmark detour: what moved it (Dec 21 2026; `documentation/results/n4_detour_bisect.jsonl`)
+
+The H4.5 and H4.6 protocol (10 seeds each, decisions at the mode) flown on
+each commit since Dec 18 that changed the planner, then on current main
+with one change at a time undone. Tool: `tools/detour_bisect.py`. Count:
+runs with a Landmark before passing the threat.
+
+| Code | H4.5 (flow) | H4.6 (no flow) | Note |
+|---|---|---|---|
+| Dec 18, as recorded | 6 | 4 | gamma 64 results above |
+| `bc10952` | 4 | 4 | |
+| `40f80cc` (ruling ag) | 4 | 4 | |
+| `22752aa` (ah) | 3 | 1 | median run ends at the 3,600 s cap |
+| `8ddf80e` (aj) | 5 | 3 | |
+| `05d7752` (ak) | 5 | 3 | |
+| `91601c6` (al) | 5 | 8 | |
+| `7733a22` (am, al revised) | 1 | 3 | |
+| current main, am off | 1 | 3 | every decision identical to `7733a22` |
+| current main, al revision undone | 5 | 8 | as at `91601c6` |
+
+**Cause: ruling al's revision** (decide the run-out once per goto; Dec 20,
+after pilot seed 1001). Ruling am changes no decision in these scenes.
+The revision changes how a goto whose target starts inside a turning
+circle is flown, and the planner's path model with it, by tens of seconds;
+the runs diverge at the first decision after such a goto. That is enough
+because the detour is a near-tie: at decisions where the Landmark plan is
+not chosen, it is a median 0.07 to 0.09 nats above the best plan, and
+within 0.1 nats at more than half of them. Undone, the detour is
+covariance-driven in 5 of 5 runs with flow and 5 of 8 without.
+
+The revision stays (it fixed a real flip between running out and pursuing
+under estimate noise). The verdicts above are not re-scored. The Dec 18
+numbers were measured on the planner of the time and stay the record. The
+test file now follows the current planner: H4.5's prediction holds there
+(1/10), so its strict xfail was removed with this history in the
+docstring; H4.6 stays a strict xfail at 3/10.
+
