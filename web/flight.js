@@ -1,473 +1,436 @@
-// Read-only display. Scores and action probabilities are supplied by Python.
-const flight = (() => {
-  const traces = JSON.parse(document.getElementById('traces').textContent);
-  const el = id => document.getElementById(id);
-  const agents = {full:'Full',full_early:'Early credit',goal_only:'Goal-only',ce:'CE'};
-  const hues = ['#007e73','#8651bf'];
-  const yellow = '#ffc26d';
-  const stamp = t => clock(t)+(t%1 ? '.'+(Math.round(t*10)%10) : '');
-  const clock = t => Math.floor(t/60).toString().padStart(2,'0')+':'+Math.floor(t%60).toString().padStart(2,'0');
-  const pct = p => p < .0001 ? '<0.01%' : (100*p).toFixed(p>.999?2:1)+'%';
-  const idx = (items,t) => items.findLastIndex(d=>d.t<=t+1e-7);
-  const fmt = v => (Math.abs(v)<.0005?0:v).toFixed(3);
-  const spread = (xx,xy,yy) => Math.pow(Math.max(0,xx*yy-xy*xy),.25);
-  const cellName=(x,y)=>String.fromCharCode(65+Math.floor(x/3000))+(1+Math.floor(y/3000));
-  const sum = (v,keys) => keys.reduce((s,k)=>s+v.terms[k],0);
-  const learning = ['ig_nav','ig_search'], utility=['u_confirm','u_detect'];
-  const costs=['c_threat','c_fuel','c_shadow','c_timely','c_forfeit','c_time'];
-  let runs=[], focus=0, time=0, end=0, token=0, last=0, inspecting='', split=false;
-  const run = ()=>runs[focus];
-  const steps = ()=>run().decisions;
-  function setupCanvas(c){
-    const w=c.clientWidth, h=c.clientHeight, dpr=Math.min(devicePixelRatio||1,2);
-    if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){
-      c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);
-    }
-    const ctx=c.getContext('2d');
-    ctx.setTransform(dpr,0,0,dpr,0,0);
-    ctx.clearRect(0,0,w,h);
-    return [ctx,w,h];
+// Plays back replay schema 1.0 (python/interface/replay.py). It computes
+// nothing about the flight: every quantity is a field of the file, read at
+// the last sample at or before the current time. Numbers reach the page only
+// through num(), which stamps the field path and format on the element, so
+// web/check_replay.py can compare each one with the file. The canvases draw
+// no digits.
+const viewer = (() => {
+  const SCHEMA = '1.0', AGENTS = ['full', 'ce'];
+  const who = {full: 'Full agent', ce: 'Best-guess agent', goal_only: 'Goal-only'};
+  const color = {full: '#009068', ce: '#8651bf'};
+  const family = {
+    ig_nav: ['learn', 'Learn wind and sensor errors'], ig_search: ['learn', 'Learn where targets are'],
+    u_confirm: ['gain', 'Confirm a target'], u_detect: ['gain', 'Detect a target'],
+    v_togo: ['gain', 'Best search still ahead'],
+    c_threat: ['cost', 'Time under threat'], c_fuel: ['cost', 'Risk of running short of fuel'],
+    c_shadow: ['cost', 'Fuel another search could use'], c_timely: ['cost', 'Finding things later'],
+    c_forfeit: ['cost', 'Search given up by going home'], c_time: ['cost', 'Fixed charge for time']};
+  const tone = {learn: '#009068', gain: '#2a6fd0', cost: '#d0602a'};
+  const kindWords = {gps_pos: 'GPS position', gps_vel: 'GPS velocity', flow: 'optical flow',
+    landmark: 'landmark fix', camera: 'camera look'};
+  const $ = id => document.getElementById(id);
+  const cache = {};
+  let doc = null, id = '', time = 0, end = 0, agent = 'full', row = null, raf = 0, last = 0;
+  let view = {}, box = null, panelKey = '', current = '';
+
+  // ---------------------------------------------------------------- numbers
+  const path = p => p.match(/[^.[\]]+/g).reduce((o, k) => o == null ? o : o[k], doc);
+  const plain = s => /^-0(\.0+)?$/.test(s) ? s.slice(1) : s;
+  const two = v => String(v).padStart(2, '0');
+  const show = {
+    f0: v => plain(v.toFixed(0)), f1: v => plain(v.toFixed(1)), f2: v => plain(v.toFixed(2)),
+    f3: v => plain(v.toFixed(3)), pct0: v => (100 * v).toFixed(0) + '%', pct1: v => (100 * v).toFixed(1) + '%',
+    km: v => plain((v / 1000).toFixed(0)), km1: v => plain((v / 1000).toFixed(1)), str: v => String(v), hash: v => v.slice(0, 7),
+    clock: v => {
+      const s = Math.floor(v), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+      return (h ? h + ':' + two(m) : m) + ':' + two(s % 60);
+    }};
+  function num(p, fmt) {
+    const v = path(p);
+    if (v == null) throw Error('no field ' + p);
+    return `<span data-f="${p}" data-fmt="${fmt}">${show[fmt](v)}</span>`;
   }
-  function frame(f,t){
-    const i=Math.min(Math.floor(t),f.t.length-1),j=Math.min(i+1,f.t.length-1);
-    const mix=(a,b)=>a+(b-a)*(t-i);
-    const s={i,gps:f.gps[i],wx:mix(f.wind[i][0],f.wind[j][0]),wy:mix(f.wind[i][1],f.wind[j][1])};
-    for(const k of ['x','y','mx','my','xx','xy','yy','fuel'])s[k]=mix(f[k][i],f[k][j]);
-    // A restored GPS fix is a discrete observation. Avoid showing its
-    // correction during the preceding second when GPS is still unavailable.
-    if(!f.gps[i] && f.gps[j]){
-      for(const k of ['mx','my','xx','xy','yy'])s[k]=f[k][i];
-      [s.wx,s.wy]=f.wind[i];
+  const fill = s => s.replace(/\{\{([^|}]+)\|(\w+)\}\}/g, (_, p, f) => num(p.trim(), f));
+
+  // ------------------------------------------------------------------ file
+  function column(c) {
+    if (c.flips) {
+      const flips = new Set(c.flips);
+      let v = c.first;
+      return Array.from({length: c.n}, (_, i) => (flips.has(i) ? v = !v : v));
     }
-    const angle=f.heading[j]-f.heading[i];
-    s.angle=f.heading[i]+Math.atan2(Math.sin(angle),Math.cos(angle))*(t-i);
-    s.error=Math.hypot(s.mx-s.x,s.my-s.y);
-    s.sigma=spread(s.xx,s.xy,s.yy);
-    const d=Math.hypot(s.xx-s.yy,2*s.xy);
-    s.major=Math.sqrt(Math.max(0,5.991*(s.xx+s.yy+d)/2));
-    s.minor=Math.sqrt(Math.max(0,5.991*(s.xx+s.yy-d)/2));
-    s.tilt=-Math.atan2(2*s.xy,s.xx-s.yy)/2;
-    return s;
+    if ('const' in c) return Array(c.n).fill(c.const / c.q);
+    if (c.diff) { let k = 0; return c.diff.map(d => (k += d) / c.q); }
+    return c.v.map(k => k / c.q);
   }
-  function paintMap(trace,slot){
-    const pane=el('maps').children[slot], canvas=pane.querySelector('canvas');
-    const [c,w,h]=setupCanvas(canvas);
-    // A collapsed pane has no drawable map after headers and insets.
-    // ResizeObserver schedules a fresh paint when layout settles.
-    if(w<=150 || h<=150)return;
-    const f=trace.frames,s=frame(f,time),truth=el('truth').checked,belief=el('belief').checked;
-    const gps=pane.querySelector('.mapHead span');
-    gps.textContent=s.gps?'GPS available':'No GPS';
-    gps.className=s.gps?'':'off';
-    const action=trace.decisions[idx(trace.decisions,time)];
-    const step=Math.floor(action.t);
-    pane.querySelector('.mapHead b').textContent=agents[trace.mode]+' · '+action.chosen+
-      (action.chosen==='Sweep'?' '+cellName(f.mx[step],f.my[step]):'');
-    const footer=pane.querySelectorAll('.mapFoot b');
-    footer[0].textContent=truth&&belief?s.error.toFixed(1)+' m':'Hidden';
-    footer[1].textContent=belief?s.sigma.toFixed(1)+' m':'Hidden';
-    footer[2].textContent=Math.hypot(s.wx,s.wy).toFixed(1)+' m/s';
-    footer[3].textContent=s.fuel.toFixed(1)+' kg';
-    const lookIndex=idx(trace.looks,time);
-    const look=trace.looks[lookIndex];
-    pane.querySelector('.camera').textContent=look?
-      'Camera · '+(lookIndex+1)+(lookIndex===0?' look · ':' looks · ')+(look.report?'Possible target':'No detection')+' at '+stamp(look.t):
-      'Camera · No observations yet';
-    // Both panes use the same scale in comparison mode.
-    const {left,right,bottom,top}=bounds;
-    const rad=Math.min(63,w*.145,h*.15);
-    const inset=2*rad+32;
-    const scale=Math.min((w-inset-38)/(right-left),(h-130)/(top-bottom));
-    const X=v=>(w-inset)/2+6+(v-(right+left)/2)*scale;
-    const Y=v=>h/2-5-(v-(top+bottom)/2)*scale;
-    const circle=(x,y,r,fill,stroke)=>{
-      c.beginPath();c.arc(x,y,r,0,2*Math.PI);
-      if(fill){c.fillStyle=fill;c.fill()}
-      if(stroke){c.strokeStyle=stroke;c.lineWidth=1.5;c.stroke()}
+  const table = t => Object.fromEntries(Object.entries(t).map(([k, c]) => [k, column(c)]));
+  function decode(raw) {
+    if (raw.schema !== SCHEMA) throw Error('This page reads replay schema ' + SCHEMA + '; the file says ' + raw.schema + '.');
+    for (const r of Object.values(raw.runs)) {
+      for (const k of ['truth', 'score', 'free_energy']) r[k] = table(r[k]);
+      r.mission.belief = table(r.mission.belief);
+    }
+    return raw;
+  }
+  // index of the last sample at or before t
+  function at(ts, t) {
+    let a = 0, b = ts.length;
+    while (a < b) { const m = (a + b) >> 1; if (ts[m] <= t + 1e-6) a = m + 1; else b = m; }
+    return Math.max(a - 1, 0);
+  }
+  const decisionTimes = a => view[a].dt;
+  const decisionIndex = (a, t) => at(view[a].dt, t);
+
+  // --------------------------------------------------------------- drawing
+  function canvas(c) {
+    const w = c.clientWidth, h = c.clientHeight, d = Math.min(devicePixelRatio || 1, 2);
+    if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) {
+      c.width = Math.round(w * d); c.height = Math.round(h * d);
+    }
+    const g = c.getContext('2d');
+    g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
+    return [g, w, h];
+  }
+  function plane(g, x, y, a, s) {
+    g.save(); g.translate(x, y); g.rotate(-a); g.scale(s, s); g.beginPath(); g.moveTo(18, 0);
+    for (const p of [[6, -2.8], [1, -20], [-3, -20], [-2, -3], [-12, -1.8], [-15, -7], [-17, -7], [-16, 0],
+      [-17, 7], [-15, 7], [-12, 1.8], [-2, 3], [-3, 20], [1, 20], [6, 2.8]]) g.lineTo(...p);
+    g.closePath(); g.lineWidth = 2; g.strokeStyle = '#0a2332'; g.stroke(); g.fillStyle = '#fff'; g.fill(); g.restore();
+  }
+  function track(g, xs, ys, n, X, Y) {
+    const step = Math.max(1, Math.floor(n / 2500));
+    g.beginPath();
+    for (let i = 0; i < n; i += step) g.lineTo(X(xs[i]), Y(ys[i]));
+    g.lineTo(X(xs[n]), Y(ys[n])); g.stroke();
+  }
+  function probabilities(a) {                     // prior, then each look's changed cells
+    const v = view[a], looks = doc.runs[a].mission.looks, n = looks.length ? at(v.lt, time) + (looks[0].t <= time + 1e-6) : 0;
+    if (!v.map || v.seen > n) { v.map = doc.runs[a].meta.prior.map(r => r.slice()); v.seen = 0; }
+    for (; v.seen < n; v.seen++) for (const [x, y, p] of looks[v.seen].cells) v.map[y][x] = p;
+    return v.map;
+  }
+  function drawMap(a) {
+    const r = doc.runs[a], m = r.meta, tr = r.truth, b = r.mission.belief;
+    const i = at(tr.t, time), j = at(b.t, time), truth = $('truth').checked;
+    const [g, w, h] = canvas($('map-' + a));
+    if (w < 40 || h < 40) return;
+    const k = Math.min(w / (box.x1 - box.x0), h / (box.y1 - box.y0));
+    const X = v => w / 2 + (v - (box.x0 + box.x1) / 2) * k, Y = v => h / 2 - (v - (box.y0 + box.y1) / 2) * k;
+    if ($('heat').checked) probabilities(a).forEach((line, y) => line.forEach((p, x) => {
+      if (p < .002) return;
+      g.fillStyle = `rgba(61,235,202,${Math.min(.85, .9 * Math.sqrt(p))})`;
+      g.fillRect(X(x * m.cell), Y((y + 1) * m.cell), m.cell * k, m.cell * k);
+    }));
+    g.lineWidth = 1; g.strokeStyle = '#b4e1ef1c'; g.beginPath();
+    for (let v = 0; v <= m.area; v += m.cell) {
+      g.moveTo(X(v), Y(0)); g.lineTo(X(v), Y(m.area)); g.moveTo(X(0), Y(v)); g.lineTo(X(m.area), Y(v));
+    }
+    g.stroke();
+    for (const z of m.jammed) {
+      const edge = () => { g.beginPath(); z.forEach(p => g.lineTo(X(p[0]), Y(p[1]))); g.closePath(); };
+      edge(); g.save(); g.clip(); g.fillStyle = 'rgba(227,128,77,.10)'; g.fillRect(0, 0, w, h);
+      g.strokeStyle = 'rgba(237,157,118,.14)'; g.beginPath();
+      for (let q = -h; q < w; q += 13) { g.moveTo(q, h); g.lineTo(q + h, 0); }
+      g.stroke(); g.restore();
+      edge(); g.strokeStyle = '#e8976c'; g.lineWidth = 1.3; g.setLineDash([6, 5]); g.stroke(); g.setLineDash([]);
+    }
+    for (const [x, y, q] of m.threats) {
+      g.beginPath(); g.arc(X(x), Y(y), q * k, 0, 7); g.fillStyle = '#ff7d7d26'; g.fill();
+      g.strokeStyle = '#ff7d7d'; g.lineWidth = 1.4; g.stroke();
+    }
+    for (const [x, y] of m.landmarks) {
+      g.save(); g.translate(X(x), Y(y)); g.rotate(Math.PI / 4); g.fillStyle = '#9cc4ff'; g.fillRect(-4.5, -4.5, 9, 9); g.restore();
+    }
+    if (truth) for (const [x, y] of m.truth.targets) {
+      g.beginPath(); g.arc(X(x), Y(y), 6, 0, 7); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke();
+    }
+    g.fillStyle = '#b6e7ea'; g.fillRect(X(m.base[0]) - 5, Y(m.base[1]) - 5, 10, 10);
+    if (truth) { g.strokeStyle = '#f0fcffb0'; g.lineWidth = 4; track(g, tr.x, tr.y, i, X, Y); }
+    g.strokeStyle = '#ffc26d'; g.lineWidth = 1.7; g.setLineDash([5, 4]); track(g, b.x, b.y, j, X, Y); g.setLineDash([]);
+    g.beginPath(); g.ellipse(X(b.x[j]), Y(b.y[j]), b.major[j] * k, b.minor[j] * k, -b.tilt[j], 0, 7);
+    g.fillStyle = '#ffbb4938'; g.fill(); g.lineWidth = 1.4; g.stroke();
+    if (truth) plane(g, X(tr.x[i]), Y(tr.y[i]), tr.psi[i], w < 420 ? .6 : .75);
+    g.beginPath(); g.arc(X(b.x[j]), Y(b.y[j]), 9, 0, 7); g.lineWidth = 1.6; g.stroke();
+    drawZoom(a, i, j, truth); drawWind(a, j, truth);
+  }
+  function dial(id) {
+    const [g, w, h] = canvas($(id)), c = w / 2, q = Math.min(w, h) / 2 - 2;
+    g.beginPath(); g.arc(c, h / 2, q, 0, 7); g.fillStyle = '#071b29'; g.fill(); g.strokeStyle = '#55778366'; g.lineWidth = 1; g.stroke();
+    return [g, c, h / 2, q];
+  }
+  function drawZoom(a, i, j, truth) {             // centred on the belief, its own scale
+    const tr = doc.runs[a].truth, b = doc.runs[a].mission.belief, [g, cx, cy, q] = dial('zoom-' + a);
+    // the truth is drawn at the belief sample's own instant, so the gap is not flight time
+    const n = at(tr.t, b.t[j]), dx = tr.x[n] - b.x[j], dy = tr.y[n] - b.y[j];
+    const k = .78 * q / Math.max(b.major[j], Math.hypot(dx, dy), 1);
+    g.beginPath(); g.ellipse(cx, cy, b.major[j] * k, b.minor[j] * k, -b.tilt[j], 0, 7);
+    g.fillStyle = '#ffbb4938'; g.fill(); g.strokeStyle = '#ffc26d'; g.lineWidth = 1.5; g.stroke();
+    g.beginPath(); g.arc(cx, cy, 3, 0, 7); g.fillStyle = '#ffc26d'; g.fill();
+    if (truth) { g.beginPath(); g.arc(cx + dx * k, cy - dy * k, 4.5, 0, 7); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#0a2230'; g.stroke(); }
+  }
+  function drawWind(a, j, truth) {
+    const m = doc.runs[a].meta, b = doc.runs[a].mission.belief, [g, cx, cy, q] = dial('wind-' + a);
+    const top = Math.max(m.truth.wind_speed, view[a].windTop, 1), L = v => .86 * q * v / top;
+    const arrow = (x, y, c, lw) => {
+      const n = Math.hypot(x, y); if (n < 1) return;
+      const u = x / n, v = y / n;
+      g.strokeStyle = g.fillStyle = c; g.lineWidth = lw; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + x, cy - y); g.stroke();
+      g.beginPath(); g.moveTo(cx + x, cy - y); g.lineTo(cx + x - 8 * u - 4 * v, cy - y + 8 * v - 4 * u);
+      g.lineTo(cx + x - 8 * u + 4 * v, cy - y + 8 * v + 4 * u); g.fill();
     };
-    function label(txt,x,y,color='#b3d0db',align='left',font='11px ui-monospace,monospace'){
-      c.font=font;c.fillStyle=color;c.textAlign=align;c.fillText(txt,x,y);
+    const len = L(b.wspeed[j]), d = b.wdir[j], s = b.wdir_sd[j];
+    g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, Math.max(len, 6), -d - s, -d + s); g.closePath(); g.fillStyle = '#ffbb4950'; g.fill();
+    arrow(len * Math.cos(d), len * Math.sin(d), '#ffc26d', 3);
+    if (truth) arrow(L(m.truth.wind[0]), L(m.truth.wind[1]), '#fff', 1.4);
+  }
+
+  // ---------------------------------------------------------------- strips
+  const X = (t, w) => 6 + t / end * (w - 12);
+  function cached(c, key, paint) {                // the static part, drawn once per size
+    const [g, w, h] = canvas(c), k = [key, w, h].join();
+    if (c._key !== k) {
+      const o = document.createElement('canvas'); o.width = c.width; o.height = c.height;
+      const q = o.getContext('2d'); q.scale(c.width / w, c.height / h); paint(q, w, h);
+      c._key = k; c._back = o;
     }
-    function plane(x,y,angle,size){
-      c.save();c.translate(x,y);c.rotate(-angle);c.scale(size,size);
-      c.beginPath();c.moveTo(18,0);c.quadraticCurveTo(16,-2.5,6,-2.8);
-      for(const point of [[1,-20],[-3,-20],[-2,-3],[-12,-1.8],[-15,-7],[-17,-7],[-16,0],[-17,7],[-15,7],[-12,1.8],[-2,3],[-3,20],[1,20],[6,2.8]])c.lineTo(...point);
-      c.quadraticCurveTo(16,2.5,18,0);c.closePath();c.lineWidth=2;
-      c.strokeStyle='#0a2332';c.stroke();c.fillStyle='white';c.fill();c.restore();
-    }
-    const bg=c.createRadialGradient(w*.54,h*.6,10,w*.54,h*.6,w*.9);
-    bg.addColorStop(0,'#173f4b');bg.addColorStop(1,'#061925');
-    c.fillStyle=bg;c.fillRect(0,0,w,h);
-    const z=trace.zone,ax=X(Math.min(...z.map(v=>v[0]))),bx=X(Math.max(...z.map(v=>v[0])));
-    const ay=Y(Math.max(...z.map(v=>v[1]))),by=Y(Math.min(...z.map(v=>v[1])));
-    c.save();c.beginPath();c.rect(ax,ay,bx-ax,by-ay);c.clip();
-    c.fillStyle='rgba(227,128,77,.105)';c.fillRect(0,0,w,h);
-    c.strokeStyle='rgba(237,157,118,.13)';c.lineWidth=.85;
-    c.beginPath();for(let i=-h;i<w;i+=13){c.moveTo(i,h);c.lineTo(i+h,0)}c.stroke();c.restore();
-    c.strokeStyle='#e8976c';c.lineWidth=1.35;c.setLineDash([6,5]);c.strokeRect(ax,ay,bx-ax,by-ay);c.setLineDash([]);
-    const size=trace.cell,px=size*scale;
-    if(el('heat').checked){
-      const probs=trace.prior.map(row=>row.slice());
-      for(const look of trace.looks){
-        if(look.t>time)break;
-        for(const [x,y,p] of look.cells)probs[y][x]=p;
+    g.drawImage(c._back, 0, 0, w, h);
+    g.strokeStyle = '#162f36'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(X(time, w), 0); g.lineTo(X(time, w), h); g.stroke();
+    return [g, w, h];
+  }
+  function drawStrips() {
+    const base = (q, w, h, y) => { q.strokeStyle = '#cfdbd7'; q.lineWidth = 1; q.beginPath(); q.moveTo(6, y); q.lineTo(w - 6, y); q.stroke(); };
+    cached($('sigma'), id, (q, w, h) => {
+      const top = Math.max(...AGENTS.map(a => doc.runs[a].mission.belief.sigma[view[a].peak]));
+      base(q, w, h, h - 4);
+      for (const a of AGENTS) {
+        const b = doc.runs[a].mission.belief, s = Math.max(1, Math.floor(b.t.length / (3 * w)));
+        q.strokeStyle = color[a]; q.lineWidth = 2; q.beginPath();
+        for (let i = 0; i < b.t.length; i += s) q.lineTo(X(b.t[i], w), h - 4 - b.sigma[i] / top * (h - 10));
+        q.stroke();
       }
-      probs.forEach((row,y)=>row.forEach((p,x)=>{
-        if(p<.0001)return;
-        c.fillStyle='rgba(61,235,202,'+Math.min(.92,.93*Math.sqrt(p))+')';
-        c.fillRect(X(x*size),Y((y+1)*size),px,px);
-      }));
-    }
-    c.beginPath();c.lineWidth=1;c.strokeStyle='#b4e1ef21';
-    for(let i=0;i<=20;i++){
-      c.moveTo(X(i*size),Y(0));c.lineTo(X(i*size),Y(60000));
-      c.moveTo(X(0),Y(i*size));c.lineTo(X(60000),Y(i*size));
-    }
-    c.stroke();
-    // Direction and length reflect the current estimate of the steady wind.
-    const windSpeed=Math.hypot(s.wx,s.wy);
-    if(windSpeed>.1){
-      c.save();c.strokeStyle='#b1e2ed4a';c.lineWidth=1;c.beginPath();
-      const len=Math.min(21,4+windSpeed*.8),dx=s.wx/windSpeed,dy=-s.wy/windSpeed;
-      for(let x=32;x<w;x+=69)for(let y=66;y<h-50;y+=59){
-        const ex=x+dx*len,ey=y+dy*len;
-        c.moveTo(x,y);c.lineTo(ex,ey);c.lineTo(ex-3*dx-2*dy,ey-3*dy+2*dx);
-        c.moveTo(ex,ey);c.lineTo(ex-3*dx+2*dy,ey-3*dy-2*dx);
+    });
+    cached($('fe'), id + agent, (q, w, h) => {
+      const f = doc.runs[agent].free_energy, lo = f.surprise[view[agent].feLow], hi = f.surprise[view[agent].feHigh];
+      const Yf = v => h - 5 - (v - lo) / (hi - lo || 1) * (h - 10);
+      if (lo < 0 && hi > 0) base(q, w, h, Yf(0));
+      const cam = doc.runs[agent].meta.fe_kinds.indexOf('camera');
+      for (const c of [false, true]) {
+        q.fillStyle = c ? '#d0602acc' : '#00906866';
+        for (let i = 0; i < f.t.length; i++) if ((f.kind[i] === cam) === c) q.fillRect(X(f.t[i], w) - .8, Yf(f.surprise[i]) - .8, c ? 2.4 : 1.6, c ? 2.4 : 1.6);
       }
-      c.stroke();c.restore();
-    }
-    if(by>60&&ay<h-70&&ax<w&&bx>0){
-      const u=Math.max(14,ax+9),v=Math.max(78,ay+17);
-      if(u+85<Math.min(bx,w)&&v<by)label('NO GPS',u,v,'#ffc497');
-    }
-    const start=[X(trace.base[0]),Y(trace.base[1])];
-    circle(...start,4,'#0c2c37','#b6e7ea');
-    if(Math.hypot(X(s.mx)-start[0],Y(s.my)-start[1])>35)
-      label('START',start[0]+8,start[1]+4);
-    const trail=(kx,ky,color,dash)=>{
-      c.beginPath();c.strokeStyle=color;c.lineWidth=dash?1.8:2.5;c.setLineDash(dash?[4,4]:[]);
-      for(let i=0;i<=s.i;i++)c.lineTo(X(f[kx][i]),Y(f[ky][i]));
-      c.lineTo(X(s[kx]),Y(s[ky]));c.stroke();c.setLineDash([]);
+    });
+    cached($('prec'), id + agent, (q, w, h) => {
+      const run = doc.runs[agent], y = k => 22 + k * (h - 28) / 2, stop = run.truth.t.at(-1);
+      q.font = '12px system-ui,sans-serif'; q.textBaseline = 'middle';
+      ['Mission', 'Tactical, not built yet', 'Reflex, not built yet'].forEach((s, k) => {
+        q.fillStyle = k ? '#7b8f92' : '#162f36'; q.textAlign = 'left'; q.fillText(s, 6, y(k) - 11);
+        if (k) { q.setLineDash([2, 5]); q.strokeStyle = '#a9b9b8'; q.lineWidth = 1; } else { q.strokeStyle = color[agent]; q.lineWidth = 2.5; }
+        q.beginPath(); q.moveTo(X(0, w), y(k)); q.lineTo(X(k ? end : stop, w), y(k)); q.stroke(); q.setLineDash([]);
+      });
+    });
+  }
+  function readouts() {
+    const s = a => {
+      const i = at(doc.runs[a].mission.belief.t, time), p = `runs.${a}.mission.belief.sigma`;
+      return `<span class="item"><i style="background:${color[a]}"></i>${who[a]} ${num(`${p}[${i}]`, 'f1')} m <small>(peak ${num(`${p}[${view[a].peak}]`, 'f0')} m)</small></span>`;
     };
-    if(truth)trail('x','y','#f0fcffd0',false);
-    if(belief)trail('mx','my',yellow,true);
-    function ellipse(x,y,k){
-      c.beginPath();c.ellipse(x,y,s.major*k,s.minor*k,s.tilt,0,Math.PI*2);
-      c.fillStyle='#ffbb4938';c.fill();c.strokeStyle=yellow;c.lineWidth=1.4;c.stroke();
-      circle(x,y,3,yellow);
-    }
-    if(belief){ellipse(X(s.mx),Y(s.my),scale);circle(X(s.mx),Y(s.my),9,null,yellow)}
-    if(truth)plane(X(s.x),Y(s.y),s.angle,w<415?.65:.84);
-    // Local, estimate-centred magnification, always separate from world coordinates.
-    if(belief){
-      const cx=w-rad-16,cy=rad+55;
-      const extent=Math.max(5,s.major*1.24,truth?s.error*1.26:0);
-      const radius=Math.pow(2,Math.ceil(Math.log2(extent)));
-      const k=rad/radius;
-      circle(cx,cy,rad,'#071b29f2','#557783');
-      c.strokeStyle='#355564';c.lineWidth=1;c.beginPath();
-      c.moveTo(cx-rad,cy);c.lineTo(cx+rad,cy);c.moveTo(cx,cy-rad);c.lineTo(cx,cy+rad);c.stroke();
-      ellipse(cx,cy,k);
-      if(truth)circle(cx+(s.x-s.mx)*k,cy-(s.y-s.my)*k,4.5,'white','#102d36');
-      label('95% region',cx,cy+rad+16,'#ffd091','center');
-      label('radius '+radius+' m',cx,cy+rad+30,'#b9d6dc','center');
-    }
-    const km=[5,2,1,.5].find(k=>k*1000*scale<inset-20) || .25;
-    const y=h-76;
-    c.fillStyle='#b3d0db';c.fillRect(w-16-km*1000*scale,y,km*1000*scale,1.5);label(km+' km',w-16,y-6,'#d3e9ef','right');
-    label('N ↑',17,55,'#c6e7f1');
-    canvas.setAttribute('aria-label',agents[trace.mode]+' at '+clock(time)+', '+gps.textContent+
-      ', error '+footer[0].textContent+', position spread '+footer[1].textContent);
+    $('sigmaRead').innerHTML = AGENTS.map(s).join('');
+    const f = doc.runs[agent].free_energy, i = at(f.t, time), p = `runs.${agent}.free_energy`;
+    $('feRead').innerHTML = `<span class="item">${who[agent]}, last update: ${kindWords[doc.runs[agent].meta.fe_kinds[f.kind[i]]]}.</span>
+      <span class="item">F ${num(`${p}.F[${i}]`, 'f2')}</span><span class="item">complexity ${num(`${p}.complexity[${i}]`, 'f2')}</span>
+      <span class="item">accuracy ${num(`${p}.accuracy[${i}]`, 'f2')}</span><span class="item">surprise ${num(`${p}.surprise[${i}]`, 'f2')} nats</span>
+      <br><span class="item"><i style="background:#009068"></i>navigation</span><span class="item"><i style="background:#d0602a"></i>search map</span>
+      Dots are surprise, from ${num(`${p}.surprise[${view[agent].feLow}]`, 'f0')} to ${num(`${p}.surprise[${view[agent].feHigh}]`, 'f0')}.`;
+    $('precRead').innerHTML = `The mission level runs at a fixed ${num(`runs.${agent}.meta.gamma`, 'f0')}. A reflex taking over would show here as a spike.`;
   }
-  const termNames={
-    ig_nav:'Navigation learning',ig_search:'Search learning',u_confirm:'Confirmation value',
-    u_detect:'Detection value',v_togo:'Future estimate',c_threat:'Exposure risk',
-    c_fuel:'Fuel shortfall',c_shadow:'Fuel opportunity',c_timely:'Delay penalty',
-    c_forfeit:'Forgone search',c_time:'Fixed time cost'
-  };
-  const moves={
-    Sweep:'Search this cell with the camera', Exit:'Fly out of the GPS dead zone',
-    Orbit:'Circle once', Landmark:'Head for a known landmark', Return:'Fly home'
-  };
-  const compass={N:'north',NE:'northeast',E:'east',SE:'southeast',S:'south',SW:'southwest',W:'west',NW:'northwest'};
-  const move=name=>moves[name]||'Fly '+compass[name.split(' ')[1]]+' one cell';
-  const costText={
-    c_shadow:'fuel that could fund another search',c_timely:'the loss in value from searching later',
-    c_fuel:'the risk of running short of fuel',c_threat:'time exposed to threats',
-    c_forfeit:'search given up by returning',c_time:'a fixed charge for time'
-  };
-  function describe(a,b,d,r){
-    // Use the last logged sample available at the decision, never a later fix.
-    const before=frame(r.frames,Math.floor(d.t));
-    const belief=(before.gps?'GPS available':'No GPS')+' · '+before.sigma.toFixed(1)+' m position spread';
-    const leading=costs.slice().sort((x,y)=>a.terms[y]-a.terms[x])[0];
-    const price=sum(a,costs),other=sum(b,costs);
-    const learn=sum(a,learning)-sum(b,learning);
-    const lesson=r.mode==='full_early'?
-      'Only information available before the last planned sweep earns a bonus. The final sweep still counts for detection and confirmation.':
-      r.mode!=='full'?
-      agents[r.mode]+' updates its beliefs, but gives learning no direct reward. '+(r.mode==='ce'?'It scores routes as if its estimated position were exact.':'It still accounts for position uncertainty when scoring risks.'):
-      Math.abs(learn)<.0005?'The two plans predict almost equal learning.':
-      'The '+a.action+' plan expects '+fmt(Math.abs(learn))+' nats '+(learn>0?'more':'less')+' learning than '+b.action+', mainly about '+
-      (Math.abs(a.terms.ig_nav-b.terms.ig_nav)>Math.abs(a.terms.ig_search-b.terms.ig_search)?'wind and sensor errors.':'where targets might be.');
-    const gap=b.G-a.G;
-    const verdict=Math.abs(gap)<.0005?'The plan scores are nearly tied.':
-      (gap>0?a.action:b.action)+' has the lower G by '+fmt(Math.abs(gap))+'.';
-    const trade=price>.0005?'The biggest cost is '+costText[leading]+'.':
-      'The selected plan carries almost no cost.';
-    const delta=price-other;
-    const costDiff=Math.abs(delta)<.0005?'The two costs are nearly equal.':
-      a.action+' costs '+fmt(Math.abs(delta))+' nats'+(delta>0?' more':' less')+' than '+b.action+'.';
-    const lead=Object.keys(termNames).map(k=>({k,d:(a.terms[k]-b.terms[k])*(costs.includes(k)?-1:1)}))
-      .sort((x,y)=>Math.abs(y.d)-Math.abs(x.d))[0];
-    const why=
-      Math.abs(lead.d)<.0005?'':'The largest difference is '+termNames[lead.k].toLowerCase()+', favoring '+(lead.d>0?a.action:b.action)+'. ';
-    return `<p class="beliefNow">At the decision · ${belief}</p>
-      <div class="reason"><p><b>${move(a.action)}.</b> The alternative is to ${move(b.action)[0].toLowerCase()+move(b.action).slice(1)}.</p>
-      <p>${lesson}</p><p>${trade} ${costDiff}</p></div>
-      <p class="verdict">${why}${verdict}</p>`;
+
+  // ------------------------------------------------------------------ panes
+  const gerund = {Sweep: 'Sweeping this cell', Orbit: 'Orbiting', Landmark: 'Flying to a landmark', Exit: 'Leaving the jammed zone', Return: 'Returning to base'};
+  const points = {E: 'east', NE: 'northeast', N: 'north', NW: 'northwest', W: 'west', SW: 'southwest', S: 'south', SE: 'southeast'};
+  const primitive = (a, k) => doc.runs[a].meta.names[k];
+  const doing = n => gerund[n] || 'Flying ' + points[n.split(' ')[1]];
+  const chose = {Sweep: 'to sweep this cell', Orbit: 'to orbit', Landmark: 'to fly to a landmark', Exit: 'to leave the jammed zone', Return: 'to return to base'};
+  const word = n => n.startsWith('Transit ') ? points[n.split(' ')[1]] : n.toLowerCase();
+  const cap = s => s[0].toUpperCase() + s.slice(1);
+  const ended = {returned: 'Landed', stopped: 'Recording ends', time: 'Recording ends', fuel_exhausted: 'Out of fuel'};
+  function pane(a) {
+    const r = doc.runs[a], tr = r.truth, i = at(tr.t, time), j = at(r.mission.belief.t, time), over = time >= tr.t.at(-1) - 1e-6;
+    const p = `runs.${a}`, d = r.mission.decisions[decisionIndex(a, time)];
+    $('head-' + a).innerHTML = `<b>${who[a]}: ${over ? ended[r.meta.outcome] : doing(primitive(a, d.action))}</b><span class="${tr.gps_up[i] ? '' : 'off'}">${tr.gps_up[i] ? 'GPS' : 'GPS jammed'}</span>`;
+    const truth = $('truth').checked;
+    $('stats-' + a).innerHTML = [
+      ['Time', num(`${p}.truth.t[${i}]`, 'clock')],
+      ['Off by', truth ? num(`${p}.score.err[${at(r.score.t, time)}]`, 'f1') + ' m' : 'hidden'],
+      ['Believes within', num(`${p}.mission.belief.major[${j}]`, 'f0') + ' m'],
+      ['Wind, est.', num(`${p}.mission.belief.wspeed[${j}]`, 'f1') + ' m/s'],
+      ['Wind, true', truth ? num(`${p}.meta.truth.wind_speed`, 'f1') + ' m/s' : 'hidden'],
+      ['Fuel left', num(`${p}.truth.fuel_left[${i}]`, 'f1') + ' kg']
+    ].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
   }
-  function observed(){
-    const r=run(),d=steps()[idx(steps(),time)],f=r.frames;
-    const s=frame(f,time),start=frame(f,Math.floor(d.t));
-    const n=idx(r.looks,time)-idx(r.looks,d.t);
-    const event=r.changes.findLast(t=>t>d.t && t<=time);
-    let gps='';
-    if(event){
-      gps='GPS '+(f.gps[event]?'returned':'was lost')+' at '+clock(event)+'. ';
-      if(f.gps[event]&&el('belief').checked)
-        gps+='In one second, position spread fell from '+r.sigmas[event-1].toFixed(1)+' m to '+r.sigmas[event].toFixed(1)+' m. ';
-    }
-    const peer=runs[1-focus];
-    let note='';
-    if(peer){
-      const diff=s.fuel-frame(peer.frames,time).fuel;
-      note=Math.abs(diff)<.005?'Fuel use differs by less than 0.005 kg.':
-        'Since launch, '+agents[r.mode]+' has burned '+Math.abs(diff).toFixed(2)+' kg '+(diff>0?'more':'less')+' than '+agents[peer.mode]+'.';
-      if(runs.some(v=>v.mode==='full_early') && runs.some(v=>v.mode==='full')){
-        if(r.fixture==='denied_launch_3'){
-          if(time>=93 && time<232)note+=' Early credit turned southeast for a fix. Full kept heading north toward K17.';
-          if(time>=232 && time<346.7)note+=' Full got GPS on the way north. Both pilots are now heading toward K17.';
-          if(time>=346.7 && time<500.4)note+=' Full is sweeping K17 while Early credit is still on the way.';
-          if(time>=500.4)note='At the start of the K17 sweep, Full had burned about 9.96 kg and Early credit 14.58 kg. The detour cost 4.62 kg and 153.7 seconds. Both pilots had GPS before the camera switched on.';
-        }else note+=' The two rules gave different move probabilities, but the sampled routes match in this flight.';
-      }
-    }
-    el('pairedCost').textContent=note;
-    el('nowTime').textContent=agents[r.mode]+' at '+stamp(Math.floor(time*10+1e-7)/10);
-    el('observed').textContent=gps+'Since the decision, the aircraft has used about '+
-      Math.max(0,s.fuel-start.fuel).toFixed(1)+' kg of fuel and taken '+n+' camera '+(n===1?'reading.':'readings.')+
-      (!gps&&el('belief').checked?' Position spread went from '+start.sigma.toFixed(1)+' m to '+s.sigma.toFixed(1)+' m.':'');
+
+  // ------------------------------------------------------------- plan panel
+  function plans(d, p) {                          // the chosen plan first, then the rest of the top list
+    const same = (x, y) => x.plan.join() === y.plan.join();
+    return [{f: p + '.chosen', v: d.chosen, chosen: true},
+      ...d.top.map((v, k) => ({f: `${p}.top[${k}]`, v})).filter(o => !same(o.v, d.chosen)).slice(0, 6)];
   }
-  function inspect(against){
-    const r=run(),i=idx(steps(),time),d=steps()[i],opts=d.options;
-    inspecting=focus+'-'+i;
-    const a=opts.find(o=>o.action===d.chosen),others=opts.filter(o=>o!==a);
-    const b=others.find(o=>o.action===against)||others[0];
-    el('decisionLabel').textContent='Decision '+(i+1)+' / '+steps().length+' at '+stamp(d.t);
-    if(!b){
-      el('score').innerHTML=`<h2>Return</h2><div class="reason"><p>No further search route fits the remaining time and reserve. The pilot starts home. The recording ends at the search deadline.</p></div>
-        <p class="footnote">Only one move remains. Its probability is 100%.</p>`;
+  function panel() {
+    const n = decisionIndex(agent, time), key = [id, agent, n, row].join();
+    if (key === panelKey) return;
+    panelKey = key;
+    const r = doc.runs[agent], M = r.meta, d = r.mission.decisions[n], p = `runs.${agent}.mission.decisions[${n}]`;
+    const name = k => primitive(agent, k), list = plans(d, p);
+    const other = {...Object.fromEntries(list.map(o => [o.f, o])), ...Object.fromEntries(Object.entries(d.picks).map(([k, v]) => [`${p}.picks.${k}`, {f: `${p}.picks.${k}`, v}]))};
+    const alt = other[row] || list.find(o => o.v.plan[0] !== d.action) || list[1] || list[0];
+    const gains = [...M.epistemic, ...M.pragmatic_gain], costs = M.pragmatic_cost;
+    // for the plan: right of the line. Against it: left, a negative gain included
+    const sides = T => [...gains.map(k => ({k, v: T[k]})), ...costs.map(k => ({k, v: -T[k]}))].filter(o => o.v);
+    const reach = (T, s) => sides(T).reduce((q, o) => q + Math.max(s * o.v, 0), 0);
+    const left = Math.max(...list.map(o => reach(o.v.terms, -1))), right = Math.max(...list.map(o => reach(o.v.terms, 1))), wide = left + right || 1;
+    const bar = T => {                            // geometry only
+      const zero = 100 * left / wide; let out = '', x = zero;
+      const seg = (o, x0, w) => `<i style="left:${x0}%;width:calc(${w}% - 1px);background:${tone[family[o.k][0]]};opacity:${1 - .13 * Object.keys(family).filter(q => family[q][0] === family[o.k][0]).indexOf(o.k)}"></i>`;
+      for (const o of sides(T).filter(o => o.v > 0)) { const w = 100 * o.v / wide; out += seg(o, x, w); x += w; }
+      x = zero;
+      for (const o of sides(T).filter(o => o.v < 0)) { const w = -100 * o.v / wide; x -= w; out += seg(o, x, w); }
+      return `<span class="bar" style="--zero:${zero}%">${out}</span>`;
+    };
+    const cell = (o, k) => `<td class="${path(o.f + '.terms.' + k) === 0 ? 'zero' : ''}">${num(`${o.f}.terms.${k}`, 'f3')}</td>`;
+    const route = v => v.plan.map(k => M.short[k]).map(s => ({Sw: 'sweep', Or: 'orbit', Lm: 'landmark', Ex: 'exit', Rt: 'return'})[s] || s).join(', ');
+    const pick = k => {
+      const q = d.picks[k], differs = q.action !== d.picks[agent].action;
+      return `<div class="${differs ? 'differs' : ''}"><small>${who[k]}</small><b>${cap(word(name(q.action)))}</b><small>${num(`${p}.picks.${k}.p`, 'pct1')} probability</small></div>`;
+    };
+    const sampled = d.action !== d.picks[agent].action;
+    $('plan').innerHTML = `
+      <div class="tabs">${AGENTS.map(a => `<button data-agent="${a}" aria-pressed="${a === agent}">${who[a]}</button>`).join('')}</div>
+      <h2>It chose ${chose[name(d.action)] || 'to fly ' + word(name(d.action))}</h2>
+      <p class="sub">Decided at ${num(p + '.t', 'clock')}, ${d.in_jam ? 'believing it was inside the jammed zone' : 'believing it had GPS cover'}, with a position spread of ${num(p + '.sigma', 'f1')} m.
+        ${sampled ? `It draws its move at random in proportion to the odds, and drew one with ${num(p + '.p', 'pct1')}.` : ''}</p>
+      <h3>What each agent would choose from this same belief</h3>
+      <div class="picks">${['full', 'goal_only', 'ce'].map(pick).join('')}</div>
+      <h3>The leading plans</h3>
+      <div class="legend"><span><i style="background:var(--cost)"></i>costs</span><span><i style="background:var(--learn)"></i>what it should learn</span><span><i style="background:var(--gain)"></i>what it should achieve</span></div>
+      <div class="rows">${list.map(o => `<button data-row="${o.f}" class="${o.chosen ? 'chosen' : ''}" aria-pressed="${o.f === alt.f}"><span class="name">${route(o.v)}</span>${bar(o.v.terms)}<span class="g">${num(o.f + '.G', 'f3')}</span></button>`).join('')}</div>
+      <p class="sub">The number is G, costs minus gains. Lower is better. The chosen plan is in bold. Select a plan to compare it below.</p>
+      <h3>Every term, in nats</h3>
+      <table><thead><tr><th></th><th>Chosen: ${route(d.chosen)}</th><th>${route(alt.v)}</th></tr></thead><tbody>
+        ${[...costs, ...gains].map(k => `<tr><td>${costs.includes(k) ? '+' : '&minus;'} ${family[k][1]}</td>${cell(list[0], k)}${cell(alt, k)}</tr>`).join('')}
+        <tr class="total"><td>G</td><td>${num(list[0].f + '.G', 'f3')}</td><td>${num(alt.f + '.G', 'f3')}</td></tr></tbody></table>`;
+  }
+
+  // ------------------------------------------------------------ whole frame
+  function paint() {
+    if (!doc) return;
+    for (const a of AGENTS) { drawMap(a); pane(a); }
+    drawStrips(); readouts(); panel();
+    $('clock').value = time;
+    const long = AGENTS.find(a => doc.runs[a].truth.t.at(-1) === end), t = doc.runs[long].truth.t;
+    $('timer').innerHTML = `${num(`runs.${long}.truth.t[${at(t, time)}]`, 'clock')}<span> of ${num(`runs.${long}.truth.t[${t.length - 1}]`, 'clock')}</span>`;
+    document.querySelectorAll('.moments button').forEach(b => b.setAttribute('aria-current', Math.abs(+b.dataset.t - time) < .05));
+  }
+  function icon() {
+    $('go').innerHTML = raf ? '<svg viewBox="0 0 24 24"><path d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M6 3v18l15-9Z"/></svg>';
+    $('go').setAttribute('aria-label', raf ? 'Pause' : 'Play');
+  }
+  function pause() { cancelAnimationFrame(raf); raf = 0; icon(); }
+  function seek(t) { pause(); time = Math.max(0, Math.min(t, end)); paint(); }
+  function tick(now) {
+    time = Math.min(end, time + Math.min(.1, (now - last) / 1000) * +$('rate').value); last = now;
+    if (time >= end) { seek(end); return; }
+    paint(); raf = requestAnimationFrame(tick);
+  }
+  function play() {
+    if (raf) return pause();
+    if (time >= end) time = 0;
+    last = performance.now(); raf = requestAnimationFrame(tick); icon();
+  }
+  const step = s => {
+    const ts = decisionTimes(agent);
+    seek(s > 0 ? ts.find(t => t > time + 1e-6) ?? end : ts.findLast(t => t < time - 1e-6) ?? 0);
+  };
+  const argmax = (v, s = 1) => v.reduce((k, x, i) => s * x > s * v[k] ? i : k, 0);
+
+  function story() {
+    const s = SCENES[id], S = doc.scene, by = Object.fromEntries(S.moments.map((m, k) => [m.id, [m, k]]));
+    const button = ([m, label]) => {
+      const [f, k] = by[m];
+      if (f.t == null) return `<p class="miss">${label}: did not happen in this flight.</p>`;
+      return `<button data-moment="${m}" data-t="${f.t}" data-run="${f.run}" class="${m === S.main ? 'main' : ''}"><span>${label}</span>${num(`scene.moments[${k}].t`, 'clock')}</button>`;
+    };
+    $('story').className = '';
+    $('story').innerHTML = `<div><h2>${s.title}</h2>${s.text.map(t => `<p>${fill(t)}</p>`).join('')}</div><div class="moments">${s.moments.map(button).join('')}</div>`;
+  }
+  async function open(name) {
+    const s = SCENES[name];
+    current = name; pause();
+    document.querySelectorAll('#scenes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.scene === name));
+    const live = !!s.moments;
+    for (const e of document.querySelectorAll('#maps,.key,.cols,#transport')) e.hidden = !live;
+    if (!live) {
+      $('story').className = 'limit';
+      $('story').innerHTML = `<div><h2>${s.title}</h2>${s.text.map(t => `<p>${t}</p>`).join('')}</div>`;
+      $('viewer').setAttribute('aria-busy', false);
       return;
     }
-    const open=Array.from(el('score').querySelectorAll('details')).map(v=>v.open);
-    const max=Math.max(...[a,b].flatMap(o=>[sum(o,learning),sum(o,utility),o.terms.v_togo,sum(o,costs)]),.001);
-    const td=(v,color)=>`<td class="number">${fmt(v)}${color?`<div class="mini"><i style="width:${Math.abs(v)/max*100}%;background:${color}"></i></div>`:''}</td>`;
-    const line=(label,fn,color)=>`<tr><td>${label}</td>${td(fn(a),color)}${td(fn(b),color)}</tr>`;
-    const head=`<thead><tr><th>Forecast · nats</th><th>${a.action}</th><th>${b.action}</th></tr></thead>`;
-    const plan=o=>`<div class="plan"><b>${o===a?'Selected move':'Alternative'} · ${pct(o.p)} across ${o.count} plans</b>
-      ${o.plan.map(name=>name.replace('Transit ','')).join(' → ')}<br><small>Plan probability ${pct(o.q)} · log prior ${o.prior.toFixed(1)}</small></div>`;
-    const sampled=opts[0]!==a?`The agent sampled ${a.action}. ${opts[0].action} was more probable at ${pct(opts[0].p)}.`:
-      'This was the most probable first move.';
-    el('score').innerHTML=`
-      <div class="row"><h2>${a.action}</h2><span class="pickPill">${pct(a.p)} move probability</span></div>
-      ${describe(a,b,d,r)}
-      <label class="row choice">Compare with
-        <select id="alternative">${others.map(o=>`<option ${o===b?'selected':''} value="${o.action}">${o.action} · ${pct(o.p)}</option>`).join('')}</select>
-      </label>
-      <table>${head}<tbody>
-        ${line('Navigation learning',o=>o.terms.ig_nav,'#14857b')}
-        ${line('Search learning',o=>o.terms.ig_search,'#14857b')}
-        ${line('Task gain',o=>sum(o,utility),'#487eac')}
-        ${line('Total costs',o=>sum(o,costs),'#c17538')}
-        ${costs.filter(k=>a.terms[k]>0||b.terms[k]>0).sort((x,y)=>a.terms[y]-a.terms[x]).slice(0,2)
-          .map(k=>line('<small class="costPart">'+termNames[k]+'</small>',o=>o.terms[k])).join('')}
-        <tr class="total"><td>G · lower is better</td>${td(a.G)}${td(b.G)}</tr>
-      </tbody></table>
-      <p class="footnote">The score covers one plan per move. The agent samples a move across many plans. ${sampled}</p>
-      <details><summary>All gains and costs</summary>
-        <table>${head}<tbody>${Object.keys(termNames).map(k=>line(termNames[k],o=>o.terms[k])).join('')}</tbody></table>
-        <p>A nat measures information. Resolving one fair yes-or-no question gives about 0.693 nats. The model assigns weights to mission outcomes so it can compare them with learning.</p>
-        <p>Navigation learning concerns wind and sensor calibration. Search learning concerns the contents of map cells. Goal-only and CE assign both a score of zero, even when observations teach them something.</p>
-        <p>Task gains reward predicted detections and confirmations. Searches must fit before the deadline. Every route includes the forecast flight home.</p>
-        <p>Time spent detouring can cost the last sweep. Delay also reduces the value of later discoveries.</p>
-        <p>Threat exposure and the risk of running short of fuel carry separate penalties. The fixed time charge is off in these runs.</p>
-      </details>
-      <details><summary>From plan scores to choices</summary>
-        <p>Each column represents the most probable continuation for that first move. Later decisions can revise the plan.</p>
-        ${plan(a)}${plan(b)}
-        <div class="formula">G = costs − credited learning − task gain<br>
-          P(plan) ∝ exp(log prior − ${r.gamma} × G)</div>
-        <p>The prior rewards continuing a previous plan. The move probability sums the probabilities of every plan that starts with that move. Rounding can hide small differences.</p>
-      </details>`;
-    el('score').querySelectorAll('details').forEach((v,j)=>v.open=!!open[j]);
-    el('alternative').onchange=e=>{inspect(e.target.value);el('alternative').focus({preventScroll:true})};
-  }
-  function plot(){
-    const [c,w,h]=setupCanvas(el('history'));
-    const px=t=>36+t/end*(w-46),py=v=>h-21-v/maxSigma*(h-32);
-    c.font='11px system-ui';c.textAlign='left';c.lineWidth=1;
-    for(const v of [0,maxSigma/2,maxSigma]){
-      c.beginPath();c.moveTo(36,py(v));c.lineTo(w-10,py(v));
-      c.strokeStyle='#dfe7e9';c.stroke();
-      c.fillStyle='#4d6369';c.fillText(String(v),0,py(v)+3);
-    }
-    for(let k=0;k<=4;k++){
-      c.textAlign=k===0?'left':k===4?'right':'center';
-      c.fillText(clock(k*end/4),px(k*end/4),h-3);
-    }
-    runs.forEach((r,j)=>{
-      c.beginPath();c.strokeStyle=hues[j];c.lineWidth=1.8;
-      if(j===1)c.setLineDash([4,2]);
-      r.sigmas.forEach((v,i)=>{
-        if(i && r.frames.gps[i]&&!r.frames.gps[i-1])c.lineTo(px(i),py(r.sigmas[i-1]));
-        c.lineTo(px(i),py(v));
-      });
-      c.stroke();c.setLineDash([]);
-      const v=frame(r.frames,time).sigma;
-      c.fillStyle=hues[j];c.beginPath();c.arc(px(time),py(v),4,0,Math.PI*2);c.fill();
-      el('historyKey').children[j].querySelector('b').textContent=v.toFixed(1)+' m';
-    });
-    c.beginPath();c.moveTo(px(time),4);c.lineTo(px(time),h-18);c.strokeStyle='#102d35';c.lineWidth=1;c.stroke();
-  }
-  function paint(){
-    if(el('lab').hidden||!runs.length)return;
-    runs.forEach(paintMap);
-    el('clock').value=time;el('clock').setAttribute('aria-valuetext',clock(time));
-    el('timer').innerHTML='Now '+stamp(Math.floor(time*10+1e-7)/10)+' <span>/ '+clock(end)+'</span>';
-    el('jumpPrev').disabled=time<=0;
-    el('jumpNext').disabled=time>=steps().at(-1).t;
-    if(inspecting!==focus+'-'+idx(steps(),time))inspect();
-    observed();plot();
-  }
-  function pause(){
-    cancelAnimationFrame(token);token=0;
-    el('go').innerHTML='<svg viewBox="0 0 24 24"><path d="M6 3v18l15-9Z"/></svg>';
-    el('go').setAttribute('aria-label',time>=end?'Replay':'Play');
-  }
-  function seek(t){
-    time=Math.max(0,Math.min(t,end));pause();paint();
-  }
-  function tick(now){
-    let next=time+Math.min(.15,(now-last)/1000)*Number(el('rate').value);
-    last=now;
-    const d=steps().find(v=>v.t>time+1e-7);
-    if(el('stepPause').checked&&d&&next>=d.t){seek(d.t);return}
-    if(next>=end){seek(end);return}
-    time=next;paint();token=requestAnimationFrame(tick);
-  }
-  function playback(){
-    if(token){pause();return}
-    if(time>=end)seek(0);
-    el('go').innerHTML='<svg viewBox="0 0 24 24"><path d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg>';
-    el('go').setAttribute('aria-label','Pause');
-    last=performance.now();token=requestAnimationFrame(tick);
-  }
-  let maxSigma,bounds;
-  function selectAgent(j){
-    focus=j;
-    el('inspectTabs').innerHTML=split?runs.map((r,k)=>`<button aria-pressed="${k===j}">${agents[r.mode]}</button>`).join(''):'';
-    [...el('inspectTabs').children].forEach((b,k)=>b.onclick=()=>{pause();selectAgent(k)});
-    el('ticks').innerHTML=runs.flatMap((r,k)=>r.decisions.map(d=>
-      `<i class="${j===k?'':'alt'}" style="left:${d.t*100/end}%"></i>`)).join('');
-    inspecting='';paint();
-  }
-  function loadLesson(reset){
-    const name=el('lessonSelect').value,fix=name==='denied_launch_3';
-    el('question').textContent=fix?'Is an earlier GPS fix worth the detour?':'Which cells can you sweep before time runs out?';
-    el('lesson').textContent=fix?'Full flies north from K5 to K17. Early credit turns southeast for GPS. Compare when each one starts searching.':
-      'Full and Goal-only both reach L14. Follow the next sweeps to see how each uses the remaining time.';
-    const tour=fix?[[0,'Launch'],[93,'Early fix'],[232,'Full gets GPS'],[346.7,'Sweep K17'],[500.4,'Compare Early credit']]:
-      [[0,'Launch'],[528.3,'Sweep L14'],[895,'Camera report'],[1342.6,'Compare Early credit']];
-    el('moments').innerHTML=tour.map(([t,label],i)=>
-      `<button ${i===tour.length-1?'data-early':''} data-t="${t}">${stamp(t)} · ${label}</button>`).join('');
-    if(el('peer').value===el('pilot').value)el('peer').value=el('pilot').value==='full'?'goal_only':'full';
-    el('peer').hidden=!split;
-    for(const opt of el('peer').options)opt.disabled=opt.value===el('pilot').value;
-    el('compareToggle').setAttribute('aria-pressed',split);
-    el('compareToggle').textContent=split?'Single view':'Compare agents';
-    runs=[el('pilot').value,...(split?[el('peer').value]:[])].map(a=>traces[name+'_'+a]);
-    el('maps').className=split?'split':'';
-    el('maps').innerHTML=runs.map(r=>`<div class="airMap">
-     <canvas role="img"></canvas>
-     <div class="mapHead"><b></b><span></span></div>
-     <div class="camera"></div>
-     <div class="mapFoot">${['Position error','Spread (1σ)','Wind estimate','Fuel used'].map(s=>`<div><small>${s}</small><b></b></div>`).join('')}</div>
-    </div>`).join('');
-    el('historyKey').innerHTML=runs.map((r,j)=>`<span><i style="background:${hues[j]}"></i>${agents[r.mode]} <b></b></span>`).join('')+
-      '<span>Full clip · select to seek</span>';
-    const xs=[],ys=[];
-    for(const r of runs){
-      const f=r.frames;
-      r.changes=f.t.filter(i=>i>0&&f.gps[i]!==f.gps[i-1]);
-      xs.push(...f.x,...f.mx);ys.push(...f.y,...f.my);
-      r.sigmas=f.xx.map((x,i)=>spread(x,f.xy[i],f.yy[i]));
-    }
-    bounds={left:Math.min(...xs)-1700,right:Math.max(...xs)+1700,bottom:Math.min(...ys)-1500,top:Math.max(...ys)+1500};
-    maxSigma=Math.max(6,2*Math.ceil(Math.max(...runs.flatMap(r=>r.sigmas))/2));
-    end=Math.min(...runs.map(r=>r.frames.t.at(-1)));el('clock').max=end;
-    time=reset?(fix?346.7:0):Math.min(time,end);
-    pause();selectAgent(0);
-  }
-  function init(){
-    for(const id of ['pilot','peer']){
-      el(id).replaceChildren(...Object.entries(agents).map(([v,t])=>new Option(t,v)));
-      el(id).onchange=()=>loadLesson(false);
-    }
-    el('moments').onclick=e=>{
-      const button=e.target.closest('button');
-      if(!button)return;
-      const t=+button.dataset.t;
-      const fix=el('lessonSelect').value==='denied_launch_3';
-      const early=button.hasAttribute('data-early') || fix;
-      split=true;el('pilot').value='full';el('peer').value=early?'full_early':'goal_only';
-      loadLesson(false);
-      selectAgent(button.hasAttribute('data-early') || (fix&&t===93)?1:0);
-      seek(t);
-    };
-    el('peer').value='full_early';
-    el('lessonSelect').onchange=()=>loadLesson(true);
-    el('compareToggle').onclick=()=>{split=!split;loadLesson(false)};
-    for(const id of ['truth','belief','heat'])el(id).onchange=paint;
-    el('clock').oninput=e=>seek(+e.target.value);
-    el('go').onclick=playback;
-    el('jumpPrev').onclick=()=>seek(steps().findLast(d=>d.t<time-1e-7)?.t??0);
-    el('jumpNext').onclick=()=>seek(steps().find(d=>d.t>time+1e-7)?.t??end);
-    el('history').onclick=e=>seek((e.offsetX-36)/(e.target.clientWidth-46)*end);
-    el('explain').onclick=()=>{pause();el('guide').showModal()};
-    el('dismiss').onclick=()=>el('guide').close();
-    const observer=new ResizeObserver(paint);
-    observer.observe(el('maps'));
-    observer.observe(el('history'));
-    document.addEventListener('keydown',e=>{
-      if(el('lab').hidden||el('guide').open||e.altKey||e.ctrlKey||e.metaKey||
-         e.target.closest('input,select,textarea,[contenteditable]'))return;
-      if(e.code==='Space'&&!e.target.closest('button')){e.preventDefault();playback()}
-      if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
-        e.preventDefault();el(e.key==='ArrowLeft'?'jumpPrev':'jumpNext').click();
+    $('viewer').setAttribute('aria-busy', true);
+    try {
+      if (!cache[name]) {
+        const res = await fetch(`replays/${name}.json`);
+        if (!res.ok) throw Error('The recording could not be loaded.');
+        cache[name] = decode(await res.json());
       }
+    } catch (e) {
+      if (current !== name) return;
+      doc = null;
+      for (const q of document.querySelectorAll('#maps,.key,.cols,#transport')) q.hidden = true;
+      $('story').innerHTML = `<p class="error">${location.protocol === 'file:' ? 'The recordings load over HTTP, so this page cannot be opened as a file. Run <code>python -m demos.demo_n6 --serve</code> from the python folder.' : e.message + ' Reload the page to try again.'}</p>`;
+      $('viewer').setAttribute('aria-busy', false);
+      return;
+    }
+    if (current !== name) return;                  // another scene was chosen meanwhile
+    doc = cache[name]; id = name; row = null; panelKey = ''; agent = 'full'; view = {};
+    const xs = [], ys = [];
+    for (const a of AGENTS) {
+      const r = doc.runs[a], b = r.mission.belief, f = r.free_energy;
+      view[a] = {dt: r.mission.decisions.map(d => d.t), lt: r.mission.looks.map(d => d.t), peak: argmax(b.sigma),
+        feLow: argmax(f.surprise, -1), feHigh: argmax(f.surprise), windTop: b.wspeed[argmax(b.wspeed)]};
+      for (const v of [r.truth.x, b.x]) xs.push(v[argmax(v)], v[argmax(v, -1)]);
+      for (const [x, y] of [r.meta.base, ...r.meta.truth.targets]) { xs.push(x); ys.push(y); }
+      for (const v of [r.truth.y, b.y]) ys.push(v[argmax(v)], v[argmax(v, -1)]);
+    }
+    const c = doc.runs.full.meta.cell;
+    box = {x0: Math.min(...xs) - 1.2 * c, x1: Math.max(...xs) + 1.2 * c, y0: Math.min(...ys) - c, y1: Math.max(...ys) + c};
+    end = Math.max(...AGENTS.map(a => doc.runs[a].truth.t.at(-1)));
+    $('clock').max = end;
+    $('ticks').innerHTML = AGENTS.flatMap(a => view[a].dt.map(t => `<i class="${a}" style="left:${100 * t / end}%;--who:${color[a]}"></i>`)).join('');
+    $('maps').innerHTML = AGENTS.map(a => `<div class="pane" style="--who:${color[a]}"><header id="head-${a}"></header>
+      <canvas class="map" id="map-${a}" role="img" aria-label="Map of the ${who[a].toLowerCase()}'s flight"></canvas>
+      <div class="under"><canvas id="zoom-${a}" role="img" aria-label="Zoom on the believed position"></canvas><canvas id="wind-${a}" role="img" aria-label="Wind compass"></canvas><dl id="stats-${a}"></dl></div></div>`).join('');
+    $('cellKey').innerHTML = `Grid cells are ${num('runs.full.meta.cell', 'km')} km across`;
+    document.querySelectorAll('[data-later]').forEach(e => { const [q, f] = e.dataset.later.split('|'); e.innerHTML = num(q, f); });
+    const v = 'runs.full.meta.provenance';
+    $('prov').innerHTML = `This scene: map <code>${num('scene.fixture', 'str')}</code>, seed ${num('scene.seed', 'str')}, replay schema ${num('schema', 'str')}, simulation commit <code>${num(v + '.commit', 'hash')}</code>.`;
+    story(); seek(0);
+    $('viewer').setAttribute('aria-busy', false);
+  }
+  function init() {
+    $('scenes').innerHTML = Object.entries(SCENES).map(([k, s]) => `<button data-scene="${k}" class="${s.moments ? '' : 'later'}">${s.name}</button>`).join('');
+    $('scenes').onclick = e => { const b = e.target.closest('button'); if (b) { history.replaceState(null, '', '#' + b.dataset.scene); open(b.dataset.scene); } };
+    $('story').onclick = e => {
+      const b = e.target.closest('[data-moment]'); if (!b) return;
+      agent = b.dataset.run; row = null; seek(+b.dataset.t);
+    };
+    $('plan').onclick = e => {
+      const a = e.target.closest('[data-agent]'), r = e.target.closest('[data-row]');
+      if (a) { agent = a.dataset.agent; row = null; paint(); $('plan').querySelector(`[data-agent=${agent}]`).focus(); }
+      if (r) { row = r.dataset.row; paint(); $('plan').querySelector(`[data-row="${row}"]`)?.focus(); }
+    };
+    for (const c of ['sigma', 'fe', 'prec']) $(c).onclick = e => seek((e.offsetX - 6) / (e.target.clientWidth - 12) * end);
+    $('clock').oninput = e => seek(+e.target.value);
+    $('go').onclick = play; $('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
+    $('truth').onchange = $('heat').onchange = paint;
+    document.addEventListener('keydown', e => {
+      if (e.altKey || e.ctrlKey || e.metaKey || !doc || $('transport').hidden || e.target.closest('input,select,summary')) return;
+      if (e.code === 'Space' && !e.target.closest('button')) { e.preventDefault(); play(); }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); step(e.key === 'ArrowLeft' ? -1 : 1); }
     });
-    document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
-    loadLesson(true);
-    if(location.hash==='#early')el('moments').querySelector('[data-early]').click();
+    document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+    new ResizeObserver(() => { if (!$('maps').hidden) paint(); }).observe($('viewer'));
+    icon();
+    const wanted = location.hash.slice(1);
+    open(wanted in SCENES ? wanted : Object.keys(SCENES)[0]);
   }
-  function openRecording(fixture,mode,t,peer){
-    split=!!peer;
-    el('lessonSelect').value=fixture;
-    el('pilot').value=mode;
-    if(peer)el('peer').value=peer;
-    time=t;
-    loadLesson(false);
-  }
-  return {init,pause,paint,openRecording,traces,agents,frame,cellName,stamp};
+  return {init, state: () => ({scene: current, time, end, agent, playing: !!raf})};
 })();
+viewer.init();
