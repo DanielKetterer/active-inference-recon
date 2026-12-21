@@ -26,7 +26,7 @@ const SCENES = {
   },
   scene3: {
     name: 'A long search without GPS',
-    title: 'It never left to find GPS, because a landmark came to it',
+    title: 'It never left to find GPS, and its search passed a landmark',
     text: [
       'This is the longest stay in jammed airspace on the page. Would the full agent leave, get a fix and come back once it no longer knew where its camera was pointing? We predicted that it would not, and it did not.',
       'Its position spread grew to {{scene.report.sigma_max_denied|f0}} m. We had set {{scene.report.blur_line|f0}} m, half the width of a search sub-cell, as the point where the search counts as blurred. The button lands on that widest moment. A second later its search lanes pass a landmark and the spread collapses.',

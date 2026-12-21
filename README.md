@@ -17,10 +17,9 @@ holds the acceptance checklist and the plan; read it first.
 | N1: aircraft and world | done |
 | N2: navigation filter | done (two tests amended: rulings a, m) |
 | N3: search map | done |
-| N4: mission EFE | done; the "calibrate at the edge" orbit never occurred (recorded); landmark detour in 10/20 runs |
+| N4: mission EFE | done; the "calibrate at the edge" orbit never occurred (recorded); landmark detour in 10/20 runs then, 4/20 on the current planner |
 | N5: mission comparison | **partial**: H5.1 to H5.8 run; the spec's sweeps are pre-registered as H5.9 (ruling ak); sweep A's third run is scored (H5.9-M passed, H5.9a null: no planner failed in any wind); sweep B next |
-| N6: viewer and page | **not done to spec**: an exploratory Flight lab exists; it will be pared to its visual layer and rebuilt on replay schema 1.0 |
-| N6b: play mode | parked (not in the spec) |
+| N6: viewer and page | built on branch `n6-replay`, all three spec tests pass; merges and releases after sweep B is scored |
 | N7: 6-DOF dynamics | done (PR #2): all five spec tests pass; rulings an to ax |
 | N8: tactical level (IMM, intent, tactical EFE) | not started |
 | N9: reflex level (hazard beliefs, precision arbitration) | not started |
@@ -87,6 +86,18 @@ N7 adds the 6-DOF model, run alongside N5 (it depends only on N1):
 
 ![N7 demo](documentation/figures/n7_demo.png)
 
+N6 adds the replay and its page:
+
+- `interface/replay.py`: replay schema 1.0, one stream per level on one
+  clock, and a recorder that only reads.
+- `experiments/n6_scenes.py`: four scenes registered in
+  `documentation/hypotheses.md` before they were flown, each with a
+  checkable condition for the frame its button lands on.
+- `web/`: the page. It computes nothing: every number carries the replay
+  field it came from, and `web/check_replay.py` compares each with the file.
+
+![N6 page](documentation/figures/n6_demo.png)
+
 `documentation/milestone_notes.md` records what each milestone built, what
 it left out, and what surprised me.
 
@@ -102,7 +113,6 @@ Not yet built, as stated limitations:
 - precision is gamma 64 with a habit prior (sec. 11 ab)
 - the N5 sweeps (wind, GPS denial and flow dropout, sensor error) with 50
   seeds per cell and bootstrap intervals
-- replay schema 1.0 and the scene page (N6)
 - maneuver funnels on a speed and mass grid (N7 built cruise speed at two
   masses); angular gusts (sized and left out, model sec. 4.1)
 - the tactical level: intruders with Markov intent, IMM tracking, tactical
@@ -110,16 +120,6 @@ Not yet built, as stated limitations:
 - the reflex level: hazard beliefs, wind-shear cells, precision
   arbitration, the emergency repertoire, the link from above (N9)
 - fixtures for scenes 5 and 6
-
-## Exploratory Flight lab (to be pared down)
-
-`python -m demos.demo_n6` builds an offline page at `python/out/n6/index.html`
-with the Flight lab, an Information cost view and Play mode. These were
-built as exploration during N6 and are not the spec's N6: their recordings
-come from a separate teaching planner (`mission/play_planner.py`), and they
-include an agent the spec does not have (`full_early`). The plan in
-[HANDOFF.md](documentation/HANDOFF.md) keeps the map and belief rendering
-and retires the rest to the tag `n6-exploratory`.
 
 ## Run
 
@@ -144,6 +144,9 @@ From `python/` on any platform:
     python -m demos.demo_n7          # the 6-DOF checks and funnels figure
     python ../tools/n7_mutants.py    # each N7 test catches a deliberate defect (about 1 min)
     python -m experiments.n4_scenes  # the pre-registered scene protocol
+    python -m demos.demo_n6 --serve  # build the replay page and open it
+    python ../web/check_replay.py    # check the page in a browser (needs playwright)
+    python ../tools/n6_mutants.py    # each N6 test catches a deliberate defect (about 6 min)
     python config.py                 # derived aircraft quantities and provenance counts
     python -m analysis.observability
 

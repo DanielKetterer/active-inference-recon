@@ -728,6 +728,22 @@ code.
 
 ---
 
+### Found while building N6 (Dec 20 2026): built as proposed, for Daniel to rule
+
+| # | Spec or handoff says | Finding | As built |
+|---|---|---|---|
+| ay | the viewer lives in `viewer/` | the kept code is in `web/` | Kept `web/` |
+| az | the baselines' picks "from the same evaluations"; the handoff expected CE to need a second evaluation | It does not. The planner has always scored all three agents at every decision from one tree (sec. 6), CE with zero covariance, and logged each pick | The replay stores each agent's pick, probability, best plan and terms, under the flying agent's habit prior. No extra evaluation |
+| ba | (handoff) about 3 MB uncompressed per scene | Scene 4 is two 5.2 h missions: 7.2 MB as text, 1.7 MB as a web host sends it. The other three are 0.3 to 1.8 MB as text | The budget is 3 MB **gzipped** per scene, and a test fails above it. Each scene loads only when opened |
+| bb | mission stream "per decision"; the viewer computes nothing | A believed track needs the belief between decisions, and sigma, ellipse axes and the wind wedge are computed quantities | Added `mission.belief` at the mission log's own 1 Hz, with those quantities as columns, and a `score` stream (true position error) kept apart from anything the agent knows |
+| bc | recording needs hooks in mission and estimation code | Both already log everything. Only the true wind was out of reach | One read-only callback in `fly_mission`, given truth and wind, never the agent |
+| bd | scene 1 is an orbit at the edge; scene 4 is CE running short | Neither happens (H4.1, H4.2, H5.4, H5.9a) | Scene 1 shows H5.6's step-out; scene 4 shows the null and says so |
+
+Open: where release 1 is published (this repository's Pages, or
+`danielketterer.github.io`).
+
+---
+
 ## 12. Test map
 
 | Claim | Where | Status |
@@ -752,7 +768,10 @@ code.
 | N4 scenes H4.1 to H4.6 | `test_n4_scenes.py` (scene), `experiments/n4_scenes.py` | see `milestone_notes.md` |
 | N5 sweeps: crossing family geometry, budget, cells, bootstrap (ruling ak) | `test_n5_sweep.py` | passing |
 | Goto guidance reaches a target inside its turning circle in still air, C equal to Python (ruling al) | `test_n4_planner.py` | passing |
-| N5, N6, N8, N9 | per milestone | to come |
+| N5, N8, N9 | per milestone | to come |
+| N6: recording changes nothing; round trip; stream rates; sparse map equals the agent's; terms make G; reader refuses unknown versions | `test_n6_replay.py` | passing |
+| N6: recorded scenes are the registered flights; every button's frame meets its predicate and nearby frames do not; size | `test_n6_scenes.py` | passing |
+| N6 spec tests: every number traces to a field at the frame on show; buttons land; phone width | `test_n6_page.py` (needs Playwright), `web/check_replay.py` | passing |
 | N7: trim at cruise with surfaces in limits; level-trim fuel equals 3-DOF | `test_n7_dynamics.py` | passing |
 | N7: steady turns match 3-DOF radius and rate (2%), fuel (5%); settled; same track on the same 3-DOF command (frame and bank-sign boundary) | `test_n7_dynamics.py` | passing (radius +0.9 to +1.1%, rate -0.9 to -1.1%, fuel -0.1 to -0.3%) |
 | N7: saturation detected and logged (rate, position, break-turn aileron) | `test_n7_dynamics.py` | passing |

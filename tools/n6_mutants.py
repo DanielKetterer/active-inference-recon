@@ -15,8 +15,8 @@ MUT0 = {
  # recording must not touch the mission
  "recorder advances the filter": ("sim/mission.py", "            recorder(t, s, w)\n",
    "            recorder(t, s, w)\n            agent.ekf.predict_to(t)\n", REP, "does_not_change"),
- "recorder nudges the aircraft": ("sim/mission.py", "            recorder(t, s, w)\n",
-   "            recorder(t, s, w)\n            s.x += 1e-9\n", REP, "does_not_change"),
+ "recorder uses up one sensor noise draw": ("sim/mission.py", "            recorder(t, s, w)\n",
+   "            recorder(t, s, w)\n            t == 0.0 and rng.random()\n", REP, "does_not_change"),
  # schema
  "reader accepts any version": (R, 'or doc.get("schema") != SCHEMA:\n        got',
    'or "schema" not in doc:\n        got', REP, "refuses"),
@@ -62,8 +62,9 @@ MUT0 = {
 def main(names):
     missed = 0
     for name, (path, old, new, test, k) in ({n: MUT0[n] for n in names} or MUT0).items():
-        with open(path, encoding="utf8", newline="") as fh:
-            src = fh.read()
+        with open(path, "rb") as fh:
+            raw = fh.read()
+        src = raw.decode("utf8").replace("\r\n", "\n")       # Windows checkouts
         assert src.count(old) == 1, (name, src.count(old))
         with open(path, "w", encoding="utf8", newline="") as fh:
             fh.write(src.replace(old, new))
@@ -78,8 +79,8 @@ def main(names):
             missed += verdict != "CAUGHT"
             print(f"{name:42s} {verdict}: {why[:110]}", flush=True)
         finally:
-            with open(path, "w", encoding="utf8", newline="") as fh:
-                fh.write(src)
+            with open(path, "wb") as fh:
+                fh.write(raw)
     print(f"{missed} not caught" if missed else "every mutant caught")
     return missed
 

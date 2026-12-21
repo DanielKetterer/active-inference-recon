@@ -119,12 +119,13 @@ footer p{max-width:78ch;margin-top:9px}
  .rows button{grid-template-columns:92px minmax(0,1fr) 54px;gap:7px;font-size:12.5px}
  .picks div{padding:7px 8px}
  .picks b{font-size:14px}
- #transport{flex-wrap:wrap;gap:4px 8px;padding-block:7px}
+ #transport{flex-wrap:wrap;gap:4px 3px;padding-block:7px}
  #line{order:-1;flex:1 0 100%}
  #timer{flex:1;font-size:14px}
  #timer>span+span{display:none}
- #transport select{min-height:36px;padding:4px 6px;font-size:14px}
+ #transport select{min-height:36px;padding:4px 2px;font-size:13px}
+ .layers{margin-left:5px}
+ .layers label:last-child{display:none}
  .layers{gap:9px;font-size:13px}
- body{padding-bottom:112px}
+ body{padding-bottom:100px}
 }
-@media(max-width:390px){.layers label:last-child{display:none}}

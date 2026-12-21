@@ -1,4 +1,4 @@
-# Handoff: N6 next, sweep B running, N7 done (Dec 20 2026)
+# Handoff: N6 built and waiting on sweep B, N7 done (Dec 20 2026)
 
 Read this first. Earlier handoffs are in git history (`b546d11` for the
 N6/N6b Flight lab, `039b6fd` for the Dec 19 realignment).
@@ -13,8 +13,8 @@ disagree, the spec wins unless a ruling says otherwise.
 sweeps are H5.9: sweep A's third run is complete and scored (H5.9-M passed;
 H5.9a null, no planning agent failed in any wind), and sweep B runs next on
 Daniel's laptop (about 19 hours), scored once when complete. N7 is done and
-merged (PR #2). **N6 is the next build**: most of it can be built while B
-runs, on a branch that merges after B's results are committed (plan below).
+merged (PR #2). **N6 is built** on branch `n6-replay` (steps 1 to 7), and
+waits there: nothing merges to main until B's results are committed.
 N8 and N9 follow the spec, after N6 (release 1).
 
 ## The Dec 19 realignment (why the roadmap reads as it does)
@@ -54,8 +54,8 @@ milestone is checked against the spec's own tests before it is called done.
 | N3 search map | done, model amended | o, p (footprint geometry, quadrature) |
 | N4 mission EFE | done, scene tests mostly fail | see checklist; failures are recorded as strict xfails |
 | N5 mission comparison | **partial** | H5.1 to H5.8 done; H5.9 (spec sweeps) pre-registered; sweep A run 3 scored (H5.9-M passed, H5.9a null); sweep B next |
-| N6 viewer and page | **next (plan below)** | built on branch `n6-replay` while sweep B runs; merges and releases after B is scored |
-| N6b play mode | **parked** | not in the spec; archived with the exploratory lab |
+| N6 viewer and page | **built, not merged** | branch `n6-replay`; three spec tests pass; rulings ay to bd proposed; step 8 waits for B |
+| N6b play mode | **retired** | not in the spec; in the commit tagged `n6-exploratory` |
 | N7 6-DOF dynamics | **done, merged Dec 20 (PR #2)** | rulings an to ax; mission behaviour unchanged (same mission flown on both commits: identical) |
 | N8 tactical level | not started | spec definition below |
 | N9 reflex level | not started | spec definition below |
@@ -96,8 +96,10 @@ away (spec rule 8).
 - [fail (recorded)] "calibrate at the edge": the full agent orbits before
   entering. 0/10 at gamma 64. Scene 1 appears instead in H5.6 as stepping
   out of a denied launch zone to calibrate under GPS (full 40/40, CE 0/40).
-- [partial] "landmark detour": 6/10 with flow, 4/10 without; covariance-
-  driven in every case
+- [partial] "landmark detour": 6/10 with flow, 4/10 without at gamma 64 on
+  Dec 18, covariance-driven in every case. **On the current planner: 1/10
+  and 3/10** (re-run Dec 20, `hypotheses.md`). H4.5's strict xfail would now
+  fail under `-m scene`
 - [pass (amended: b)] Nav IG is zero when w, b and k are known and fixed
 - [pass] Discrete search terms match pymdp to 1e-8
 
@@ -107,10 +109,12 @@ away (spec rule 8).
   (done for H5.1 to H5.8; to do for the sweeps)
 - [open] CE mission failures rise with wind speed (expected; reported either way)
 
-### N6 (open)
-- [open] Every number on the page traces to a replay field
-- [open] Each scene button lands on the frame its text describes
-- [open] Works at phone width with no script errors
+### N6 (branch `n6-replay`, Dec 20 2026)
+- [pass] Every number on the page traces to a replay field (and is read at
+  the frame on show)
+- [pass] Each scene button lands on the frame its text describes
+- [pass] Works at phone width with no script errors (375 and 320 px)
+- Each test catches a deliberate defect: `tools/n6_mutants.py` (27 of 27)
 
 ### N7 (branch `n7-6dof`, Dec 20 2026)
 - [pass] Trim at cruise, level flight, surfaces inside limits (both masses)
@@ -226,145 +230,48 @@ each new test file; look at the roll-in, not only the steady state; before
 merging anything that touches files the sweep imports, fly one mission on
 both commits and compare.
 
-## Now: N6, viewer and page (release 1)
+## Now: finish N6 (release 1)
 
-Spec deliverables: replay schema 1.0, the viewer, the portfolio page with
-the six scenes. Spec tests: every number on the page traces to a replay
-field; each scene button lands on the frame its text describes; the page
-works at phone width with no script errors.
+Built on `n6-replay`: steps 1 to 7 of the plan (the plan itself is in git
+history, `9418f96`). What it is and what surprised me: `milestone_notes.md`,
+N6. What the scenes showed: `hypotheses.md`, "Results, N6 scenes".
 
-### The branch rule while sweep B runs
+### Left to do
 
-Sweep B imports the mission code from the commit Daniel pulled (`1e75380`
-or later). N6 adds logging hooks to mission and estimation code, so:
+1. **Daniel: push the tag.** The build session could not push tags.
+   `git tag n6-exploratory 9418f96` then `git push origin n6-exploratory`.
+2. **Daniel: rule on ay to bd** (model sec. 11) and say where release 1 is
+   published. Also decide the H4.5 xfail (below).
+3. **When sweep B is committed on main and scored:** write N5 up (runs 1 and
+   2 included) and put its results on the page. Put the numbers in a file
+   the page reads, stamped the same way as the replay's, so the number check
+   covers them.
+4. **Then merge.** Bring main into the branch, run
+   `python tools/same_mission.py <main checkout> .` (needs IDENTICAL for all
+   three agents), the fast suite, and `python web/check_replay.py`. Do not
+   re-record the scenes unless the mission code changed.
+5. Build with `python -m demos.demo_n6` and copy `python/out/n6/` to the
+   site. It is static and must be served over HTTP, not opened as a file.
 
-- Work on a branch, `n6-replay`. Nothing merges to main until B's results
-  are committed.
-- Every hook is read-only. Before merging, fly one mission on main and on
-  the branch with `tools/same_mission.py` (same scenario and seed,
-  `decide="sample"`) and require IDENTICAL: positions, fuel and decisions
-  (the decisions' wall-clock `time` is ignored). Add that as a test: replay recording on and off must not change
-  a mission.
-- Caution already in the code: `sim/mission.py` calls
-  `agent.ekf.predict_to(t)` when it logs (every `log_every` s). It is part
-  of the sweep's behaviour, so leave it; but no new hook may call into the
-  filter or the planner. Read what is there, never advance it.
+### Rules that still hold
 
-### Order of work
+- Nothing merges to main while sweep B runs, and sweep B's folder on the
+  laptop stays on the commit it started from: do not check out this branch
+  there. Use a separate clone.
+- The recorder is never given the agent. `sim/mission.py` calling
+  `predict_to` when it logs is part of the sweep's behaviour; leave it.
+- A scene is recorded once. If its text stops being true of the file, the
+  check fails; fix the words, not the flight.
 
-1. **Tag** current main as `n6-exploratory` (the retire list below lives on
-   in the tag). Branch `n6-replay` from main.
-2. **Pare down** per the keep and retire lists. Confirm each file's role
-   first; run the fast suite after.
-3. **Schema 1.0** (`python/interface/replay.py`; the package does not
-   exist yet): writer and reader, version field, one stream per level at
-   its own rate on one clock. Truth 2 Hz; mission per decision (nav mean
-   and covariance, sparse search map, top plans with every G term, the
-   baselines' picks, inter-level messages); free energy per update (F,
-   complexity, accuracy, surprise per belief); tactical and reflex defined
-   and empty. Tests: round trip, version check, stream rates, sparse map
-   round trip, empty streams present, and the on/off identity test above.
-   - Free energy: `nav_ekf.update` and `search_map` already compute F,
-     complexity, accuracy and surprise per update, but nothing keeps them.
-     The hook appends the returned dict to a list the recorder owns.
-   - The mission stream's pieces mostly exist in `fly_mission`'s output and
-     `agent.decisions` (which hold `m`, `P`, `nodes`, `plans`, timing).
-4. **Viewer rewire**: the kept `web/flight.js` reads schema 1.0. Its
-   decision panel shows the top plans' G terms as stacked bars and the
-   baselines' picks. The viewer computes nothing (spec rule).
-5. **Scene pre-registration, before recording** (spec instruction 8): for
-   each of scenes 1 to 4, write down in `hypotheses.md` (new section "N6
-   scenes") the fixture, seed, agents, and a machine-checkable predicate
-   for the frame its button lands on. Then record once. If a scene's event
-   does not happen, the page says so; the scenario is not tuned.
-6. **Page**: scenes 1 to 4 with jump buttons and short text reporting what
-   happened, including failures and nulls; scenes 5 and 6 as stated
-   limitations (N8, N9). Tactical inset and reflex strip present and empty,
-   labelled as not yet built.
-7. **The three spec tests** (below), each run against a deliberate defect
-   (a mutation script like `tools/n7_mutants.py`).
-8. **After B is scored and committed:** write N5 up honestly (runs 1 and 2
-   included), put its results on the page, run the identity check, merge,
-   publish. That is release 1.
+### Found while building it
 
-### What can run now, and what waits for B
-
-Now: steps 1 to 7. Scenes are fixture runs of the frozen mission code; they
-do not depend on B. Waits for B: the N5 write-up and every N5 number on the
-page, the merge, the release.
-
-### How to make the spec tests able to fail
-
-- **Every number traces to a replay field.** The viewer writes numbers only
-  through one function that takes a field path and stamps it on the
-  element (`data-field`). The Playwright check (extend `web/check_replay.py`)
-  walks every text node containing a digit at several frames of each
-  scene, requires a `data-field` on it or its parent, and compares the
-  shown value with the replay at that frame (to display precision).
-  Mutant: one hardcoded number in the page.
-- **Each scene button lands on the frame its text describes.** Click each
-  button, read the frame index the viewer reports, and evaluate the
-  scene's pre-registered predicate on the replay at that frame (for scene
-  1: the chosen primitive is the edge orbit and the zone entry comes
-  after it). Mutant: an off-by-some frame index.
-- **Phone width, no script errors.** Playwright at 375 x 812: zero console
-  errors, no horizontal overflow, every scene button clickable and every
-  stream rendered. Mutant: a script that throws on narrow screens.
-
-### Decisions to rule early (ask Daniel; record in model sec. 11 from ay)
-
-1. **Where the viewer lives.** The spec's layout says `viewer/`; the kept
-   code is in `web/`. Recommendation: keep `web/` and record the
-   departure, unless the portfolio site expects `viewer/`.
-2. **The baselines' picks in the mission stream.** The spec wants them
-   "from the same evaluations". Goal-only's pick can be read from the
-   logged G terms (drop the information terms). CE evaluates with zero
-   covariance, so its pick needs a second evaluation at each decision.
-   Recommendation: run that second evaluation only when recording a scene
-   (not in sweeps), and label it as such.
-3. **Replay size for phones.** One JSON file per scene, columnar arrays,
-   floats rounded to display precision plus one digit. Recommendation:
-   budget about 3 MB uncompressed per scene (GitHub Pages gzips), and a
-   test that fails above it.
-4. **Where release 1 is published**: this repository's Pages or the
-   portfolio site (`danielketterer.github.io`).
-5. **What scene 4 shows.** It was meant as "CE runs short of fuel against
-   an underestimated headwind". H5.4 (fixture) and H5.9a (sweep A) both
-   came out null: CE never ran short. Recommendation: keep scene 4 as the
-   headwind fixture and say plainly that CE did not run short, with the
-   numbers. Do not hunt for a seed where it does.
-
-**Keep (the visual layer):**
-- `web/flight.js` map rendering: zones, threats, landmarks, true and
-  believed tracks, the 95% position ellipse, wind arrow, search heat map,
-  timeline scrubbing. Its decision panel is rewired to schema 1.0.
-- `web/lab.css` and the page shell in `web/replay.html`.
-- `web/check_replay.py`, the Playwright browser check.
-- `demos/demo_n6.py` as the page builder, rewritten to read schema 1.0.
-
-**Retire to the tag (not deleted from history):**
-- `mission/play_planner.py` and the `information="before_last_sweep"`
-  option in `mission/planner.py` (`full_early`, Early credit).
-- Play mode: `web/play*.{html,js,css}`, `web/play-model.js`,
-  `web/play-data/`, `web/check_play.cjs`, `web/compare_play.cjs`,
-  `demos/play_export.py`, `demos/play_decisions.py`,
-  `tests/test_play_*.py`.
-- The Information cost and Early credit views: `web/cost.*`,
-  `web/policy.js`, `demos/compare_information.py`.
-- Recordings made by the teaching planner: `web/traces/` (including
-  `three-move/`). The page's recordings are regenerated from the N5
-  mission planner.
-- Docs: `early-credit.md`, `information-cost.md`, `play.md`,
-  `play-check.md`, `n6_review.md`, and the N6b section of `plan.md`.
-
-Confirm each file's role when paring; some shared helpers (for example
-`web/recordings.js`) may be needed by the kept viewer.
-
-**Facts the scene text needs:** scene 1 shows H5.6's step-out (the orbit
-form never occurred); scene 4 shows the null above; scenes 5 and 6 are
-stated limitations until N8 and N9.
-
-N6 is release 1. N8 starts after it.
+- **The landmark detour mostly went away** between Dec 18 and now (10/20 to
+  4/20). It should be diagnosed before the page or a write-up leans on it.
+  Cheap to bisect: rulings ad, ah, ai, aj and am each have a config switch
+  or a commit, and the protocol takes about 5 minutes for 20 runs.
+- **H4.5's strict xfail** now has its prediction met (1/10 against at most
+  2/10), so `-m scene` would report it as a failure. The other N4 scenes
+  were not re-run and may also have moved.
 
 ## Then: N8 and N9 as the spec defines them
 

@@ -761,3 +761,52 @@ so my "tens of metres" above was too low for 90 min in this zone; I leave
 the prediction as written.
 
 Scenes 5 and 6 need N8 and N9 and are stated limitations.
+
+### Results, N6 scenes (Dec 20 2026; `web/replays/scene1.json` to `scene4.json`)
+
+| Scene | Event | Predicted | Happened | Verdict |
+|---|---|---|---|---|
+| 1 | full steps out for GPS, CE does not | yes | yes | as predicted |
+| 2 | full takes the Landmark before the threat | yes | **no** | **prediction failed** |
+| 3 | full leaves to reacquire GPS (low confidence) | no | no | as predicted; not blurred, as predicted (236 m against 250) |
+| 4 | CE lands short of fuel | no | no | as predicted (the null) |
+
+- **Scene 1.** The full agent chose Exit at launch and had GPS at 97 s
+  (sigma 92 m to 5 m in a second). At 5 km north it was off by 17 m, CE by
+  267 m. It got there at 20:53 against CE's 1:09 and with 37 kg less fuel:
+  it swept three cells under GPS first. No orbit.
+- **Scene 2.** No Landmark in the full agent's 20 decisions. It searched in
+  and out of the zone and its sigma never passed 37 m. Neither agent
+  entered the threat (closest 293 m full, 644 m CE).
+- **Scene 3.** The full agent's sigma reached 236 m; it was then off by
+  546 m. The spread collapsed because a sweep happened to pass a landmark,
+  not because the agent sought one. CE reached 279 m, past my blur line,
+  and did not leave either. Both cameras caught both targets.
+- **Scene 4.** Both landed above the 71 kg reserve (full by 9.4 kg, CE by
+  9.0). At its Return decision CE put the 20.0 m/s wind at 20.0.
+- **Recorded twice, same flights.** The first recording's truth stream
+  slipped by 0.1 s after about an hour (a rounding tolerance in the
+  recorder). It was re-sampled with that fixed. Every decision, belief,
+  look and free-energy record is equal in the two, and so is the truth at
+  every time they share.
+
+### H4.5 and H4.6 re-run on the current planner (Dec 20 2026, after scene 2; `documentation/results/n4_scenes_h45_h46_after_am.jsonl`)
+
+Scene 2 failed on a seed that had taken the Landmark, so I re-ran the
+protocol (10 seeds each) to see whether it was the seed or the planner.
+
+| Landmark before the threat | gamma 64, Dec 18 | after rulings ac to am |
+|---|---|---|
+| H4.5 (flow) | 6/10 | **1/10** |
+| H4.6 (no flow) | 4/10 | 3/10 |
+
+It is the planner. The detour survives in 4 of 20 runs, not 10 of 20, and
+re-scoring with the threat at the mean moves the choice off Landmark in 3 of
+those 4. Which ruling did it is not diagnosed; U_detect (ad) and the
+value-to-go changes (ah, ai) are the first places to look, since they pay
+for searching nearby cells the old agent flew past. Consequences:
+- The claim "landmark detour in 10/20 runs" was true of the gamma-64
+  planner before N5 and is not true of the planner N5 measures.
+- H4.5's prediction (at most 2/10) is met again, so its strict xfail would
+  now fail the scene suite (`-m scene`). Not changed: Daniel's call.
+- The other N4 scene results predate the same rulings and were not re-run.

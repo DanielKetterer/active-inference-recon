@@ -537,3 +537,43 @@ masses only (N9 needs a speed and mass grid); no angular gusts (sized in
 sec. 4.1); no microburst cells (N9); inertias do not change with fuel; the
 autopilot reads attitude, rates, altitude and sideslip without sensor
 error. Merging waits for sweep A run 3's results to be committed.
+
+---
+
+## N6. Viewer and page (Dec 20 2026, branch `n6-replay`; release waits for sweep B)
+
+**Built.** `interface/replay.py` (schema 1.0: writer, reader, read-only
+recorder), `experiments/n6_scenes.py` (the four registered scenes),
+`web/` (`replay.html`, `lab.css`, `flight.js`, `scenes.js`),
+`demos/demo_n6.py` (page builder), `web/check_replay.py` (the three spec
+tests in a browser), `tools/n6_mutants.py`. The exploratory lab is retired
+to the commit tagged `n6-exploratory`; only its map drawing and styling
+survive.
+
+![N6 page](figures/n6_demo.png)
+
+**Tests.** 50 new tests; 27 deliberate defects, all caught. The number check
+reads about 4,700 numbers off the page and matches each with its field,
+formatted independently in Python. `same_mission.py` now covers all three
+planning agents: IDENTICAL against main.
+
+**What surprised me.**
+
+- Scene 2 did not happen, and the reason is bigger than the scene: the
+  landmark detour, N4's one emergent success, fell from 10/20 runs to 4/20
+  somewhere in rulings ac to am, and nobody had re-run it (`hypotheses.md`).
+- The handoff expected new hooks through the mission and filter code. The
+  logs were already there. The whole recorder needed one callback.
+- `find` and `holds`, two versions of each scene's condition, disagreed on
+  a dry run and exposed a bad definition: a sweep straddling the zone's
+  edge counted as leaving to find GPS. Fixed before anything was recorded.
+- The number check caught a digit I had not thought of as a number, in a
+  fixture's name.
+- In scene 1 the full agent's fix costs 20 minutes and 37 kg, because it
+  stays out to search. The picture is less flattering than "calibrate, then
+  go", and the page says so.
+
+**Not done, as stated limitations:** scenes 5 and 6; the tactical and reflex
+streams are defined and empty; the mission level's precision is a constant,
+so its trace is a flat line; N5's results are not on the page until sweep B
+is scored.
