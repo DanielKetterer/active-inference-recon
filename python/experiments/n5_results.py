@@ -83,7 +83,15 @@ def build(path=OUT):
         d.pop("verdict")
         d["excludes_zero"] = d["lo"] > 0 or d["hi"] < 0
     zone = [float(np.median(col(c, "full", "zone_share"))) for c in keys]
+    planner = [r for r in recs if r["agent"] != "lawnmower"]
+    wind_cells = {cell_key(z, w, d) for s, z, w, d in cells() if s == "A"}
     out = {"schema": "n5-1",
+           "n_wind_cells": len(wind_cells),
+           "planner_failures": int(sum(r["failure"] for r in planner)),
+           "planner_failures_fuel": int(sum(r["outcome"] == "fuel_exhausted" for r in planner)),
+           "planner_failures_wind_cells": int(sum(r["failure"] for r in planner
+                                                  if r["cell"] in wind_cells)),
+           "planner_dwell_max": round(max(r["threat_dwell"] for r in planner), 1),
            "source": {"file": "documentation/results/n5_sweep_h59.jsonl",
                       "sha256": hashlib.sha256(raw).hexdigest()},
            "n_missions": len(recs), "n_cells": len(keys), "n_seeds": len(seeds),

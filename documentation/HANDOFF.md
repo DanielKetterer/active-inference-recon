@@ -112,7 +112,8 @@ away (spec rule 8).
 - [pass] Each hypothesis reported as supported, not supported, or
   inconclusive (H5.1 to H5.9, `hypotheses.md`)
 - [fail (recorded)] CE mission failures rise with wind speed: no planner
-  failed in any wind (H5.9a, 0.00 [0.00, 0.00]). Every agent prices fuel
+  failed in any of sweep A's four wind cells (H5.9a, 0.00 [0.00, 0.00]).
+  The 7 planner failures are all in sweep B, at 20 m/s, by fuel
 
 ### N6 (merged and released Dec 21 2026)
 - [pass] Every number on the page traces to a replay field (and is read at
@@ -257,45 +258,49 @@ Pre-register N8's hypotheses so that a null is as reportable as a success.
    (for example: the encounter cost the tactical level reports upward
    matches what it then incurs, within its own uncertainty). Every N5
    defect was a mismatch at a boundary; this is the guard.
-2. **Rule on the threat cost (open question 5)** while writing the table.
-   H5.9 showed its effect: the full agent spends about 12 s more per
-   mission under threat than either baseline, because a flat 2 nats/min
-   lets a few seconds of edge clipping pay for search. The loss-of-
+2. **Rule on the threat cost (open question 5)** while writing the table
+   (decision a below). The loss-of-
    separation cost should be set on the same principle, so decide the
    principle once.
 3. **Write the N8 hypotheses in `hypotheses.md`** (H8.x), with design,
    seeds, cells and statistics fixed before any run, in the H5.9 form.
 
-### Decisions for Daniel to rule on early
+### Decisions (b, d, e, f ruled Dec 21; a and c open)
 
-- **a. The shared cost principle** (above, items 1 and 2): flat per-minute
-  costs as now, or costs that scale with what is at stake (the rest of the
-  mission plus the aircraft).
-- **b. The traffic sensor.** Cooperative (ADS-B-like: identity, position
-  and velocity, long range, all round) or non-cooperative (radar-like:
-  range, bearing and rate, a field of regard, shorter range). The spec's
-  "intent information gain is zero outside the field of regard" test needs
-  a field of regard, so the non-cooperative sensor is the default unless
-  ruled otherwise. Range, field of regard and noise from public sources.
-- **c. Vertical maneuvers.** The mission and tactical levels fly at a fixed
-  altitude (sec. 3.3), but the tactical repertoire includes climb and
-  descend 150 m. Either the tactical level flies the 3-DOF model with an
-  added altitude channel, or it hands vertical segments to the 6-DOF model
-  from N7. The first is cheaper; the second is what N9 needs anyway.
-- **d. Traffic generation.** How many intruders, where, and how dense per
-  region. Regions must differ in density, or the Gamma-Poisson encounter
-  cost (sec. 9) has nothing to learn and the upward-link ablation cannot
-  show anything.
-- **e. When the tactical level runs.** Planning every 1.5 s over 3
-  segments of 7 types is 343 plans, each scored with 64 samples per mode
-  and 4 modes, for every intruder. Over a 90-minute mission that is far
-  more than N5's budget. Proposed: the tactical level wakes only when an
-  intruder is inside a range gate, and the mission level flies otherwise.
-  Measure the cost per decision on the laptop before fixing the design.
-- **f. Where the test lives.** The cells N8's hypotheses are tested in
-  should be chosen so that intent uncertainty is large relative to the
-  separation (the lesson of H5.9b). State the choice in the
-  pre-registration, with the reason.
+- **a. The shared cost principle: open.** Measured Dec 21: the planner's own
+  stake S (the value of the sweeps it can still afford) starts near 8 nats
+  and falls to 0 before the return (crossing mission, seed 1001).
+  `cost_fuel_short`, which stands for losing the aircraft, is 50 nats. So
+  pricing a hazard as P(loss) x (50 + S) moves it by about 15% over a
+  mission: the level matters more than flat against scaled. Pricing on S
+  alone would make the agent reckless as the mission ends. Proposed: that
+  form, with 2 nats/min read as a 4% chance of loss per minute, and N5's
+  flat price kept behind a switch. Note that the full agent's extra 12 s
+  under threat is not caused by the price: goal-only pays the same one and
+  dwells less, so the information terms cause it.
+- **b. The traffic sensor: ruled.** Non-cooperative (radar-like): range,
+  bearing and range rate, a field of regard, limited range. Range, field of
+  regard and noise from public sources.
+- **c. Vertical maneuvers: open.** Measured Dec 21 on the 6-DOF model, 20,000
+  ft at cruise: a 150 m step reaches 140 m in about 12 s, not 10 (128 to 131
+  m at 10 s), and does it by trading airspeed (103 to about 92 m/s). The
+  climb it can hold at constant airspeed is 3.4 m/s (closure mass) or 2.3
+  (MTOW). 30 s at full power and 8 deg of pitch gains 250 or 199 m. An
+  altitude channel therefore has to carry the speed-for-height trade. The
+  climb step also equals the vertical separation (both 150 m), so one climb
+  ends on the line: raise the step or state the margin. Flying the plan tree
+  (399 segments) on the 6-DOF model costs about 2 to 3 s per decision here,
+  over the 1.5 s period. Proposed: plan and fly on 3-DOF plus height and
+  climb angle, checked against the 6-DOF model by a test, as N7 did for
+  turns.
+- **d. Traffic density: ruled.** It differs by region. Counts and densities
+  are set in the pre-registration.
+- **e. When the tactical level runs: ruled.** It wakes only when an intruder
+  is inside a range gate. Measure the cost per decision on the laptop
+  before fixing the design.
+- **f. Where the test lives: ruled.** Cells where intent uncertainty is
+  large relative to the separation, with the reason in the
+  pre-registration.
 - **g. Tactical precision** stays constant (ruling h) unless ruled
   otherwise; the confidence-tracking version is an N9 ablation.
 
@@ -370,9 +375,7 @@ Found on Dec 20, recorded, not acted on:
    constant hazard makes a linear log-survival cost, but its size should
    scale with what is at stake (the rest of the mission plus the
    aircraft). A structural ruling after H5.9 and before N8, where hazards
-   are the subject. **H5.9 measured its cost:** the full agent spends about
-   12 s more per mission under threat than either baseline (CIs above 0).
-   Now decision a of N8.
+   are the subject. Now decision a of N8, with numbers.
 6. **Position uncertainty stays near 80 m** even at 50% flow dropout,
    against threats kilometres across. H5.9b came out inconclusive and not
    supported, as this predicted. Framed on the page and in the write-up as

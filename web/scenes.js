@@ -71,13 +71,14 @@ const RESULTS = {
     ['c', 'Where GPS is hardest to do without, does valuing what it learns find more targets?', 'full minus goal-only, targets per map, largest zone, half the flow lost'],
     ['c_did', 'Does that gain grow as denial gets harder?', 'the same gap in the hardest condition minus the easiest']],
   end: [
-    'None of the questions came out as predicted. Giving learning a value, or weighing risk with the uncertainty, did not make an agent fail less, spend less time under threat or find more than an agent that does neither. No planner failed in strong wind: every one of them prices its fuel as it flies.',
-    'Over all the conditions together, the full agent found slightly more than the best-guess agent ({{n5.full_targets.ce.mean|s2}} targets per map, interval {{n5.full_targets.ce.lo|s2}} to {{n5.full_targets.ce.hi|s2}}) and spent longer inside threat zones than either other planner ({{n5.full_dwell.ce.mean|s1}} s per mission against the best-guess agent, interval {{n5.full_dwell.ce.lo|s1}} to {{n5.full_dwell.ce.hi|s1}}), always far below the limit. Neither comparison was among the questions written down in advance, so both are a description, not a finding.',
+    'None of the questions came out as predicted. In the conditions chosen to test them, weighing risk with the uncertainty did not clearly cut time under threat, and giving learning a value did not find more targets. The planners failed {{n5.planner_failures|f0}} missions between them, every one by running out of fuel. None of those were in the {{n5.n_wind_cells|f0}} conditions that vary only the wind, so there was no rise with wind to find.',
+    'Over all the conditions together, the full agent found slightly more than the best-guess agent ({{n5.full_targets.ce.mean|s2}} targets per map, interval {{n5.full_targets.ce.lo|s2}} to {{n5.full_targets.ce.hi|s2}}) and spent longer inside threat zones than either other planner ({{n5.full_dwell.ce.mean|s1}} s per mission against the best-guess agent, interval {{n5.full_dwell.ce.lo|s1}} to {{n5.full_dwell.ce.hi|s1}}). The longest any planner stayed was {{n5.planner_dwell_max|f0}} s, just inside the {{n5.dwell_limit|f0}} s limit. Neither comparison was among the questions written down in advance, so both are a description, not a finding.',
     'The likely reason is scale. Over a map tens of kilometres across, the agent rarely knows its position badly enough for the difference to matter. Another aircraft whose intentions are uncertain, a few hundred metres away, is a different matter, and that is what the tactical level is built to test.'],
   claims: [['n5.check_passed', true], ['n5.full_beats_lawnmower_cells', 12], ['n5.n_cells', 12],
     ['n5.hypotheses.a.verdict', 'not supported'], ['n5.hypotheses.b.verdict', 'inconclusive'],
     ['n5.hypotheses.b_did.verdict', 'not supported'], ['n5.hypotheses.c.verdict', 'not supported'],
     ['n5.hypotheses.c_did.verdict', 'not supported'], ['n5.full_targets.ce.excludes_zero', true],
     ['n5.full_dwell.ce.excludes_zero', true], ['n5.full_dwell.goal_only.excludes_zero', true],
+    ['n5.planner_failures', 7], ['n5.planner_failures_fuel', 7], ['n5.planner_failures_wind_cells', 0],
     ['n5.agents.full.failures', 2], ['n5.agents.goal_only.failures', 3], ['n5.agents.ce.failures', 2]]
 };

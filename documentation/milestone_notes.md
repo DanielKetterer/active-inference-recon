@@ -560,10 +560,12 @@ failing more in high wind, is not met.
   belief's value does not show at mission scale.
 - The clearest difference between planners runs the wrong way: the full
   agent spends about 12 s more per mission inside threat zones than either
-  baseline, in almost every cell. The flat threat cost (open question 5)
-  lets a few seconds of edge clipping pay for search.
-- Fuel pricing works too well for H5.9a to have a chance: 7 planner
-  failures in 1,800 missions, all fuel, none tied to wind.
+  baseline, in almost every cell. Goal-only pays the same threat price and
+  dwells less, so the information terms are what make the difference.
+- H5.9a had almost no failures to work with: 7 planner failures in 1,800
+  missions, all fuel exhaustion, none in the four wind cells. All 7 are in
+  sweep B, which flies at 20 m/s throughout, so they say nothing either
+  way about wind.
 
 **For N8.** Carry the result forward as the motivation, not as a failure to
 hide: the case for belief-aware risk rests on uncertainty large relative to

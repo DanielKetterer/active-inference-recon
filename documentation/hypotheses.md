@@ -700,15 +700,17 @@ Descriptive (not hypotheses):
 - Planner failures were rare, all fuel exhaustion: full 1 (15 km, 0%) and
   1 (15 km, 50%), goal-only 2 (15 km, 0%) and 1 (20 km, 0%), CE 1 (15 km,
   0%) and 1 (20 km, 0%). Over all 12 cells: full 2, goal-only 3, CE 2 of
-  600 each. The minimum fuel margin is the same for all four agents in
-  some cells (-16.25 kg), which points to one hard seed rather than to any
-  agent.
+  600 each. They fall on five different seeds (4, 7, 8, 10, 45). (Corrected
+  Dec 21: this first read the shared minimum fuel margin, -16.25 kg, as one
+  hard seed. It is the reserve itself: any aircraft that runs dry ends
+  16.25 kg below it.)
 - Threat dwell: the full agent dwelt longer than CE in every B cell (+3.6
   to +25 s, CIs above 0), and longer than goal-only in every cell but
   (25 km, 0%) (+1.1 s, CI [-10.7, +8.7]). Over all 12 cells, full minus
   CE +12.5 s per mission, CI [+10.1, +15.2]; full minus goal-only +10.8,
   CI [+8.0, +13.7]. The worst decile is 54 s for full, 25 for goal-only,
-  22 for CE: all far below the 300 s limit.
+  22 for CE, against the 300 s limit; the longest single mission was 288 s
+  (full).
 - Targets over all 12 cells: full minus CE +0.08, CI [+0.01, +0.14]; full
   minus goal-only +0.05, CI [-0.01, +0.11].
 - False confirmations: 1 to 11 per agent and cell, with no steady trend
@@ -722,9 +724,9 @@ not fail more in wind (H5.9a). The spec's N5 tests are run and reported;
 the one with a stated direction ("CE fails more often in high wind") is not
 met. The full agent's extra time under threat is the clearest difference
 between the planners, and it is the opposite of what an agent that values
-its own uncertainty was expected to do near a threat: it is the sweep-side
-face of open question 5 (a flat threat cost that a few seconds of edge
-clipping can pay for). The likely reason the belief buys so little is
+its own uncertainty was expected to do near a threat. Goal-only pays the
+same threat price and dwells less, so the information terms cause it, not
+the price alone. The likely reason the belief buys so little is
 scale (open question 6): the position sigma stays near 80 m against zones
 kilometres across. The tactical level, where an intruder's intent is
 uncertain at a few hundred metres, is where the same machinery should

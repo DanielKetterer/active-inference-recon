@@ -1,5 +1,10 @@
 {
  "schema": "n5-1",
+ "n_wind_cells": 4,
+ "planner_failures": 7,
+ "planner_failures_fuel": 7,
+ "planner_failures_wind_cells": 0,
+ "planner_dwell_max": 288.4,
  "source": {
   "file": "documentation/results/n5_sweep_h59.jsonl",
   "sha256": "e87ff2da15e31009f5ece5955a3614f393a595ccfdac3bfa59028b677a16d0bf"
