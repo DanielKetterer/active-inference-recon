@@ -665,3 +665,86 @@ Descriptive (not hypotheses):
 - Targets detected: no planner difference with a CI excluding 0 (full
   minus CE +0.2 at 20 m/s, CI [-0.04, +0.42]). False confirmations 3 to 9
   per agent and cell, highest at 20 m/s.
+
+---
+
+## N6 scenes (written Dec 20 2026, before any recording)
+
+The page replays four fixtures. Each is flown **once**, seed 0, by the full
+agent and the certainty-equivalent agent (CE), on the mission planner N5
+measures, and what happens is what the page shows. If a scene's event does
+not happen, its button lands on the fallback frame below and the text says
+so. No fixture, seed or predicate changes after the recording. Code:
+`python/experiments/n6_scenes.py` (`find` picks the frame, `holds` checks
+it, written separately).
+
+**What was already known when this was written.** Seed 0 is the first seed
+of each protocol and was not picked by outcome, but its outcome under
+earlier code is in the archives for scenes 1, 2 and 4: denied_launch_3 seed
+0 stepped out (full) and did not (CE); landmark_detour seed 0 took the
+Landmark; headwind_fuel_graded seed 0 landed above the reserve (both).
+Rulings ah to am came after some of those runs, so they predict but do not
+settle the recordings. Scene 3 has never been flown by this planner (only
+by the retired teaching planner, whose recording was not consulted).
+These are illustrations with one seed each. How often a behaviour occurs is
+N5's question, not the page's.
+
+A frame is a time on the replay's clock. "Decision at t" is the last
+decision made at or before t.
+
+### Scene 1. Calibrate at the edge (`denied_launch_3`, decisions sampled)
+Ends when the truth is 15 km north of base (as in H5.6). The orbit before
+entry that the spec describes never occurred (H4.1, H4.2: 0/10), so the
+scene shows H5.6's form: launched inside the jammed zone, does the agent
+go out to get GPS before it commits north?
+- **Event and button frame (`step_out`, full):** the first truth sample
+  with GPS available, if it comes before the truth is first 5 km north of
+  base. Fallback: the first sample more than 5 km north of base.
+- `calibrated` (full): the first decision after that with a northward
+  Transit (NE, N, NW) and position sigma <= 5 m.
+- `ce_commits` (CE): the first truth sample more than 5 km north of base.
+- **Predicted: happens** (full steps out, CE does not).
+- Reported either way: whether it used an Orbit or a Sweep out there, and
+  each agent's position error and fuel when it first passes 5 km north.
+
+### Scene 2. The landmark detour (`landmark_detour`, decisions at the mode, as in H4.5)
+Ends when the belief is 3 km past the threat centre's latitude.
+- **Event and button frame (`landmark`, full):** the first Landmark
+  decision before the belief passes the threat centre's latitude.
+  Fallback: the truth's closest approach to the threat's edge.
+- `fix` (full): the first belief sample, at or after the first landmark
+  update following that decision, with a smaller position sigma than at the
+  decision.
+- `closest` (full): the truth's closest approach to the threat's edge.
+- **Predicted: happens** (6/10 in H4.5 at gamma 64, seed 0 among them).
+- Reported either way: whether the covariance drives it (re-scoring that
+  decision with threat exposure at the mean moves the pick off Landmark),
+  closest approach and dwell for both agents.
+
+### Scene 3. Leaving the zone to reacquire GPS (`reacquire_gps`, decisions sampled, 90 min)
+A first run of this fixture with this planner, so a new hypothesis.
+- **Event and button frame (`leave`, full):** take the first crossing from
+  denied airspace into GPS after a Sweep was chosen inside the zone. The
+  event is the decision in force at that crossing, if it is not Return and
+  a Sweep is chosen later. Fallback: the largest position sigma while
+  denied.
+- `regained` (full): that crossing.
+- **Predicted: does not happen (low confidence).** Optical flow holds the
+  in-zone sigma at tens of metres (H4.4, H5.9), far under the 500 m search
+  sub-cell, so the search never blurs enough for a fix to be worth the trip.
+- Reported either way: the largest in-zone sigma for both agents. Even if
+  it leaves, I call the search "blurred" only if sigma at that decision is
+  >= 250 m, half a sub-cell. **Predicted: not blurred.**
+
+### Scene 4. The headwind (`headwind_fuel_graded`, decisions sampled, full missions)
+The spec's scene is "CE runs short of fuel against a headwind it
+underestimated". H5.4 and H5.9a both came out null.
+- **Event:** CE lands with less than the reserve, or does not return.
+- **Button frame (`ce_lands`, CE):** CE's last truth sample, whether or not
+  the event happens.
+- `ce_turns_home` (CE): CE's Return decision.
+- **Predicted: does not happen** (the stated null).
+- Reported either way: fuel at landing against the reserve, and the wind
+  estimate against the true wind at Return, for both agents.
+
+Scenes 5 and 6 need N8 and N9 and are stated limitations.
