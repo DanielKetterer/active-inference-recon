@@ -140,7 +140,7 @@ class Recorder:
         self.last = (t, s.x, s.y, s.psi, s.phi, s.V, float(w[0]), float(w[1]),
                      self.sc.fuel_budget - s.fuel_burned,
                      bool(self.sc.zones.gps_available(s.x, s.y)), self._inside, self.dwell)
-        if t + 1e-9 >= self.next_t:
+        if t + 1e-6 >= self.next_t:         # t is a running sum; 1e-9 slips after an hour
             self.next_t += 1.0 / TRUTH_HZ
             self.rows.append(self.last)
 

@@ -237,6 +237,11 @@ def holds(moment, runs, t):
                 and decision_at(full, t)[1]["action"] in MOVES_OUT
                 and any(d["action"] == SWEEP and d["in_jam"] and d["t"] < t
                         for d in full["mission"]["decisions"]))
+    if moment == "widest":                                  # scene 3's fallback
+        b, tr = full["mission"]["belief"], full["truth"]
+        i = R.at(b["t"], t)
+        return (not tr["gps_up"][R.at(tr["t"], t)] and b["sigma"][i] == max(
+            v for u, v in zip(b["t"], b["sigma"]) if not tr["gps_up"][R.at(tr["t"], u)]))
     if moment == "ce_turns_home":
         i, d = decision_at(ce, t)
         return abs(d["t"] - t) < 0.26 and d["action"] == RETURN and \
