@@ -28,9 +28,11 @@ from mission.agent import MissionAgent
 
 def fly_mission(sc, mode="full", seed=0, cfg=None, dt=0.1, decide="sample",
                 max_time=8 * 3600.0, stop=None, log_every=1.0, turbulence=True,
-                agent_seed=None, agent=None):
+                agent_seed=None, agent=None, recorder=None):
     """Fly one mission. stop(t, truth_state, agent) -> True ends the run
-    early (fixture protocols). Returns a dict of logs."""
+    early (fixture protocols). recorder(t, truth_state, true_wind) is called
+    once per tick for the replay's truth layer; it only reads
+    (interface/replay.py). Returns a dict of logs."""
     cfg = cfg or Config()
     rng = np.random.default_rng(seed)
     g = Guidance3DOF(cfg)
@@ -58,6 +60,8 @@ def fly_mission(sc, mode="full", seed=0, cfg=None, dt=0.1, decide="sample",
     cam_on = False
     while t < max_time:
         w = wind.at(s.psi)
+        if recorder is not None:
+            recorder(t, s, w)
         tr = Truth(t=t, x=s.x, y=s.y, V=s.V, psi=s.psi, phi=s.phi,
                    ground_velocity=np.array([s.V * math.cos(s.psi) + w[0],
                                              s.V * math.sin(s.psi) + w[1]]))
