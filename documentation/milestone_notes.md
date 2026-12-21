@@ -540,6 +540,35 @@ error. Merging waits for sweep A run 3's results to be committed.
 
 ---
 
+## N5. The spec's sweeps, scored (Dec 21 2026)
+
+**Run.** H5.9 in full: 2,400 missions, 4 agents x 50 seeds x 12 cells
+(sweep A, wind; sweep B, zone size and flow dropout). Sweep A's first run
+was superseded by ruling al and its second stopped for ruling am, both
+before scoring; both stay on record. Results in `hypotheses.md`, H5.9.
+
+**Verdicts.** H5.9-M passed in every cell. H5.9a not supported (no
+planner failed in any wind). H5.9b inconclusive in the hardest cell (+0.14
+s, CI touching 0) and not supported as a difference in differences. H5.9c
+not supported, both parts (wrong sign). The spec's directional N5 test, CE
+failing more in high wind, is not met.
+
+**What surprised me.**
+
+- The planners are safe and the lawnmower is not, but the three planners
+  are nearly indistinguishable on the outcomes the thesis is about. The
+  belief's value does not show at mission scale.
+- The clearest difference between planners runs the wrong way: the full
+  agent spends about 12 s more per mission inside threat zones than either
+  baseline, in almost every cell. The flat threat cost (open question 5)
+  lets a few seconds of edge clipping pay for search.
+- Fuel pricing works too well for H5.9a to have a chance: 7 planner
+  failures in 1,800 missions, all fuel, none tied to wind.
+
+**For N8.** Carry the result forward as the motivation, not as a failure to
+hide: the case for belief-aware risk rests on uncertainty large relative to
+the hazard, which the tactical level has and the mission level does not.
+
 ## N6. Viewer and page (Dec 20 2026, branch `n6-replay`; release waits for sweep B)
 
 **Built.** `interface/replay.py` (schema 1.0: writer, reader, read-only
@@ -575,5 +604,11 @@ planning agents: IDENTICAL against main.
 
 **Not done, as stated limitations:** scenes 5 and 6; the tactical and reflex
 streams are defined and empty; the mission level's precision is a constant,
-so its trace is a flat line; N5's results are not on the page until sweep B
-is scored.
+so its trace is a flat line.
+
+**After sweep B (Dec 21).** N5's results went on the page as a section the
+number check covers: `experiments/n5_results.py` computes them from the
+sweep file into `web/replays/n5_results.json`, stamped with the sweep
+file's SHA-256, and a test recomputes them. Two more mutants (a typed-in
+result, a result from the wrong cell), both caught. The playback bar steps
+aside while the results are on screen.

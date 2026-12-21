@@ -728,7 +728,7 @@ code.
 
 ---
 
-### Found while building N6 (Dec 20 2026): built as proposed, for Daniel to rule
+### Found while building N6 (Dec 20 2026): built as proposed, accepted Dec 21
 
 | # | Spec or handoff says | Finding | As built |
 |---|---|---|---|
@@ -739,8 +739,11 @@ code.
 | bc | recording needs hooks in mission and estimation code | Both already log everything. Only the true wind was out of reach | One read-only callback in `fly_mission`, given truth and wind, never the agent |
 | bd | scene 1 is an orbit at the edge; scene 4 is CE running short | Neither happens (H4.1, H4.2, H5.4, H5.9a) | Scene 1 shows H5.6's step-out; scene 4 shows the null and says so |
 
-Open: where release 1 is published (this repository's Pages, or
-`danielketterer.github.io`).
+**Rulings (Dec 21 2026).** ay to bd: all accepted, including the two
+that differ from the handoff (az: no second evaluation for CE's pick; ba:
+the budget is 3 MB gzipped per scene). Release 1 is published on
+`danielketterer.github.io` under `recon/`, linked from the
+graduate-research entry.
 
 ---
 

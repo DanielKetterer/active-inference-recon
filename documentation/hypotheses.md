@@ -666,6 +666,70 @@ Descriptive (not hypotheses):
   minus CE +0.2 at 20 m/s, CI [-0.04, +0.42]). False confirmations 3 to 9
   per agent and cell, highest at 20 m/s.
 
+### Sweep B (Dec 20 to 21 2026): H5.9's result for sweep B
+
+Run on the laptop from the commit sweep A's third run used, same design,
+seeds and hypotheses. Complete: 1,600 missions (8 cells x 50 seeds x 4
+agents; the (20 km, 20%) cell is sweep A's 20 m/s cell). With A, the file
+holds 2,400 missions, 200 in each of the 12 cells, no duplicates.
+Committed Dec 21 (`56bdcab`). Scored once, after it was complete, by
+`python -m experiments.n5_sweep score`; the numbers the page shows are
+recomputed by `python -m experiments.n5_results` into
+`web/replays/n5_results.json`, which a test checks against the sweep file.
+
+- **H5.9-M: passed** in every B cell (full agent's median time in zone:
+  15 km 35.5%, 36.3%, 40.2%; 20 km 53.6%, 57.8%, 57.3%; 25 km 65.0%,
+  60.3%, 65.6%, at 0, 20 and 50% dropout).
+- **H5.9b, hardest cell (25 km, 50%): inconclusive.** CE minus goal-only
+  threat dwell +0.14 s, 95% CI [+0.00, +0.41]: the right sign, but the
+  interval touches 0. Most seeds have no dwell for either agent.
+- **H5.9b, difference in differences (20 km, 50% minus 0%): not
+  supported.** -1.38 s, CI [-7.04, +3.82]: wrong sign.
+- **H5.9c, hardest cell: not supported.** Full minus goal-only targets
+  -0.14, CI [-0.34, +0.04]: wrong sign.
+- **H5.9c, difference in differences (hardest minus easiest): not
+  supported.** -0.18, CI [-0.46, +0.12]: wrong sign.
+
+Descriptive (not hypotheses):
+
+- Planners against the lawnmower: the full agent found more targets in
+  every one of the 12 cells (+0.52 to +1.20 per map, CIs above 0). The
+  lawnmower failed 14 to 20 times per cell, almost all by threat dwell,
+  and its median time in the jammed zone is 0: it sweeps outward from the
+  base and rarely gets there in 90 minutes (open question 7).
+- Planner failures were rare, all fuel exhaustion: full 1 (15 km, 0%) and
+  1 (15 km, 50%), goal-only 2 (15 km, 0%) and 1 (20 km, 0%), CE 1 (15 km,
+  0%) and 1 (20 km, 0%). Over all 12 cells: full 2, goal-only 3, CE 2 of
+  600 each. The minimum fuel margin is the same for all four agents in
+  some cells (-16.25 kg), which points to one hard seed rather than to any
+  agent.
+- Threat dwell: the full agent dwelt longer than CE in every B cell (+3.6
+  to +25 s, CIs above 0), and longer than goal-only in every cell but
+  (25 km, 0%) (+1.1 s, CI [-10.7, +8.7]). Over all 12 cells, full minus
+  CE +12.5 s per mission, CI [+10.1, +15.2]; full minus goal-only +10.8,
+  CI [+8.0, +13.7]. The worst decile is 54 s for full, 25 for goal-only,
+  22 for CE: all far below the 300 s limit.
+- Targets over all 12 cells: full minus CE +0.08, CI [+0.01, +0.14]; full
+  minus goal-only +0.05, CI [-0.01, +0.11].
+- False confirmations: 1 to 11 per agent and cell, with no steady trend
+  in denial for any agent. The one sharp gap is the hardest cell, where
+  the full agent has 8 against 2 for goal-only and 2 for CE.
+
+**What H5.9 says, A and B together.** The planners beat the lawnmower,
+safely. Neither the information terms (H5.9c) nor the covariance in the
+risk terms (H5.9b) measurably helped where denial was hardest, and CE did
+not fail more in wind (H5.9a). The spec's N5 tests are run and reported;
+the one with a stated direction ("CE fails more often in high wind") is not
+met. The full agent's extra time under threat is the clearest difference
+between the planners, and it is the opposite of what an agent that values
+its own uncertainty was expected to do near a threat: it is the sweep-side
+face of open question 5 (a flat threat cost that a few seconds of edge
+clipping can pay for). The likely reason the belief buys so little is
+scale (open question 6): the position sigma stays near 80 m against zones
+kilometres across. The tactical level, where an intruder's intent is
+uncertain at a few hundred metres, is where the same machinery should
+matter, and N8 is built to test that.
+
 ---
 
 ## N6 scenes (written Dec 20 2026, before any recording)
