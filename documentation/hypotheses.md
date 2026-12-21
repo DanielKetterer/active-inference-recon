@@ -665,3 +665,250 @@ Descriptive (not hypotheses):
 - Targets detected: no planner difference with a CI excluding 0 (full
   minus CE +0.2 at 20 m/s, CI [-0.04, +0.42]). False confirmations 3 to 9
   per agent and cell, highest at 20 m/s.
+
+### Sweep B (Dec 20 to 21 2026): H5.9's result for sweep B
+
+Run on the laptop from the commit sweep A's third run used, same design,
+seeds and hypotheses. Complete: 1,600 missions (8 cells x 50 seeds x 4
+agents; the (20 km, 20%) cell is sweep A's 20 m/s cell). With A, the file
+holds 2,400 missions, 200 in each of the 12 cells, no duplicates.
+Committed Dec 21 (`56bdcab`). Scored once, after it was complete, by
+`python -m experiments.n5_sweep score`; the numbers the page shows are
+recomputed by `python -m experiments.n5_results` into
+`web/replays/n5_results.json`, which a test checks against the sweep file.
+
+- **H5.9-M: passed** in every B cell (full agent's median time in zone:
+  15 km 35.5%, 36.3%, 40.2%; 20 km 53.6%, 57.8%, 57.3%; 25 km 65.0%,
+  60.3%, 65.6%, at 0, 20 and 50% dropout).
+- **H5.9b, hardest cell (25 km, 50%): inconclusive.** CE minus goal-only
+  threat dwell +0.14 s, 95% CI [+0.00, +0.41]: the right sign, but the
+  interval touches 0. Most seeds have no dwell for either agent.
+- **H5.9b, difference in differences (20 km, 50% minus 0%): not
+  supported.** -1.38 s, CI [-7.04, +3.82]: wrong sign.
+- **H5.9c, hardest cell: not supported.** Full minus goal-only targets
+  -0.14, CI [-0.34, +0.04]: wrong sign.
+- **H5.9c, difference in differences (hardest minus easiest): not
+  supported.** -0.18, CI [-0.46, +0.12]: wrong sign.
+
+Descriptive (not hypotheses):
+
+- Planners against the lawnmower: the full agent found more targets in
+  every one of the 12 cells (+0.52 to +1.20 per map, CIs above 0). The
+  lawnmower failed 14 to 20 times per cell, almost all by threat dwell,
+  and its median time in the jammed zone is 0: it sweeps outward from the
+  base and rarely gets there in 90 minutes (open question 7).
+- Planner failures were rare, all fuel exhaustion: full 1 (15 km, 0%) and
+  1 (15 km, 50%), goal-only 2 (15 km, 0%) and 1 (20 km, 0%), CE 1 (15 km,
+  0%) and 1 (20 km, 0%). Over all 12 cells: full 2, goal-only 3, CE 2 of
+  600 each. The minimum fuel margin is the same for all four agents in
+  some cells (-16.25 kg), which points to one hard seed rather than to any
+  agent.
+- Threat dwell: the full agent dwelt longer than CE in every B cell (+3.6
+  to +25 s, CIs above 0), and longer than goal-only in every cell but
+  (25 km, 0%) (+1.1 s, CI [-10.7, +8.7]). Over all 12 cells, full minus
+  CE +12.5 s per mission, CI [+10.1, +15.2]; full minus goal-only +10.8,
+  CI [+8.0, +13.7]. The worst decile is 54 s for full, 25 for goal-only,
+  22 for CE: all far below the 300 s limit.
+- Targets over all 12 cells: full minus CE +0.08, CI [+0.01, +0.14]; full
+  minus goal-only +0.05, CI [-0.01, +0.11].
+- False confirmations: 1 to 11 per agent and cell, with no steady trend
+  in denial for any agent. The one sharp gap is the hardest cell, where
+  the full agent has 8 against 2 for goal-only and 2 for CE.
+
+**What H5.9 says, A and B together.** The planners beat the lawnmower,
+safely. Neither the information terms (H5.9c) nor the covariance in the
+risk terms (H5.9b) measurably helped where denial was hardest, and CE did
+not fail more in wind (H5.9a). The spec's N5 tests are run and reported;
+the one with a stated direction ("CE fails more often in high wind") is not
+met. The full agent's extra time under threat is the clearest difference
+between the planners, and it is the opposite of what an agent that values
+its own uncertainty was expected to do near a threat: it is the sweep-side
+face of open question 5 (a flat threat cost that a few seconds of edge
+clipping can pay for). The likely reason the belief buys so little is
+scale (open question 6): the position sigma stays near 80 m against zones
+kilometres across. The tactical level, where an intruder's intent is
+uncertain at a few hundred metres, is where the same machinery should
+matter, and N8 is built to test that.
+
+---
+
+## N6 scenes (written Dec 20 2026, before any recording)
+
+The page replays four fixtures. Each is flown **once**, seed 0, by the full
+agent and the certainty-equivalent agent (CE), on the mission planner N5
+measures, and what happens is what the page shows. If a scene's event does
+not happen, its button lands on the fallback frame below and the text says
+so. No fixture, seed or predicate changes after the recording. Code:
+`python/experiments/n6_scenes.py` (`find` picks the frame, `holds` checks
+it, written separately).
+
+**What was already known when this was written.** Seed 0 is the first seed
+of each protocol and was not picked by outcome, but its outcome under
+earlier code is in the archives for scenes 1, 2 and 4: denied_launch_3 seed
+0 stepped out (full) and did not (CE); landmark_detour seed 0 took the
+Landmark; headwind_fuel_graded seed 0 landed above the reserve (both).
+Rulings ah to am came after some of those runs, so they predict but do not
+settle the recordings. Scene 3 has never been flown by this planner (only
+by the retired teaching planner, whose recording was not consulted).
+These are illustrations with one seed each. How often a behaviour occurs is
+N5's question, not the page's.
+
+A frame is a time on the replay's clock. "Decision at t" is the last
+decision made at or before t.
+
+### Scene 1. Calibrate at the edge (`denied_launch_3`, decisions sampled)
+Ends when the truth is 15 km north of base (as in H5.6). The orbit before
+entry that the spec describes never occurred (H4.1, H4.2: 0/10), so the
+scene shows H5.6's form: launched inside the jammed zone, does the agent
+go out to get GPS before it commits north?
+- **Event and button frame (`step_out`, full):** the first truth sample
+  with GPS available, if it comes before the truth is first 5 km north of
+  base. Fallback: the first sample more than 5 km north of base.
+- `calibrated` (full): the first decision after that with a northward
+  Transit (NE, N, NW) and position sigma <= 5 m.
+- `ce_commits` (CE): the first truth sample more than 5 km north of base.
+- **Predicted: happens** (full steps out, CE does not).
+- Reported either way: whether it used an Orbit or a Sweep out there, and
+  each agent's position error and fuel when it first passes 5 km north.
+
+### Scene 2. The landmark detour (`landmark_detour`, decisions at the mode, as in H4.5)
+Ends when the belief is 3 km past the threat centre's latitude.
+- **Event and button frame (`landmark`, full):** the first Landmark
+  decision before the belief passes the threat centre's latitude.
+  Fallback: the truth's closest approach to the threat's edge.
+- `fix` (full): the first belief sample, at or after the first landmark
+  update following that decision, with a smaller position sigma than at the
+  decision.
+- `closest` (full): the truth's closest approach to the threat's edge.
+- **Predicted: happens** (6/10 in H4.5 at gamma 64, seed 0 among them).
+- Reported either way: whether the covariance drives it (re-scoring that
+  decision with threat exposure at the mean moves the pick off Landmark),
+  closest approach and dwell for both agents.
+
+### Scene 3. Leaving the zone to reacquire GPS (`reacquire_gps`, decisions sampled, 90 min)
+A first run of this fixture with this planner, so a new hypothesis.
+- **Event and button frame (`leave`, full):** take the first crossing from
+  denied airspace into GPS after a Sweep was chosen inside the zone. The
+  event is the decision in force at that crossing, if it is not Return and
+  a Sweep is chosen later. Fallback: the largest position sigma while
+  denied.
+- `regained` (full): that crossing.
+- **Predicted: does not happen (low confidence).** Optical flow holds the
+  in-zone sigma at tens of metres (H4.4, H5.9), far under the 500 m search
+  sub-cell, so the search never blurs enough for a fix to be worth the trip.
+- Reported either way: the largest in-zone sigma for both agents. Even if
+  it leaves, I call the search "blurred" only if sigma at that decision is
+  >= 250 m, half a sub-cell. **Predicted: not blurred.**
+
+### Scene 4. The headwind (`headwind_fuel_graded`, decisions sampled, full missions)
+The spec's scene is "CE runs short of fuel against a headwind it
+underestimated". H5.4 and H5.9a both came out null.
+- **Event:** CE lands with less than the reserve, or does not return.
+- **Button frame (`ce_lands`, CE):** CE's last truth sample, whether or not
+  the event happens.
+- `ce_turns_home` (CE): CE's Return decision.
+- **Predicted: does not happen** (the stated null).
+- Reported either way: fuel at landing against the reserve, and the wind
+  estimate against the true wind at Return, for both agents.
+
+### Amendment, Dec 20 2026 (before any recording)
+The code was dry-run on seed 101, which no scene uses, to find bugs. `find`
+and `holds` disagreed on scene 3's `leave`, and the wording was at fault: a
+Sweep whose lanes straddle the zone's edge crosses into GPS and would have
+counted as leaving. **Scene 3's event now requires that the decision in
+force at the crossing was made inside the zone (by belief) and is a Transit
+or an Exit**, and takes the first crossing that qualifies. Also reported:
+whether it chose Exit, and whether goal-only would have made the same move
+(if it would, information did not drive it). Predictions are unchanged. In
+that dry run CE's in-zone sigma reached 371 m and the full agent's 224 m,
+so my "tens of metres" above was too low for 90 min in this zone; I leave
+the prediction as written.
+
+Scenes 5 and 6 need N8 and N9 and are stated limitations.
+
+### Results, N6 scenes (Dec 20 2026; `web/replays/scene1.json` to `scene4.json`)
+
+| Scene | Event | Predicted | Happened | Verdict |
+|---|---|---|---|---|
+| 1 | full steps out for GPS, CE does not | yes | yes | as predicted |
+| 2 | full takes the Landmark before the threat | yes | **no** | **prediction failed** |
+| 3 | full leaves to reacquire GPS (low confidence) | no | no | as predicted; not blurred, as predicted (236 m against 250) |
+| 4 | CE lands short of fuel | no | no | as predicted (the null) |
+
+- **Scene 1.** The full agent chose Exit at launch and had GPS at 97 s
+  (sigma 92 m to 5 m in a second). At 5 km north it was off by 17 m, CE by
+  267 m. It got there at 20:53 against CE's 1:09 and with 37 kg less fuel:
+  it swept three cells under GPS first. No orbit.
+- **Scene 2.** No Landmark in the full agent's 20 decisions. It searched in
+  and out of the zone and its sigma never passed 37 m. Neither agent
+  entered the threat (closest 293 m full, 644 m CE).
+- **Scene 3.** The full agent's sigma reached 236 m; it was then off by
+  546 m. The spread collapsed because a sweep happened to pass a landmark,
+  not because the agent sought one. CE reached 279 m, past my blur line,
+  and did not leave either. Both cameras caught both targets.
+- **Scene 4.** Both landed above the 71 kg reserve (full by 9.4 kg, CE by
+  9.0). At its Return decision CE put the 20.0 m/s wind at 20.0.
+- **Recorded twice, same flights.** The first recording's truth stream
+  slipped by 0.1 s after about an hour (a rounding tolerance in the
+  recorder). It was re-sampled with that fixed. Every decision, belief,
+  look and free-energy record is equal in the two, and so is the truth at
+  every time they share.
+
+### H4.5 and H4.6 re-run on the current planner (Dec 20 2026, after scene 2; `documentation/results/n4_scenes_h45_h46_after_am.jsonl`)
+
+Scene 2 failed on a seed that had taken the Landmark, so I re-ran the
+protocol (10 seeds each) to see whether it was the seed or the planner.
+
+| Landmark before the threat | gamma 64, Dec 18 | after rulings ac to am |
+|---|---|---|
+| H4.5 (flow) | 6/10 | **1/10** |
+| H4.6 (no flow) | 4/10 | 3/10 |
+
+It is the planner. The detour survives in 4 of 20 runs, not 10 of 20, and
+re-scoring with the threat at the mean moves the choice off Landmark in 3 of
+those 4. Which ruling did it is not diagnosed; U_detect (ad) and the
+value-to-go changes (ah, ai) are the first places to look, since they pay
+for searching nearby cells the old agent flew past. Consequences:
+- The claim "landmark detour in 10/20 runs" was true of the gamma-64
+  planner before N5 and is not true of the planner N5 measures.
+- H4.5's prediction (at most 2/10) is met again, so its strict xfail would
+  now fail the scene suite (`-m scene`). Not changed: Daniel's call.
+- The other N4 scene results predate the same rulings and were not re-run.
+
+### Landmark detour: what moved it (Dec 21 2026; `documentation/results/n4_detour_bisect.jsonl`)
+
+The H4.5 and H4.6 protocol (10 seeds each, decisions at the mode) flown on
+each commit since Dec 18 that changed the planner, then on current main
+with one change at a time undone. Tool: `tools/detour_bisect.py`. Count:
+runs with a Landmark before passing the threat.
+
+| Code | H4.5 (flow) | H4.6 (no flow) | Note |
+|---|---|---|---|
+| Dec 18, as recorded | 6 | 4 | gamma 64 results above |
+| `bc10952` | 4 | 4 | |
+| `40f80cc` (ruling ag) | 4 | 4 | |
+| `22752aa` (ah) | 3 | 1 | median run ends at the 3,600 s cap |
+| `8ddf80e` (aj) | 5 | 3 | |
+| `05d7752` (ak) | 5 | 3 | |
+| `91601c6` (al) | 5 | 8 | |
+| `7733a22` (am, al revised) | 1 | 3 | |
+| current main, am off | 1 | 3 | every decision identical to `7733a22` |
+| current main, al revision undone | 5 | 8 | as at `91601c6` |
+
+**Cause: ruling al's revision** (decide the run-out once per goto; Dec 20,
+after pilot seed 1001). Ruling am changes no decision in these scenes.
+The revision changes how a goto whose target starts inside a turning
+circle is flown, and the planner's path model with it, by tens of seconds;
+the runs diverge at the first decision after such a goto. That is enough
+because the detour is a near-tie: at decisions where the Landmark plan is
+not chosen, it is a median 0.07 to 0.09 nats above the best plan, and
+within 0.1 nats at more than half of them. Undone, the detour is
+covariance-driven in 5 of 5 runs with flow and 5 of 8 without.
+
+The revision stays (it fixed a real flip between running out and pursuing
+under estimate noise). The verdicts above are not re-scored. The Dec 18
+numbers were measured on the planner of the time and stay the record. The
+test file now follows the current planner: H4.5's prediction holds there
+(1/10), so its strict xfail was removed with this history in the
+docstring; H4.6 stays a strict xfail at 3/10.
+

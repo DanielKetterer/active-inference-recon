@@ -1,0 +1,83 @@
+// The page's words. Numbers are {{field path|format}} and are filled in from
+// the scene's own file. `claims` are the facts the words rely on; the check
+// (web/check_replay.py) fails if a re-recording makes any of them untrue.
+// A moment whose event did not happen lands on its pre-registered fallback
+// frame, and its label must say what that frame shows.
+const SCENES = {
+  scene1: {
+    name: 'A fix before going in',
+    title: 'It leaves the jammed zone to get a fix, then goes in',
+    text: [
+      'Both aircraft launch inside jammed airspace, with hot search cells far to the north. The full agent turns the other way and flies out into GPS cover. In the second it crosses the edge, its position spread falls from {{runs.full.mission.belief.sigma[96]|f0}} m to {{runs.full.mission.belief.sigma[97]|f0}} m. The best-guess agent gives learning no value, so it flies north on dead reckoning.',
+      'By the time each was well on its way north, the full agent was off by {{scene.report.full_err_north|f0}} m and the best-guess agent by {{scene.report.ce_err_north|f0}} m. That accuracy was not cheap. The full agent also searched while it had GPS, and got north at {{scene.report.full_t_north|clock}} instead of {{scene.report.ce_t_north|clock}}, with {{scene.report.full_fuel_north|f0}} kg of fuel left instead of {{scene.report.ce_fuel_north|f0}} kg.',
+      'This scene was planned as an orbit at the edge of the zone. The agent did not orbit. It got its fix by leaving, and kept it tight while it swept.'],
+    moments: [['step_out', 'Full agent crosses into GPS'], ['calibrated', 'Full agent heads north'], ['ce_commits', 'Best-guess agent is already north']],
+    claims: [['scene.event', true], ['scene.report.orbit_outside', false], ['scene.report.sweep_outside', true], ['scene.report.ce_stepped_out', false]]
+  },
+  scene2: {
+    name: 'The landmark detour',
+    title: 'The landmark detour did not happen',
+    text: [
+      'A threat zone sits inside the jammed zone, with a landmark off to one side. We predicted that the full agent would detour to the landmark, to be sure of its position before passing the threat. It had done so in several runs of an earlier version of the planner. In this flight it never chose the landmark.',
+      'It searched in and out of the zone instead, picking up GPS each time it came back out. Its position spread never went above {{runs.full.mission.belief.sigma[1740]|f0}} m, against a threat zone kilometres across, so there was little for a landmark to improve.',
+      'Neither aircraft entered the threat zone. The full agent came within {{scene.report.min_edge.full|f0}} m of its edge and the best-guess agent within {{scene.report.min_edge.ce|f0}} m.'],
+    moments: [['landmark', 'Full agent at its closest to the threat'], ['fix', 'Landmark fix']],
+    claims: [['scene.event', false], ['scene.predicted', true], ['scene.report.dwell.full', 0], ['scene.report.dwell.ce', 0]]
+  },
+  scene3: {
+    name: 'A long search without GPS',
+    title: 'It never left to find GPS, and its search passed a landmark',
+    text: [
+      'This is the longest stay in jammed airspace on the page. Would the full agent leave, get a fix and come back once it no longer knew where its camera was pointing? We predicted that it would not, and it did not.',
+      'Its position spread grew to {{scene.report.sigma_max_denied|f0}} m. We had set {{scene.report.blur_line|f0}} m, half the width of a search sub-cell, as the point where the search counts as blurred. The button lands on that widest moment. A second later its search lanes pass a landmark and the spread collapses.',
+      'The best-guess agent went over that line, to {{scene.report.ce_sigma_max_denied|f0}} m, and never left either. Both cameras caught {{scene.report.detected.full|f0}} of the {{runs.full.meta.truth.n_targets|f0}} targets.'],
+    moments: [['leave', 'Full agent at its least certain'], ['regained', 'Back in GPS cover to get a fix']],
+    claims: [['scene.event', false], ['scene.predicted', false], ['scene.report.blurred', false], ['scene.report.ce_left', false]]
+  },
+  scene4: {
+    name: 'Home against the wind',
+    title: 'Neither aircraft runs short of fuel',
+    text: [
+      'This scene was planned to show the best-guess agent running short on the way home, against a headwind it had underestimated. Earlier runs suggested that it would not. We predicted the same, and it did not.',
+      'The way home is into a wind of {{runs.ce.meta.truth.wind_speed|f1}} m/s. When it turned back, the best-guess agent put the wind at {{scene.report.wind_est_at_return.ce|f1}} m/s. Most of this map has GPS, and with GPS the wind is easy to estimate, so there was little to get wrong.',
+      'It landed with {{scene.report.margin.ce|f1}} kg more than its reserve of {{runs.ce.meta.fuel_reserve|f0}} kg. The full agent landed with {{scene.report.margin.full|f1}} kg more. Both agents price their fuel as they go, and both use nearly all they are allowed.'],
+    moments: [['ce_turns_home', 'Best-guess agent turns home'], ['ce_lands', 'Best-guess agent lands']],
+    claims: [['scene.event', false], ['scene.predicted', false], ['scene.report.short.ce', false], ['scene.report.short.full', false]]
+  },
+  later1: {
+    name: 'Keep it in view',
+    title: 'Keeping another aircraft in view is not built yet',
+    text: ['The next scene will show an intruder whose intentions are unknown, and an agent that keeps it in its field of view until it can tell what the intruder is doing. It needs the tactical level, which tracks other traffic. That level has not been written, so there is nothing to play here.']
+  },
+  later2: {
+    name: 'The early dodge',
+    title: 'Dodging a hazard before seeing it is not built yet',
+    text: ['The last scene will show a reflex that starts an emergency manoeuvre on a predicted hazard, before any sensor has detected it. The aircraft physics it needs is built and tested. The reflex itself has not been written, so there is nothing to play here.']
+  }
+};
+
+// The comparison over many maps (python/experiments/n5_results.py).
+const RESULTS = {
+  title: 'What {{n5.n_missions|n0}} missions showed',
+  intro: [
+    'Each scene above is a single flight. To see whether the differences hold up, the same agents flew {{n5.n_seeds|f0}} random maps in each of {{n5.n_cells|f0}} conditions: wind from calm to very strong, a smaller or larger jammed zone, and more or less of the optical flow lost. Two more agents flew beside them: a goal-only agent, which weighs risk with its uncertainty but gives learning no value, and a lawnmower, which sweeps a fixed pattern outward from base. The questions below were written down before any of it flew.'],
+  agents: [['full', 'Full agent'], ['goal_only', 'Goal-only agent'], ['ce', 'Best-guess agent'], ['lawnmower', 'Lawnmower']],
+  middle: [
+    'The three planners found about twice as many targets as the lawnmower and almost never failed. The full agent found more than the lawnmower in all {{n5.full_beats_lawnmower_cells|f0}} conditions. The lawnmower failed {{n5.agents.lawnmower.failures|f0}} times, {{n5.lawnmower.failures_by_dwell|f0}} of them by staying inside a threat zone past the {{n5.dwell_limit|f0}} s limit. It rarely reached the jammed zone at all, so it is no test of flying without GPS.'],
+  questions: [
+    ['a', 'Does the best-guess agent fail more often in strong wind?', 'its failures per map in the strongest wind minus in calm air'],
+    ['b', 'Where GPS is hardest to do without, does weighing risk with the uncertainty cut time under threat?', 'best-guess minus goal-only, seconds under threat, largest zone, half the flow lost'],
+    ['b_did', 'Does that gap widen as more of the flow is lost?', 'the same gap with half the flow lost minus with none, middle zone'],
+    ['c', 'Where GPS is hardest to do without, does valuing what it learns find more targets?', 'full minus goal-only, targets per map, largest zone, half the flow lost'],
+    ['c_did', 'Does that gain grow as denial gets harder?', 'the same gap in the hardest condition minus the easiest']],
+  end: [
+    'None of the questions came out as predicted. Giving learning a value, or weighing risk with the uncertainty, did not make an agent fail less, spend less time under threat or find more than an agent that does neither. No planner failed in strong wind: every one of them prices its fuel as it flies.',
+    'Over all the conditions together, the full agent found slightly more than the best-guess agent ({{n5.full_targets.ce.mean|s2}} targets per map, interval {{n5.full_targets.ce.lo|s2}} to {{n5.full_targets.ce.hi|s2}}) and spent longer inside threat zones than either other planner ({{n5.full_dwell.ce.mean|s1}} s per mission against the best-guess agent, interval {{n5.full_dwell.ce.lo|s1}} to {{n5.full_dwell.ce.hi|s1}}), always far below the limit. Neither comparison was among the questions written down in advance, so both are a description, not a finding.',
+    'The likely reason is scale. Over a map tens of kilometres across, the agent rarely knows its position badly enough for the difference to matter. Another aircraft whose intentions are uncertain, a few hundred metres away, is a different matter, and that is what the tactical level is built to test.'],
+  claims: [['n5.check_passed', true], ['n5.full_beats_lawnmower_cells', 12], ['n5.n_cells', 12],
+    ['n5.hypotheses.a.verdict', 'not supported'], ['n5.hypotheses.b.verdict', 'inconclusive'],
+    ['n5.hypotheses.b_did.verdict', 'not supported'], ['n5.hypotheses.c.verdict', 'not supported'],
+    ['n5.hypotheses.c_did.verdict', 'not supported'], ['n5.full_targets.ce.excludes_zero', true],
+    ['n5.full_dwell.ce.excludes_zero', true], ['n5.full_dwell.goal_only.excludes_zero', true],
+    ['n5.agents.full.failures', 2], ['n5.agents.goal_only.failures', 3], ['n5.agents.ce.failures', 2]]
+};

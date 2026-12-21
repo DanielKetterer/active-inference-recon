@@ -81,10 +81,7 @@ def _qmc_normal(n, seed=7):
 
 
 class Planner:
-    def __init__(self, ctx, terms, cfg=None, *, information="all"):
-        if information not in ("all", "before_last_sweep"):
-            raise ValueError(f"Unknown information rule: {information}")
-        self.information = information
+    def __init__(self, ctx, terms, cfg=None):
         self.cfg = cfg or Config()
         self.ctx, self.terms = ctx, terms
         self.p = NavParams.from_config(self.cfg)
@@ -344,9 +341,7 @@ class Planner:
             goal = goal - pen
         else:
             pen = 0.0
-        # A hypothetical sweep beyond the horizon has no explicit follow-up.
-        # Keep its mission value, including in the fuel and time prices.
-        return {"full": ig + goal if self.information == "all" else goal.copy(), "goal_only": goal,
+        return {"full": ig + goal, "goal_only": goal,
                 "ce": cfg.pref_confirm * cr_ce + cfg.pref_detect * fd_ce - pen}
 
     def _threat_share(self):
@@ -417,21 +412,6 @@ class Planner:
                 out[k][i] = max(0.0, float(v.max()))
         return out
 
-    def _before_last_sweep(self, seq, sweeps):
-        """Credit only readings available when a later search can be revised.
-
-        This is an opportunity proxy, not a prediction of a policy switch.
-        Navigation increments telescope to the start of the last explicit
-        sweep. Evaluate earlier looks jointly to avoid double counting.
-        The mission terms and their delay still include every sweep.
-        """
-        if not sweeps:
-            return 0.0, 0.0
-        last = max(i for i, node in enumerate(seq) if node.sweep is not None)
-        nav = sum(node.ig_nav for node in seq[:last])
-        search = self.terms.plan_terms(sweeps[:-1])[0]
-        return nav, search
-
     def _score(self, plans, values=None, wind=(0.0, 0.0), V_hat=None, mass0=None,
                rates=None):
         cfg = self.cfg.mission
@@ -446,10 +426,7 @@ class Planner:
             sw = [s.sweep for s in seq if s.sweep is not None]
             sw_ce = [s.sweep_ce for s in seq if s.sweep_ce is not None]
             igs, cross, found = self.terms.plan_terms(sw)
-            if self.information == "before_last_sweep":
-                ig, igs = self._before_last_sweep(seq, sw)
-            else:
-                ig = sum(s.ig_nav for s in seq)
+            ig = sum(s.ig_nav for s in seq)
             _, cross_ce, found_ce = self.terms.plan_terms(sw_ce)
             last = seq[-1]
             ct = cfg.cost_time_per_min * dur / 60.0 if cfg.time_cost == "constant" else 0.0

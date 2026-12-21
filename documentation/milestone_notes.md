@@ -537,3 +537,81 @@ masses only (N9 needs a speed and mass grid); no angular gusts (sized in
 sec. 4.1); no microburst cells (N9); inertias do not change with fuel; the
 autopilot reads attitude, rates, altitude and sideslip without sensor
 error. Merging waits for sweep A run 3's results to be committed.
+
+---
+
+## N5. The spec's sweeps, scored (Dec 21 2026)
+
+**Run.** H5.9 in full: 2,400 missions, 4 agents x 50 seeds x 12 cells
+(sweep A, wind; sweep B, zone size and flow dropout). Sweep A's first run
+was superseded by ruling al and its second stopped for ruling am, both
+before scoring; both stay on record. Results in `hypotheses.md`, H5.9.
+
+**Verdicts.** H5.9-M passed in every cell. H5.9a not supported (no
+planner failed in any wind). H5.9b inconclusive in the hardest cell (+0.14
+s, CI touching 0) and not supported as a difference in differences. H5.9c
+not supported, both parts (wrong sign). The spec's directional N5 test, CE
+failing more in high wind, is not met.
+
+**What surprised me.**
+
+- The planners are safe and the lawnmower is not, but the three planners
+  are nearly indistinguishable on the outcomes the thesis is about. The
+  belief's value does not show at mission scale.
+- The clearest difference between planners runs the wrong way: the full
+  agent spends about 12 s more per mission inside threat zones than either
+  baseline, in almost every cell. The flat threat cost (open question 5)
+  lets a few seconds of edge clipping pay for search.
+- Fuel pricing works too well for H5.9a to have a chance: 7 planner
+  failures in 1,800 missions, all fuel, none tied to wind.
+
+**For N8.** Carry the result forward as the motivation, not as a failure to
+hide: the case for belief-aware risk rests on uncertainty large relative to
+the hazard, which the tactical level has and the mission level does not.
+
+## N6. Viewer and page (Dec 20 2026, branch `n6-replay`; release waits for sweep B)
+
+**Built.** `interface/replay.py` (schema 1.0: writer, reader, read-only
+recorder), `experiments/n6_scenes.py` (the four registered scenes),
+`web/` (`replay.html`, `lab.css`, `flight.js`, `scenes.js`),
+`demos/demo_n6.py` (page builder), `web/check_replay.py` (the three spec
+tests in a browser), `tools/n6_mutants.py`. The exploratory lab is retired
+to the commit tagged `n6-exploratory`; only its map drawing and styling
+survive.
+
+![N6 page](figures/n6_demo.png)
+
+**Tests.** 50 new tests; 27 deliberate defects, all caught. The number check
+reads about 4,700 numbers off the page and matches each with its field,
+formatted independently in Python. `same_mission.py` now covers all three
+planning agents: IDENTICAL against main.
+
+**What surprised me.**
+
+- Scene 2 did not happen, and the reason is bigger than the scene: the
+  landmark detour, N4's one emergent success, fell from 10/20 runs to 4/20
+  and nobody had re-run it. Bisected Dec 21: ruling al's revision, a
+  guidance change that moved no G term, did it, because the detour is a
+  near-tie (within about 0.1 nats). Count margins, not only outcomes
+  (`hypotheses.md`, "Landmark detour: what moved it").
+- The handoff expected new hooks through the mission and filter code. The
+  logs were already there. The whole recorder needed one callback.
+- `find` and `holds`, two versions of each scene's condition, disagreed on
+  a dry run and exposed a bad definition: a sweep straddling the zone's
+  edge counted as leaving to find GPS. Fixed before anything was recorded.
+- The number check caught a digit I had not thought of as a number, in a
+  fixture's name.
+- In scene 1 the full agent's fix costs 20 minutes and 37 kg, because it
+  stays out to search. The picture is less flattering than "calibrate, then
+  go", and the page says so.
+
+**Not done, as stated limitations:** scenes 5 and 6; the tactical and reflex
+streams are defined and empty; the mission level's precision is a constant,
+so its trace is a flat line.
+
+**After sweep B (Dec 21).** N5's results went on the page as a section the
+number check covers: `experiments/n5_results.py` computes them from the
+sweep file into `web/replays/n5_results.json`, stamped with the sweep
+file's SHA-256, and a test recomputes them. Two more mutants (a typed-in
+result, a result from the wrong cell), both caught. The playback bar steps
+aside while the results are on screen.

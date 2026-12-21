@@ -1,0 +1,130 @@
+{
+ "schema": "n5-1",
+ "source": {
+  "file": "documentation/results/n5_sweep_h59.jsonl",
+  "sha256": "e87ff2da15e31009f5ece5955a3614f393a595ccfdac3bfa59028b677a16d0bf"
+ },
+ "n_missions": 2400,
+ "n_cells": 12,
+ "n_seeds": 50,
+ "n_agents": 4,
+ "interval": 0.95,
+ "n_boot": 10000,
+ "dwell_limit": 300.0,
+ "agents": {
+  "lawnmower": {
+   "missions": 600,
+   "targets_mean": 0.745,
+   "failures": 208,
+   "dwell_p90": 1467.47,
+   "zone_share_median": 0.0
+  },
+  "full": {
+   "missions": 600,
+   "targets_mean": 1.625,
+   "failures": 2,
+   "dwell_p90": 54.3,
+   "zone_share_median": 0.5206
+  },
+  "goal_only": {
+   "missions": 600,
+   "targets_mean": 1.575,
+   "failures": 3,
+   "dwell_p90": 24.52,
+   "zone_share_median": 0.5284
+  },
+  "ce": {
+   "missions": 600,
+   "targets_mean": 1.5483,
+   "failures": 2,
+   "dwell_p90": 22.3,
+   "zone_share_median": 0.5403
+  }
+ },
+ "hypotheses": {
+  "a": {
+   "id": "H5.9a",
+   "mean": 0.0,
+   "lo": 0.0,
+   "hi": 0.0,
+   "verdict": "not supported",
+   "n": 50
+  },
+  "b": {
+   "id": "H5.9b",
+   "mean": 0.138,
+   "lo": 0.0,
+   "hi": 0.414,
+   "verdict": "inconclusive",
+   "n": 50
+  },
+  "b_did": {
+   "id": "H5.9b-did",
+   "mean": -1.384,
+   "lo": -7.0401,
+   "hi": 3.8241,
+   "verdict": "not supported",
+   "n": 50
+  },
+  "c": {
+   "id": "H5.9c",
+   "mean": -0.14,
+   "lo": -0.34,
+   "hi": 0.04,
+   "verdict": "not supported",
+   "n": 50
+  },
+  "c_did": {
+   "id": "H5.9c-did",
+   "mean": -0.18,
+   "lo": -0.46,
+   "hi": 0.12,
+   "verdict": "not supported",
+   "n": 50
+  }
+ },
+ "check_passed": true,
+ "zone_share_min": 0.3552,
+ "zone_share_max": 0.6564,
+ "lawnmower": {
+  "failures_by_dwell": 203,
+  "zone_share_median": 0.0
+ },
+ "full_beats_lawnmower_cells": 12,
+ "full_dwell": {
+  "ce": {
+   "id": "full-ce",
+   "mean": 12.4978,
+   "lo": 10.0728,
+   "hi": 15.1732,
+   "n": 600,
+   "excludes_zero": true
+  },
+  "goal_only": {
+   "id": "full-goal_only",
+   "mean": 10.8248,
+   "lo": 8.041,
+   "hi": 13.6687,
+   "n": 600,
+   "excludes_zero": true
+  }
+ },
+ "full_targets": {
+  "ce": {
+   "id": "full-ce",
+   "mean": 0.0767,
+   "lo": 0.0133,
+   "hi": 0.14,
+   "n": 600,
+   "excludes_zero": true
+  },
+  "goal_only": {
+   "id": "full-goal_only",
+   "mean": 0.05,
+   "lo": -0.01,
+   "hi": 0.1133,
+   "n": 600,
+   "excludes_zero": false
+  }
+ }
+}

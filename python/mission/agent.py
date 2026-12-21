@@ -27,7 +27,7 @@ TOP_PLANS = 8
 
 
 class MissionAgent:
-    def __init__(self, known, cfg=None, mode="full", decide="sample", seed=0, t0=0.0, *, information="all"):
+    def __init__(self, known, cfg=None, mode="full", decide="sample", seed=0, t0=0.0):
         assert mode in MODES
         assert decide in ("sample", "mode")
         self.cfg = cfg or Config()
@@ -38,7 +38,7 @@ class MissionAgent:
         self.ekf = NavEKF(self.ctx.base, t0=t0, cfg=self.cfg)
         self.smap = SearchMap(np.asarray(self.known["intel_prior"]), self.known["cell"], self.cfg)
         self.terms = SearchTerms(self.smap, self.cfg)
-        self.planner = Planner(self.ctx, self.terms, self.cfg, information=information)
+        self.planner = Planner(self.ctx, self.terms, self.cfg)
         self.V_cmd = self.cfg.airframe.v_cruise
         self.prim = None
         self.prim_t0 = 0.0
@@ -95,12 +95,11 @@ class MissionAgent:
         return x, y, psi_hat
 
     # ----------------------------------------------------------- deciding
-    def plan(self, *, moves_left=None):
+    def plan(self):
         self.ekf.predict_to(self.t)
         x, y, psi = self.view()
-        options = {} if moves_left is None else {"moves_left": moves_left}
         r = self.planner.evaluate(self.ekf.m, self.ekf.P, x, y, psi, self.phi_est,
-                                  self.fuel, self.t, **options)
+                                  self.fuel, self.t)
         gamma = self.cfg.mission.gamma
         lnE = habit_prior(r["plans"], self.tail, self.cfg.mission.commit_bonus)
         rec = {"t": self.t, "x": x, "y": y, "psi": psi, "m": self.ekf.m.copy(),

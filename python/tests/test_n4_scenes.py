@@ -54,15 +54,18 @@ def test_H4_4_certainty_equivalent_has_more_threat_or_fuel_risk():
     assert dthr > 0 or dpf > 0
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "Supported at gamma 4 (0/10); not supported at gamma 64 (sec. 11 ab): Landmark before passing the threat in 6/10, and in all 6 re-scoring with the threat at the mean moves the choice off Landmark. The covariance drives the detour even with flow."))
 def test_H4_5_no_landmark_detour_with_flow():
+    """Pre-registered verdict (hypotheses.md): supported at gamma 4 (0/10);
+    not supported at gamma 64 on Dec 18 (6/10, all covariance-driven), and
+    this test was a strict xfail. On the current planner it passes (1/10,
+    Dec 21) because ruling al's revision moved a near-tie, not for the
+    hypothesis's reason ("Landmark detour: what moved it")."""
     k = sum(r["landmark_before_threat"] for r in _runs("H4.5"))
     assert k <= 0.2 * SEEDS
 
 
 @pytest.mark.xfail(strict=True, reason=(
-    "Not supported. At gamma 4, 0/10: the threat term never engaged. At gamma 64, 4/10, below the predicted 5/10, though all 4 detours come from the covariance (the second assertion holds)."))
+    "Not supported. At gamma 4, 0/10: the threat term never engaged. At gamma 64, 4/10 on Dec 18, below the predicted 5/10, though all 4 detours come from the covariance. On the current planner 3/10 (Dec 21; 8/10 with ruling al's revision undone)."))
 def test_H4_6_landmark_detour_without_flow_comes_from_the_covariance():
     rs = _runs("H4.6")
     k = sum(r["landmark_before_threat"] for r in rs)
