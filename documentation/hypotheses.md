@@ -747,4 +747,17 @@ underestimated". H5.4 and H5.9a both came out null.
 - Reported either way: fuel at landing against the reserve, and the wind
   estimate against the true wind at Return, for both agents.
 
+### Amendment, Dec 20 2026 (before any recording)
+The code was dry-run on seed 101, which no scene uses, to find bugs. `find`
+and `holds` disagreed on scene 3's `leave`, and the wording was at fault: a
+Sweep whose lanes straddle the zone's edge crosses into GPS and would have
+counted as leaving. **Scene 3's event now requires that the decision in
+force at the crossing was made inside the zone (by belief) and is a Transit
+or an Exit**, and takes the first crossing that qualifies. Also reported:
+whether it chose Exit, and whether goal-only would have made the same move
+(if it would, information did not drive it). Predictions are unchanged. In
+that dry run CE's in-zone sigma reached 371 m and the full agent's 224 m,
+so my "tens of metres" above was too low for 90 min in this zone; I leave
+the prediction as written.
+
 Scenes 5 and 6 need N8 and N9 and are stated limitations.

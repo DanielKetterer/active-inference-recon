@@ -29,7 +29,7 @@ import numpy as np
 
 from config import Config
 from interface import replay as R
-from mission.guidance import LANDMARK, NAMES, ORBIT, RETURN, SWEEP, TRANSIT
+from mission.guidance import EXIT, LANDMARK, ORBIT, RETURN, SWEEP, TRANSIT
 from sim.mission import fly_mission
 from world.scenario import fixture
 
@@ -37,6 +37,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 DEST = os.path.join(ROOT, "web", "replays")
 AGENTS = ("full", "ce")
 NORTH = (1, 2, 3)                      # Transit NE, N, NW
+MOVES_OUT = TRANSIT + (EXIT,)          # scene 3: a sweep across the edge is not leaving
 NEAR_CELLS = 5000.0                    # scene 1: "before 5 km north of base" (H5.6)
 CALIBRATED = 5.0                       # m, position sigma
 BLURRED = 250.0                        # m, half a 500 m search sub-cell
@@ -123,18 +124,21 @@ def _fix(run):
 
 def _leave(run):
     """(decision time, crossing time) of the first trip out of the zone into
-    GPS after a sweep inside it, if the search goes on afterwards."""
+    GPS after a sweep inside it: the decision in force at the crossing was
+    made inside the zone, moves out (Transit or Exit), and the search goes
+    on afterwards."""
     ds, tr = run["mission"]["decisions"], run["truth"]
     t0 = _first(d["t"] for d in ds if d["action"] == SWEEP and d["in_jam"])
     if t0 is None:
         return None
     up = tr["gps_up"]
-    c = _first(tr["t"][i] for i in range(1, len(up)) if up[i] and not up[i - 1] and tr["t"][i] > t0)
-    if c is None:
-        return None
-    d = decision_at(run, c)[1]
-    later = any(e["action"] == SWEEP and e["t"] > c for e in ds)
-    return (d["t"], c) if d["action"] != RETURN and later else None
+    for i in range(1, len(up)):
+        if up[i] and not up[i - 1] and tr["t"][i] > t0:
+            d = decision_at(run, tr["t"][i])[1]
+            if (d["in_jam"] and d["action"] in MOVES_OUT
+                    and any(e["action"] == SWEEP and e["t"] > tr["t"][i] for e in ds)):
+                return d["t"], tr["t"][i]
+    return None
 
 
 def short_of_fuel(run):
@@ -222,13 +226,15 @@ def holds(moment, runs, t):
         ds, tr = full["mission"]["decisions"], full["truth"]
         t1 = ds[i + 1]["t"] if i + 1 < len(ds) else math.inf
         seg = [g for u, g in zip(tr["t"], tr["gps_up"]) if d["t"] <= u <= t1 + 0.5]
-        return (abs(d["t"] - t) < 0.26 and d["action"] != RETURN and not seg[0] and any(seg)
+        return (abs(d["t"] - t) < 0.26 and d["in_jam"] and d["action"] in MOVES_OUT
+                and any(b and not a for a, b in zip(seg, seg[1:]))
                 and any(v["action"] == SWEEP and v["in_jam"] for v in ds[:i])
                 and any(v["action"] == SWEEP for v in ds[i + 1:]))
     if moment == "regained":
         tr = full["truth"]
         i = R.at(tr["t"], t)
         return (tr["gps_up"][i] and not tr["gps_up"][i - 1]
+                and decision_at(full, t)[1]["action"] in MOVES_OUT
                 and any(d["action"] == SWEEP and d["in_jam"] and d["t"] < t
                         for d in full["mission"]["decisions"]))
     if moment == "ce_turns_home":
@@ -281,6 +287,10 @@ def describe(scene, runs):
         den = [s for t, s in zip(b["t"], b["sigma"]) if not tr["gps_up"][R.at(tr["t"], t)]]
         rep = {"sigma_max_denied": max(den),
                "sigma_at_leave": None if r is None else decision_at(full, r[0])[1]["sigma"],
+               "by_exit": r is not None and decision_at(full, r[0])[1]["action"] == EXIT,
+               "goal_only_agrees": None if r is None else (
+                   decision_at(full, r[0])[1]["picks"]["goal_only"]["action"]
+                   == decision_at(full, r[0])[1]["action"]),
                "blur_line": BLURRED,
                "blurred": r is not None and decision_at(full, r[0])[1]["sigma"] >= BLURRED,
                "ce_left": _leave(ce) is not None,
