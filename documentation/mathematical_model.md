@@ -960,7 +960,7 @@ graduate-research entry.
 |---|---|---|---|
 | bl | a traffic sensor of range and bearing | It measures no height, yet the tracker needs it: one of four intent modes is climb or descend, and separation has a vertical part | Add an elevation angle with the bearing's 1 deg noise. Not built yet |
 | bm | be: threats cost P(loss) x (A + S); am: cells inside a threat zone are charged the threat price | S is made of cell values that the price made from S lowers | Compute S once from cells charged at S = 0, then use it for every threat price (sec. 9, with the measured error). A root-finding version was built and dropped: it changed S by at most 0.9% |
-| bn | at least 50 seeds per primary cell | At 50, halving a 20% loss rate is detected in 32% of studies | 200 seeds for the encounter comparison (90%), 100 for the upward-link ablation (0.21 targets at 80% power). Reopened only if pilot timing puts the scored runs above 8 h on the laptop (`hypotheses.md`, "N8. Statistics") |
+| bn | at least 50 seeds per primary cell | At 50, halving a 20% loss rate is detected in 32% of studies | 200 seeds for the encounter comparison (90%), 100 for the upward-link ablation (0.21 targets at 80% power). Reopened only if pilot timing puts the scored runs above 14 h on the laptop (8 h at first; raised by Daniel Dec 22 2026) (`hypotheses.md`, "N8. Statistics") |
 | bo | cutting the upward link must worsen "at least one mission metric" | Choosing among five independent metrics afterwards passes a useless link about 12% of the time | One primary metric, named now: targets detected. The rest are descriptive |
 | bp | nothing on whether the encounter set is hard enough | A set the baselines already survive tests nothing | Each baseline must lose separation in at least 10% of pilot seeds. The pilot never looks at the full agent |
 | bq | be: S is "the planner's stake" | Each agent has its own S, or all share one | Each agent's own, as time is already priced. The tactical agents fly under one mission planner and so share its S; between mission agents, full pays slightly more per minute of threat than goal-only |
@@ -976,8 +976,8 @@ graduate-research entry.
 | ca | nine kinds of segment, not defined further | Repeated climbs would stack; "continue" is undefined off the path | **Proposed.** Sec. 7, *Plans* |
 | cb | deviation with an allowance; extra fuel | No units, and a 30 s horizon rewards borrowing height or speed | **Proposed.** Sec. 7, *Costs*. The allowance is fixed for now; its link to fuel margin (sec. 9) comes with the upward link |
 | cc | I(mode; returns), 64 samples per mode | Up to 30 returns per plan is too many to score exactly | **Proposed.** Sec. 7, *Information* |
-| cd | nothing on near ties, or on the rule's range | The planner chattered between equal plans | **Proposed.** Sec. 7, *Choice* |
-| cf | a "keep it in view" fixture | No scene given | **Proposed.** `experiments/n8_scene.py`. Passes bu, but does not show the information term at work (`hypotheses.md`, H8.7) |
+| cd | nothing on near ties, or on the rule's range | The planner chattered between equal plans | **Accepted Dec 22 2026, as guesses.** Sec. 7, *Choice* |
+| cf | a "keep it in view" fixture | No scene given | **Accepted Dec 22 2026, with its limit stated.** `experiments/n8_scene.py`. Passes bu, but does not show the information term at work (`hypotheses.md`, H8.7) |
 
 Notes on be. S ran from 7.8 and 6.2 nats at takeoff to 0 before the return
 on two crossing missions (seeds 1001, 1002), so the price moves by about 15%

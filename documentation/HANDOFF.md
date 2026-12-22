@@ -18,7 +18,8 @@ is waiting. N5 found that at mission scale the planners beat the lawnmower
 safely, but valuing information and pricing risk under the covariance did not
 measurably help. N8 is on branch `n8-tactical`. The shared cost table,
 the 3-DOF model with height, the simulated traffic, its tracker, the tactical planner and the four agents
-are built. Rulings be to bz are made (bw a veto); ca to cf are proposed.
+are built. Rulings be to bz are made (bw a veto); cd and cf are accepted; ca, cb
+and cc are proposed.
 
 ## Start here
 
@@ -338,14 +339,15 @@ Pre-register N8's hypotheses so that a null is as reportable as a success.
 4. **Speed, before the scored runs.** A decision takes 0.4 to 0.9 s on the
    cloud machine. That makes the encounter runs about 17 core-hours and the
    ablation about 37 (11 for the mission level, 26 for encounters), or 13 to 14
-   hours on 4 processes. Ruling bn's limit is 8. Half the time is the 819
+   hours on 4 processes. Ruling bn's limit was 8 and is now 14 (Daniel, Dec 22),
+   so a faster planner is welcome but not required. Half the time is the 819
    flight rollouts in Python, the rest mostly the information term.
 5. **The upward link:** each encounter updates the region's Gamma(a, b)
    posterior, and the mission level adds the expected avoidance cost to
    every plan that crosses the region. **Consistency test** from the
    shared table.
 6. **Done: the "keep it in view" fixture** (`experiments/n8_scene.py`;
-   proposed cf). As asked for: an intruder whose intent
+   ruling cf). As asked for: an intruder whose intent
    is ambiguous, where the full tactical agent turns to keep it inside the
    field of regard until its intent resolves, and the baselines do not.
 7. **The comparison** (spec tests, pre-registered): losses of separation

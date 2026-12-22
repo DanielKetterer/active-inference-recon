@@ -941,8 +941,8 @@ be committed before any run. Seed counts and error rates below come from
 
 **Seeds (ruled, bn).** 0 to 199 for the encounter comparison, 0 to 99 for the
 ablation. Daniel weighed 100 and 50 and kept the larger counts for their
-power. Pilot runs are timed. If the timing puts the scored runs above 8 hours
-on the laptop (4 processes), Daniel decides the counts again before anything
+power. Pilot runs are timed. If the timing puts the scored runs above 14 hours
+on the laptop (4 processes; 8 at first, raised by Daniel before any scored run), Daniel decides the counts again before anything
 is scored, from run time alone.
 
 ### Unit, pairing and outcome
@@ -1183,7 +1183,7 @@ fuel, interval excluding 0, is described as bought.
 
 ### Fixture "keep it in view" (H8.7)
 
-- One fixed scene (proposed cf; `experiments/n8_scene.py`), 10 seeds changing only sensor noise and
+- One fixed scene (cf; `experiments/n8_scene.py`), 10 seeds changing only sensor noise and
   turbulence, scored by count as in N4.
 - **Prediction (bu):** in at least 8 of 10, full keeps the intruder
   inside the field of regard until its intent resolves, meaning the first
