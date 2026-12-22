@@ -27,7 +27,7 @@ from multiprocessing import Pool
 
 import numpy as np
 
-from config import Config
+from config import release1_config
 from interface import replay as R
 from mission.guidance import EXIT, LANDMARK, ORBIT, RETURN, SWEEP, TRANSIT
 from sim.mission import fly_mission
@@ -336,7 +336,7 @@ def provenance():
 
 def fly(args):
     scene, mode = args
-    S, cfg = SCENES[scene], Config()
+    S, cfg = SCENES[scene], release1_config()
     sc = fixture(S["fixture"], cfg)
     rec = R.Recorder(sc)
     t0 = time.time()

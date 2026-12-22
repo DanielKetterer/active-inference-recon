@@ -23,7 +23,7 @@ done and N8 starts next, from its "Start here" section.
 | N5: mission comparison | done: the spec's sweeps (H5.9, 2,400 missions) scored. The planners beat the lawnmower in every cell and almost never failed; the information terms and the covariance in the risk terms did not measurably help; CE did not fail more in wind, so the spec's directional N5 test is not met (recorded) |
 | N6: viewer and page | done, released Dec 21: four replayed scenes and N5's results, every number traced to its file; rulings ay to bd |
 | N7: 6-DOF dynamics | done (PR #2): all five spec tests pass; rulings an to ax |
-| N8: tactical level (IMM, intent, tactical EFE) | next: rulings be to bk made Dec 21 (one hazard price for all levels, 3-DOF flight with height, 200 m climb step); no code yet |
+| N8: tactical level (IMM, intent, tactical EFE) | under way on `n8-tactical`: rulings be to bm made (one hazard price for all levels, 3-DOF flight with height, 200 m climb step, elevation from the traffic sensor); the shared cost table is built |
 | N9: reflex level (hazard beliefs, precision arbitration) | not started |
 
 N1 contains:

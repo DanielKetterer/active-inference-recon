@@ -23,7 +23,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Circle, Polygon
 
-from config import Config
+from config import release1_config
 from mission.guidance import SHORT, NAMES, ORBIT, LANDMARK, EXIT, SWEEP, RETURN
 from mission.planner import TERMS
 from sim.mission import fly_mission
@@ -49,7 +49,7 @@ def run(seed=0, minutes=60):
 
 def figure(out, path=FIG):
     sc = out["scenario"]
-    cfg = Config()
+    cfg = release1_config()
     decs = out["decisions"]
     fig = plt.figure(figsize=(15, 10.5))
     gs = fig.add_gridspec(3, 2, width_ratios=[1.05, 1], height_ratios=[1, 1, 0.55],

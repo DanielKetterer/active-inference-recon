@@ -15,7 +15,7 @@ from multiprocessing import Pool
 
 import numpy as np
 
-from config import Config
+from config import release1_config
 from mission.guidance import LANDMARK, MapCtx
 from mission.planner import G_of, select
 from sim.mission import fly_mission
@@ -32,7 +32,7 @@ MAX_T = 60 * 60
 
 def run_case(args):
     case, seed = args
-    cfg = Config()
+    cfg = release1_config()
     key, mode = case.split("_")
     sc = fixture(SCEN[key], cfg)
     ctx = MapCtx(sc.known(), cfg)

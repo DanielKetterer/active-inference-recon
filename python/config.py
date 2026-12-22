@@ -371,8 +371,10 @@ class Mission:
                             note="sec. 11 ad (ruled Dec 18 2026): per unit of expected "
                                  "probability mass found, for every agent. 0 is the "
                                  "spec's baselines, which see value only in confirmations")
-    cost_threat_per_min: float = _p(2.0, "nats/min", assumed=(0.5, 5.0))
-    cost_fuel_short: float = _p(50.0, "nats", assumed=(20.0, 200.0))
+    cost_threat_per_min: float = _p(2.0, "nats/min", assumed=(0.5, 5.0),
+                                    note="used only when hazards.pricing = 'flat' (N5)")
+    cost_fuel_short: float = _p(50.0, "nats", assumed=(20.0, 200.0),
+                                note="used only when hazards.pricing = 'flat' (N5)")
     cost_time_per_min: float = _p(0.05, "nats/min", assumed=(0.0, 0.2),
                                   note="used only when time_cost = 'constant' (N4)")
     time_cost: str = _p("derived", setting="sec. 11 z (ruled Dec 18 2026): 'derived' "
@@ -383,7 +385,7 @@ class Mission:
     cell_value_threat: bool = _p(True, setting="sec. 11 am (ruled Dec 20 2026): a cell's "
                                  "one-sweep value (V_togo, the shadow price, the stake) is "
                                  "charged the threat exposure of sweeping it, at "
-                                 "cost_threat_per_min, as plans inside the horizon are; False "
+                                 "the price plans inside the horizon pay (hazard_price); False "
                                  "counts threat-covered cells at full value")
     togo_charges_sweep: bool = _p(True, setting="sec. 11 ah (ruled Dec 18 2026): V_togo charges "
                                   "the promised sweep its own cell_sweep_time at the decision's "
@@ -459,16 +461,39 @@ class Mission:
                                       "templates; buckets double up to 5120 m")
 
 
+# ---------------------------------------------------------------- hazards
+@dataclass
+class Hazards:
+    """The shared cost table (sec. 11 be, ruled Dec 21 2026; model sec. 9). Every
+    level prices a hazard as P(loss) x (A + S): A the aircraft, S the planner's
+    stake, the value of the sweeps its fuel still affords. `hazard_price` is the
+    only place that turns this table into nats."""
+    pricing: str = _p("scaled", setting="sec. 11 be (ruled Dec 21 2026): 'scaled' is "
+                      "P(loss) x (A + S); 'flat' is the three unrelated prices N4 to N6 "
+                      "flew with, and reproduces them exactly")
+    aircraft_value: float = _p(50.0, "nats", assumed=(20.0, 200.0), note="A")
+    threat_loss_per_min: float = _p(0.04, "1/min", assumed=(0.01, 0.10),
+                                    note="chance of losing the aircraft per minute inside "
+                                         "a threat zone; 2.0 nats/min at S = 0")
+    los_weight: float = _p(0.6, "", assumed=(0.2, 1.0),
+                           note="a loss of separation as a share of a loss of the "
+                                "aircraft; 30 nats at S = 0. A stated preference about "
+                                "near misses, not a collision probability")
+
+
 @dataclass
 class Tactical:
     decision_period: float = _p(1.5, "s", setting="spec, Tactical (1 to 2 s)")
     segment: float = _p(10.0, "s", setting="spec, Tactical")
     horizon: int = _p(3, "", setting="spec, Tactical")
-    climb_step: float = _p(150.0, "m", setting="spec, Tactical")
+    climb_step: float = _p(200.0, "m", setting="sec. 11 bh (ruled Dec 21 2026): the spec's "
+                           "150 m ends on the 150 m separation line; 200 m is past it in "
+                           "8.4 to 9.0 s, inside one segment")
     sep_horizontal: float = _p(2000.0, "m", setting="spec, Tactical")
     sep_vertical: float = _p(150.0, "m", setting="spec, Tactical")
     risk_samples: int = _p(200, "", assumed=(100, 1000))
-    cost_los: float = _p(30.0, "nats", assumed=(10.0, 100.0))
+    cost_los: float = _p(30.0, "nats", assumed=(10.0, 100.0),
+                         note="used only when hazards.pricing = 'flat'")
     encounter_prior_a: float = _p(1.0, "", assumed=(0.5, 2.0), note="Gamma shape")
     encounter_prior_b: float = _p(3600.0, "s", assumed=(1800.0, 7200.0), note="Gamma rate")
     intent_dwell_min: float = _p(20.0, "s", assumed=(10.0, 60.0))
@@ -628,6 +653,7 @@ class Config:
     scenario: Scenario = field(default_factory=Scenario)
     nav: NavFilter = field(default_factory=NavFilter)
     mission: Mission = field(default_factory=Mission)
+    hazards: Hazards = field(default_factory=Hazards)
     tactical: Tactical = field(default_factory=Tactical)
     reflex: Reflex = field(default_factory=Reflex)
     sixdof: SixDOF = field(default_factory=SixDOF)
@@ -649,6 +675,42 @@ class Config:
                 rows.append((f"{gf.name}.{f.name}", getattr(group, f.name),
                              m["unit"], m["kind"], origin, m["note"]))
         return rows
+
+
+# ------------------------------------------------------------- hazard prices
+HAZARDS = ("threat_per_min", "loss_of_separation", "fuel_short")
+
+
+def hazard_price(cfg, hazard, stake=0.0):
+    """Nats for one hazard at the planner's stake S (sec. 11 be; model sec. 9):
+        threat_per_min       threat_loss_per_min x (A + S), per minute inside
+        loss_of_separation   los_weight x (A + S), per loss of separation
+        fuel_short           A. The stake is what the remaining fuel can still
+                             buy, so in the event itself it is 0
+    Under hazards.pricing = 'flat' the stake is ignored and the N5 prices apply."""
+    hz = cfg.hazards
+    if hazard not in HAZARDS:
+        raise ValueError(f"unknown hazard {hazard!r}")
+    if hz.pricing == "flat":
+        return {"threat_per_min": cfg.mission.cost_threat_per_min,
+                "loss_of_separation": cfg.tactical.cost_los,
+                "fuel_short": cfg.mission.cost_fuel_short}[hazard]
+    if hz.pricing != "scaled":
+        raise ValueError(f"unknown hazards.pricing {hz.pricing!r}")
+    if not stake >= 0.0:
+        raise ValueError(f"stake must be >= 0, got {stake}")
+    return {"threat_per_min": hz.threat_loss_per_min * (hz.aircraft_value + stake),
+            "loss_of_separation": hz.los_weight * (hz.aircraft_value + stake),
+            "fuel_short": hz.aircraft_value}[hazard]
+
+
+def release1_config():
+    """The configuration N4 to N6 were flown with (release 1): flat hazard
+    prices. Their experiment runners append to, re-fly or check recorded results,
+    so they must not follow the default when it moves."""
+    cfg = Config()
+    cfg.hazards.pricing = "flat"
+    return cfg
 
 
 # ------------------------------------------------------------------ derived

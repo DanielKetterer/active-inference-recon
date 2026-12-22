@@ -10,7 +10,7 @@ from multiprocessing import Pool
 
 import numpy as np
 
-from config import Config
+from config import release1_config
 from mission.guidance import SWEEP, MapCtx, NAMES
 from sim.mission import fly_mission
 from world.scenario import generate
@@ -20,7 +20,7 @@ OUT = os.path.join(HERE, "..", "..", "documentation", "results", "n5_h57_full_sw
 
 
 def run(seed):
-    cfg = Config()
+    cfg = release1_config()
     sc = generate(seed, cfg)
     ctx = MapCtx(sc.known(), cfg)
     out = fly_mission(sc, mode="full", seed=seed, cfg=cfg, decide="sample", max_time=10 * 3600)

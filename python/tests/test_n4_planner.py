@@ -11,7 +11,7 @@ import os
 import numpy as np
 import pytest
 
-from config import Config
+from config import Config, hazard_price
 from estimation import nav_ekf as E
 from estimation.search_map import SearchMap
 from mission import rollout as RO
@@ -81,7 +81,12 @@ def test_G_equals_sum_of_terms_and_decomposition_identities(evaluated):
     assert np.all(r["terms"]["goal_only"]["ig_search"] == 0)
     assert np.all(r["terms"]["ce"]["ig_nav"] == 0)
     assert np.all(r["terms"]["ce"]["ig_search"] == 0)
-    assert np.allclose(r["terms"]["goal_only"]["c_threat"], r["terms"]["full"]["c_threat"])
+    # same exposure under the same covariance, each at its own stake's price (ruling be)
+    price = {k: hazard_price(evaluated[2], "threat_per_min", r["rates"][k]["stake"])
+             for k in ("goal_only", "full")}
+    assert r["terms"]["full"]["c_threat"].max() > 0
+    assert np.allclose(r["terms"]["goal_only"]["c_threat"] / price["goal_only"],
+                       r["terms"]["full"]["c_threat"] / price["full"])
 
 
 def test_plan_terms_match_independent_recomputation(evaluated):

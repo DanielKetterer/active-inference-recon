@@ -12,7 +12,7 @@ from multiprocessing import Pool
 
 import numpy as np
 
-from config import Config
+from config import release1_config
 from mission.guidance import RETURN
 from sim.mission import fly_mission
 from world.scenario import fixture
@@ -24,7 +24,7 @@ CASES = ("hw_full", "hw_ce")
 
 def run_case(args):
     case, seed = args
-    cfg = Config()
+    cfg = release1_config()
     mode = case.split("_")[1]
     sc = fixture("headwind_fuel_graded", cfg)
     t0 = time.time()

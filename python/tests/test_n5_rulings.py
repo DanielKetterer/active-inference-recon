@@ -12,7 +12,7 @@ import math
 import numpy as np
 import pytest
 
-from config import Config
+from config import Config, hazard_price
 from mission import search_terms as ST
 from mission.agent import MissionAgent
 from mission.guidance import MapCtx, RETURN, SWEEP, ORBIT, N_PRIM
@@ -147,8 +147,14 @@ def test_constant_mode_reproduces_n4_terms(two_evals):
     _, rd = two_evals["derived"]
     assert rd["plans"] == r["plans"]
     for k in MODES:
-        for t in ("ig_nav", "ig_search", "u_confirm", "u_detect", "c_threat", "c_fuel"):
+        for t in ("ig_nav", "ig_search", "u_confirm", "u_detect", "c_fuel"):
             assert np.array_equal(rd["terms"][k][t], r["terms"][k][t]), (k, t)
+        # the constant mode has no stake, so threats cost N4's flat price (ruling be)
+        assert r["rates"][k]["stake"] == 0.0
+        assert hazard_price(cfg, "threat_per_min") == cfg.mission.cost_threat_per_min
+        scale = hazard_price(cfg, "threat_per_min", rd["rates"][k]["stake"]) \
+            / cfg.mission.cost_threat_per_min
+        assert np.allclose(rd["terms"][k]["c_threat"], scale * r["terms"][k]["c_threat"], rtol=1e-12)
 
 
 def test_return_is_not_charged_for_time(two_evals):

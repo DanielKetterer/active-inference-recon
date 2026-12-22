@@ -13,7 +13,7 @@ from multiprocessing import Pool
 
 import numpy as np
 
-from config import Config
+from config import release1_config
 from mission.guidance import NAMES
 from sim.mission import fly_mission
 from world.scenario import fixture, DENIED_LAUNCH
@@ -26,7 +26,7 @@ CASES = tuple(f"{f}:{a}" for f in DENIED_LAUNCH for a in ("full", "ce"))
 def run_case(args):
     case, seed = args
     name, mode = case.split(":")
-    cfg = Config()
+    cfg = release1_config()
     sc = fixture(name, cfg)
     z = sc.zones.jammed[0]
     edge = float(z.vertices[:, 1].min())

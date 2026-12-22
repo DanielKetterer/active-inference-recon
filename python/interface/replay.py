@@ -44,6 +44,7 @@ import os
 
 import numpy as np
 
+from config import hazard_price
 from mission.guidance import NAMES, SHORT
 from mission.planner import (G_of, MODES, PRAGMATIC_COST, PRAGMATIC_GAIN, EPISTEMIC, TERMS,
                              select)
@@ -223,6 +224,15 @@ def _plan(d, mode, i, G, q):
             "lnE": _r(d["lnE"][i], 3), "terms": {k: _r(T[k][i], 4) for k in TERMS}}
 
 
+def _threat_at_mean(d, mode, cfg):
+    """G of the same decision with threat exposure taken at the mean position,
+    still at the flying agent's own price: each agent prices threats at its own
+    stake (sec. 11 be), so CE's exposure is converted from CE's price."""
+    T = d["terms"]
+    own, ce = (hazard_price(cfg, "threat_per_min", d["rates"][k]["stake"]) for k in (mode, "ce"))
+    return d["G"] - T[mode]["c_threat"] + T["ce"]["c_threat"] * (own / ce)
+
+
 def _decision(d, out):
     """One record. The three agents' picks come from the one evaluation the
     planner made at this belief (`terms` holds every agent's scoring), under
@@ -239,10 +249,7 @@ def _decision(d, out):
         pick = int(d["picks"][k])
         best = max((i for i, p in enumerate(d["plans"]) if p[0] == pick), key=lambda i: q[i])
         picks[k] = {"action": pick, "p": _r(marg[pick], 6), **_plan(d, k, best, G, q)}
-    # the same decision with threat exposure priced at the mean position
-    T = d["terms"]
-    G = d["G"] - T[mode]["c_threat"] + T["ce"]["c_threat"]
-    _, marg = select(d["plans"], G, gamma, d["lnE"])
+    _, marg = select(d["plans"], _threat_at_mean(d, mode, ag.cfg), gamma, d["lnE"])
     return {"t": _r(d["t"], 2), "x": _r(d["x"], 1), "y": _r(d["y"], 1), "psi": _r(d["psi"], 3),
             "m": [_r(v, 6) for v in d["m"]],
             "P": [float(f"{v:.6g}") for v in P[np.triu_indices(8)]],

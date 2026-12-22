@@ -1,4 +1,4 @@
-# Handoff: start N8, the tactical level (Dec 21 2026)
+# Handoff: N8, the tactical level, under way (Dec 22 2026)
 
 Written so that a new conversation can start here. Earlier handoffs are in
 git history (`b546d11`, `039b6fd`, `e93104f`).
@@ -8,7 +8,7 @@ GPS-denied reconnaissance" (Dec 18 2026), a private Claude doc of Daniel's:
 https://claude.ai/artifact/L7iPUaob11u8kBNdKZxzN1. It is not in this
 repository, so open it (or ask Daniel for it) before starting a milestone;
 its N8 tests are copied into the checklist below. Every accepted departure
-from it is a lettered ruling, a to bk, in
+from it is a lettered ruling, a to bm, in
 [mathematical_model.md](mathematical_model.md) sec. 11. The spec wins unless
 a ruling says otherwise.
 
@@ -16,24 +16,23 @@ a ruling says otherwise.
 at https://danielketterer.github.io/recon/. Nothing is running and no branch
 is waiting. N5 found that at mission scale the planners beat the lawnmower
 safely, but valuing information and pricing risk under the covariance did not
-measurably help. No N8 code exists. Daniel has ruled on every N8 question
-put to him (rulings be to bk); one new one is open.
+measurably help. N8 is on branch `n8-tactical`: the shared cost table is
+built, nothing else. Rulings be to bm are made.
 
 ## Start here
 
-1. **Ask Daniel one question.** The spec's traffic sensor measures range and
-   bearing only, not height, but N8 tracks each intruder's height and one of
-   its four intent modes is climb or descend. Proposed: add an elevation
-   angle with 1 deg noise (about 52 m at 3 km). Details: model sec. 7. It
-   blocks steps 1 and 2 of the build order, nothing before them.
-2. **Branch `n8-tactical` from `main`.** Merge only when N8's five spec
+1. **Done: ruling bl, Dec 22.** The traffic sensor also measures an elevation
+   angle with 1 deg noise (model sec. 7). Not built yet; it belongs to step
+   1 of the build order.
+2. **Done: branch `n8-tactical` from `main`.** Merge only when N8's five spec
    tests are answered.
-3. **First commit: the shared cost table** (ruling be), in `config.py` and
-   model sec. 9, with its switch. Set `tactical.climb_step` to 200 m (ruling
-   bh; config still says 150). With the switch on "flat",
-   `tools/same_mission.py` against `main` must report IDENTICAL; extend the
-   tool to set it. The default becomes the scaled price, so default missions
-   will differ from N5's, and that is expected.
+3. **Done: the shared cost table** (rulings be, bm), in `config.py` and model
+   sec. 9, with its switch; `tactical.climb_step` is 200 m (bh). With the
+   switch on "flat", `tools/same_mission.py --prices flat` against `main`
+   reports IDENTICAL for all three agents. The default is the scaled price,
+   so default missions differ from N5's, as expected. The recorded N4 to N6
+   runners are pinned to flat (`config.release1_config`). Do not run a new
+   comparison through them.
 4. **Do not re-record the page's scenes.** They are release 1's record,
    stamped with the code that flew them.
 5. **Second: the 3-DOF model with height** (ruling bg), with its test against
@@ -87,7 +86,7 @@ milestone is checked against the spec's own tests before it is called done.
 | N6 viewer and page | **done, released Dec 21** | three spec tests pass; N5 results on the page; rulings ay to bd accepted; `danielketterer.github.io/recon/` |
 | N6b play mode | **retired** | not in the spec; in the commit tagged `n6-exploratory` |
 | N7 6-DOF dynamics | **done, merged Dec 20 (PR #2)** | rulings an to ax; mission behaviour unchanged (same mission flown on both commits: identical) |
-| N8 tactical level | **next** | rulings be to bk made; no code yet; one question open (sensor height) |
+| N8 tactical level | **under way** (branch `n8-tactical`) | rulings be to bm made; shared cost table built; no tactical code yet |
 | N9 reflex level | not started | spec definition below |
 
 ## Spec acceptance checklist
@@ -300,7 +299,7 @@ Pre-register N8's hypotheses so that a null is as reportable as a success.
 
 ### To settle while building (mine to propose, Daniel's to rule)
 
-- **Whose stake S?** Each agent has its own (sec. 6), so full would price
+- **Whose stake S?** Built with each agent's own; still Daniel's to rule. Each agent has its own (sec. 6), so full would price
   hazards a little higher than goal-only. Either keep that, as time already
   works, or give all agents one S so that comparisons isolate the belief.
 - **The range gate.** Head on at cruise, two aircraft close at about 206
@@ -459,13 +458,15 @@ python -m pytest -q -m "not slow"
 | N7 demo figure | `python -m demos.demo_n7` | about 30 s |
 | N8 measurements | `python ../tools/n8_measurements.py climb` (or `stake`) | seconds (minutes) |
 | N7 mutants | `python ../tools/n7_mutants.py` | about 1 min |
+| N8 mutants | `python ../tools/n8_mutants.py` | about 2 min |
 | N5 page results | `python -m experiments.n5_results` | seconds |
 | N6 page | `python -m demos.demo_n6 --serve` (writes `out/n6/`) | seconds |
 | N6 page tests | `python ../web/check_replay.py` (needs Playwright) | about 3 min |
 | N6 mutants | `python ../tools/n6_mutants.py` | about 10 min |
-| Same mission, two checkouts | `python ../tools/same_mission.py <other checkout> ..` | about 5 min |
+| Same mission, two checkouts | `python ../tools/same_mission.py --prices flat <other checkout> ..` | about 5 min |
 
-Reproducing earlier stages: `time_cost="constant"` and `commit_bonus=0`
+Reproducing earlier stages: `hazards.pricing="flat"` (or `release1_config()`)
+restores release 1's hazard prices, and everything below assumes it. `time_cost="constant"` and `commit_bonus=0`
 reproduce N4's decisions exactly; `detect_new_only=False`,
 `timeliness_mode="rate"`, `togo_charges_sweep=False` and
 `return_forfeit=False` restore earlier N5 behaviours one at a time.

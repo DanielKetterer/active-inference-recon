@@ -15,7 +15,7 @@ from multiprocessing import Pool
 
 import numpy as np
 
-from config import Config
+from config import release1_config
 from mission.guidance import ORBIT, LANDMARK, MapCtx
 from mission.planner import G_of, select
 from sim.mission import fly_mission
@@ -40,7 +40,7 @@ def _scenario(case):
 
 def run_case(args):
     case, seed = args
-    cfg = Config()
+    cfg = release1_config()
     sc = _scenario(case)
     ctx = MapCtx(sc.known(), cfg)
     threat_y = float(sc.zones.threats[0].center[1]) if sc.zones.threats else math.inf

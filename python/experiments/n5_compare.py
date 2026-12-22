@@ -25,7 +25,7 @@ from multiprocessing import Pool
 
 import numpy as np
 
-from config import Config
+from config import release1_config
 from experiments.n5_sweep import AGENTS, OUT, _load
 from mission.guidance import NAMES, SWEEP
 from mission.lawnmower import LawnmowerAgent
@@ -56,7 +56,7 @@ def parse_cell(cell):
 
 def fly(args):
     agent_name, seed, cell, outdir = args
-    cfg = Config()
+    cfg = release1_config()
     sc = make_scenario(cell, seed, cfg)
     max_time = 3 * cfg.sweep.mission_minutes * 60
     if agent_name == "lawnmower":
@@ -112,7 +112,7 @@ def draw(cell, seed, flown, outdir, matched):
     import matplotlib.pyplot as plt
     from matplotlib.patches import Circle, Polygon, Rectangle
 
-    cfg = Config()
+    cfg = release1_config()
     sc = make_scenario(cell, seed, cfg)
     A, cell_m = sc.area / 1000.0, sc.cell / 1000.0
     summ = {f["agent"]: f for f in flown}

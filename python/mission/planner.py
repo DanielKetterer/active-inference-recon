@@ -10,9 +10,10 @@ the belief and scored (nats, lower is better):
     U_confirm  pref_confirm * E[# cells crossing confirm_threshold]
     U_detect   pref_detect * expected probability mass found by the plan's
                looks (sec. 11 ad): the same pragmatic goal for every agent
-    C_threat   cost_threat_per_min * integral of P(inside any threat zone) dt
+    C_threat   threat price * integral of P(inside any threat zone) dt; the price
+               per minute is hazard_price(threat, S), S the mode's own stake
                (P by 256 fixed quasi-Monte Carlo points, sec. 11 x)
-    C_fuel     cost_fuel_short * P(fuel to return + reserve > fuel left)
+    C_fuel     hazard_price(fuel_short) * P(fuel to return + reserve > fuel left)
     C_shadow   fuel shadow price (sec. 11 z): lambda * fuel burned by the plan's
                non-Return primitives. lambda, per mode and per decision, is the
                value rate of the last sweep the remaining on-station time
@@ -51,7 +52,7 @@ import time
 import numpy as np
 from scipy.special import ndtr
 
-from config import Config
+from config import Config, hazard_price
 from aircraft.guidance3dof import Guidance3DOF
 from estimation.nav_ekf import NavParams, wind_world, IB, IK, IW
 from mission import rollout as RO
@@ -261,12 +262,14 @@ class Planner:
         need_values = cfg.mission.value_to_go or cfg.mission.time_cost == "derived"
         values = self._cell_values(P[:2, :2]) if need_values else None
         rates = self.rates(values, x, y, fuel_burned, wt, V_hat, mass0)
+        if values is not None:
+            values = {k: self._reprice(values[k], rates[k]["stake"]) for k in MODES}
         rows = self._score(plans, values, wt, V_hat, mass0, rates)
         self._last_paths = plans
         t2 = time.perf_counter()
         return {"plans": [tuple(n.prim for n in s) for s in plans], "terms": rows,
                 "nodes": n_nodes, "time_tree": t1 - t0, "time_terms": t2 - t1,
-                "paths": plans, "rates": rates}
+                "paths": plans, "rates": rates, "values": values}
 
     # ------------------------------------------------------------ time cost
     def _trip_time(self, x0, y0, x1, y1, wind, V):
@@ -289,7 +292,9 @@ class Planner:
         sweeps (fractional, at least 0) are still affordable. With each mode's one-sweep cell values sorted
         down, v_1 >= v_2 >= ...:
             shadow (nats/s) = v_ceil(n) / cell_sweep_time, the marginal sweep
-            S (nats)        = v_1 + ... + v_floor(n) + frac(n) v_ceil(n)
+            S (nats)        = v_1 + ... + v_floor(n) + frac(n) v_ceil(n), from
+            cells charged for threats at S = 0; the shadow price then uses the
+            cells repriced at S (sec. 11 bm)
             timely (nats/s) = ln 2 / tau * S, if mission.timeliness
         The fractional count keeps both continuous as fuel runs out (an
         integer count dropped them to 0 a whole sweep early). Under
@@ -313,16 +318,29 @@ class Planner:
             nk = min(n_sw, float(v.size))
             whole = int(math.floor(nk))
             frac = nk - whole
-            marg = int(math.ceil(nk))                  # the marginal sweep, 1-based
-            shadow = float(v[marg - 1]) / t_sw if marg > 0 else 0.0
             stake = float(v[:whole].sum()) + (frac * float(v[whole]) if whole < v.size else 0.0)
+            marg = int(math.ceil(nk))                  # the marginal sweep, 1-based
+            u = np.sort(np.maximum(self._reprice(values[k], stake).ravel(), 0.0))[::-1]
+            shadow = float(u[marg - 1]) / t_sw if marg > 0 else 0.0
             timely = (math.log(2.0) / cfg.mission.timeliness_half_life * stake
                       if cfg.mission.timeliness else 0.0)
             out[k].update(shadow=shadow, timely=timely, stake=stake, n_affordable=nk)
         return out
 
+    def _reprice(self, v, stake):
+        """Cell values v, charged for threats at S = 0, charged at S = stake
+        instead (sec. 11 bm). Unchanged under flat prices and off threats."""
+        if not self.cfg.mission.cell_value_threat:
+            return v
+        extra = (hazard_price(self.cfg, "threat_per_min", stake)
+                 - hazard_price(self.cfg, "threat_per_min"))
+        return v - extra * (self._threat_share() * self.cfg.scenario.cell_sweep_time / 60.0)
+
     def _cell_values(self, Pxy):
-        """Per-mode one-sweep value of every cell (n, n), for V_togo."""
+        """Per-mode one-sweep value of every cell (n, n), for V_togo and the
+        stake. Threat exposure is charged at S = 0: the stake is what sets the
+        price, so it is computed once from these values and the cells are then
+        repriced (`_reprice`, sec. 11 bm)."""
         cfg = self.cfg.mission
         n = self.ctx.n
         bk = bucket_of(Pxy, self.cfg)
@@ -337,7 +355,7 @@ class Planner:
             # sec. 11 am: sweeping a cell inside a threat zone costs what a
             # plan inside the horizon would pay for the same exposure
             exposure = self._threat_share() * self.cfg.scenario.cell_sweep_time
-            pen = cfg.cost_threat_per_min * exposure / 60.0
+            pen = hazard_price(self.cfg, "threat_per_min") * exposure / 60.0
             goal = goal - pen
         else:
             pen = 0.0
@@ -417,6 +435,10 @@ class Planner:
         cfg = self.cfg.mission
         if rates is None:
             rates = {k: {"shadow": 0.0, "timely": 0.0} for k in MODES}
+        # each mode prices hazards at its own stake (sec. 11 be), as it does time
+        c_thr = {k: hazard_price(self.cfg, "threat_per_min", rates[k].get("stake", 0.0))
+                 for k in MODES}
+        c_short = hazard_price(self.cfg, "fuel_short")
         n = len(plans)
         T = {k: {t: np.zeros(n) for t in TERMS} for k in MODES}
         for i, seq in enumerate(plans):
@@ -444,15 +466,15 @@ class Planner:
             for k in ("full", "goal_only"):
                 T[k]["u_confirm"][i] = cfg.pref_confirm * cross
                 T[k]["u_detect"][i] = cfg.pref_detect * found
-                T[k]["c_threat"][i] = cfg.cost_threat_per_min * thr / 60.0
-                T[k]["c_fuel"][i] = cfg.cost_fuel_short * last.fuel_eval
+                T[k]["c_threat"][i] = c_thr[k] * thr / 60.0
+                T[k]["c_fuel"][i] = c_short * last.fuel_eval
                 T[k]["c_time"][i] = ct
             T["full"]["ig_nav"][i] = ig
             T["full"]["ig_search"][i] = igs
             T["ce"]["u_confirm"][i] = cfg.pref_confirm * cross_ce
             T["ce"]["u_detect"][i] = cfg.pref_detect * found_ce
-            T["ce"]["c_threat"][i] = cfg.cost_threat_per_min * thr_ce / 60.0
-            T["ce"]["c_fuel"][i] = cfg.cost_fuel_short * last.fuel_eval_ce
+            T["ce"]["c_threat"][i] = c_thr["ce"] * thr_ce / 60.0
+            T["ce"]["c_fuel"][i] = c_short * last.fuel_eval_ce
             T["ce"]["c_time"][i] = ct
             if cfg.timeliness and cfg.timeliness_mode == "discount" and cfg.time_cost == "derived":
                 # sec. 11 ai: search gains lose value with the time they are

@@ -1,0 +1,67 @@
+"""N8: each test can fail. Applies one deliberate defect at a time to the N8
+code, runs the tests that should catch it, restores the file, and prints
+CAUGHT or NOT CAUGHT. Run from python/:
+
+    python ../tools/n8_mutants.py                  # all mutants (a few minutes)
+    python ../tools/n8_mutants.py "stake ignored in plans"
+"""
+import os
+import subprocess
+import sys
+
+COSTS = "tests/test_n8_costs.py"
+MUTANTS = {
+    # the shared cost table (rulings be, bm)
+    "aircraft left out of the price": ("config.py",
+        '"threat_per_min": hz.threat_loss_per_min * (hz.aircraft_value + stake)',
+        '"threat_per_min": hz.threat_loss_per_min * stake', COSTS, "scaled_prices or loss_chance"),
+    "separation loss not scaled by the stake": ("config.py",
+        '"loss_of_separation": hz.los_weight * (hz.aircraft_value + stake)',
+        '"loss_of_separation": hz.los_weight * hz.aircraft_value', COSTS, "loss_chance"),
+    "flat switch ignored": ("config.py",
+        '    if hz.pricing == "flat":', '    if hz.pricing == "off":', COSTS,
+        "unknown or loss_chance or flat_prices"),
+    "stake ignored in plans": ("mission/planner.py",
+        'hazard_price(self.cfg, "threat_per_min", rates[k].get("stake", 0.0))',
+        'hazard_price(self.cfg, "threat_per_min", 0.0)', COSTS, "own_stake"),
+    "every agent priced at the full agent's stake": ("mission/planner.py",
+        'hazard_price(self.cfg, "threat_per_min", rates[k].get("stake", 0.0))',
+        'hazard_price(self.cfg, "threat_per_min", rates["full"].get("stake", 0.0))',
+        COSTS, "own_stake"),
+    "cells past the horizon keep the S = 0 price": ("mission/planner.py",
+        'values = {k: self._reprice(values[k], rates[k]["stake"]) for k in MODES}',
+        'values = dict(values)', COSTS, "cells_and_plans"),
+    "shadow price from cells at the S = 0 price": ("mission/planner.py",
+        'self._reprice(values[k], stake).ravel()', 'values[k].ravel()', COSTS,
+        "cells_and_plans"),
+    "replay prices the mean exposure at CE's stake": ("interface/replay.py",
+        'T["ce"]["c_threat"] * (own / ce)', 'T["ce"]["c_threat"]', COSTS, "replay"),
+}
+
+
+def main(names):
+    missed = 0
+    for name, (path, old, new, tests, k) in MUTANTS.items():
+        if names and name not in names:
+            continue
+        with open(path, encoding="utf8", newline="") as fh:
+            src = fh.read()
+        assert src.count(old) == 1, (name, src.count(old))
+        try:
+            with open(path, "w", encoding="utf8", newline="") as fh:
+                fh.write(src.replace(old, new))
+            r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-x", tests, "-k", k,
+                                "-p", "no:cacheprovider"], capture_output=True, text=True,
+                               env=dict(os.environ, OMP_NUM_THREADS="1"))
+        finally:
+            with open(path, "w", encoding="utf8", newline="") as fh:
+                fh.write(src)
+        # 1 is "tests ran and failed"; anything else (no tests, import error) is not a catch
+        missed += r.returncode != 1
+        print(f"{name:48s} -> {'CAUGHT' if r.returncode == 1 else 'NOT CAUGHT'}: "
+              f"{r.stdout.strip().splitlines()[-1]}", flush=True)
+    return missed
+
+
+if __name__ == "__main__":
+    sys.exit(1 if main(sys.argv[1:]) else 0)

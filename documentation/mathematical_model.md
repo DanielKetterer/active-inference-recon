@@ -456,8 +456,8 @@ For a sequence pi of 3 primitives, rolled forward on the **belief**:
 | IG_nav | (1/2) ln det P_cal,start / P_cal,end over the plan, on the calibration block (w', b, k) only (sec. 11 r, amended) |
 | IG_search | sum over touched cells of I(cell state; all of the plan's looks on that cell), Monte Carlo with common random numbers (sec. 11 s) |
 | U_confirm | pref_confirm * E[# cells whose p' crosses 0.95], from the same samples (sec. 11 s) |
-| C_threat | cost_threat_per_min * integral of P(inside any threat zone) dt; P from 256 fixed scrambled-Sobol normal points on N(m_t, P_xy,t) (sec. 11 x) |
-| C_fuel | cost_fuel_short * P(fuel needed to return + reserve > fuel left); the need is computed per wind sigma point, with ground speed V_g = w.u + sqrt(V^2 - (w x u)^2) along the return track |
+| C_threat | threat price at the agent's own stake (sec. 9) * integral of P(inside any threat zone) dt; P from 256 fixed scrambled-Sobol normal points on N(m_t, P_xy,t) (sec. 11 x) |
+| C_fuel | fuel-shortfall price (sec. 9) * P(fuel needed to return + reserve > fuel left); the need is computed per wind sigma point, with ground speed V_g = w.u + sqrt(V^2 - (w x u)^2) along the return track |
 | V_togo | best one-cell sweep value reachable past the horizon with fuel to return, minus the straight trip at the decision's time-cost rate; 0 after Return (sec. 11 v). A terminal value, not EFE |
 | C_shadow | lambda * fuel burned by the plan's non-Return primitives. lambda = v_ceil(n) / (cell_sweep_time * ff): the value rate of the marginal sweep the remaining fuel affords, per kg (sec. 11 z) |
 | C_timely | (ln 2 / tau) * S * duration of the non-Return primitives, S = v_1 + ... + v_floor(n) + frac(n) v_ceil(n) (sec. 11 z). A stated preference; tau = 2 h |
@@ -498,7 +498,7 @@ nodes, so 2,379 primitive rollouts per decision instead of 6,591.
 Plans are 3 segments of about 10 s, drawn from {continue, left/right at
 standard or steep bank, climb/descend 200 m (ruling bh), slow/fast}.
 
-    G = cost_los * P_LOS + deviation(cross-track, along-track; allowance)
+    G = 0.6 (A + S) * P_LOS + deviation(cross-track, along-track; allowance)
         + fuel_extra - I(mode; next returns)
 
 The intent information gain is the mutual information between the mode and
@@ -507,12 +507,15 @@ mode (common random numbers). It is **exactly 0** when the plan puts the
 intruder outside the field of regard or out of range, because the "no
 return" outcome is then the same under every mode. That is the N8 test.
 
-**Open: the sensor does not measure height.** Range and bearing say nothing
+The price of a loss of separation is the shared table's (sec. 9).
+
+**Ruled Dec 22 2026 (sec. 11 bl): the sensor also measures elevation, not
+built yet.** The spec's sensor does not measure height. Range and bearing say nothing
 direct about z, yet the IMM (sec. 5.3) tracks z and v_z, one of its four
 modes is climb or descend, and P_LOS has a vertical part. Without a height
 measurement that mode is close to unobservable and vertical separation rests
-on the prior. Proposed, for Daniel to rule: add an elevation angle with the
-bearing's 1 deg noise (about 52 m at 3 km, 175 m at 10 km).
+on the prior. So the sensor adds an elevation angle with the bearing's 1 deg
+noise (about 52 m at 3 km, 175 m at 10 km).
 
 ---
 
@@ -543,6 +546,35 @@ later ablation.
 ---
 
 ## 9. Coupling
+
+**The shared cost table (sec. 11 be, bm; `config.Hazards`, `hazard_price`).**
+Every level prices a hazard as P(loss) x (A + S). A = 50 nats is the aircraft.
+S is the planner's stake (sec. 6), the value of the sweeps its fuel still
+affords. One function turns the table into nats, so two levels cannot price
+the same event differently.
+
+| Hazard | Price (nats) | At S = 0 | Used by |
+|---|---|---|---|
+| a minute inside a threat zone | 0.04 (A + S) | 2 | mission (C_threat, cell values) |
+| a loss of separation | 0.6 (A + S) | 30 | tactical (N8, not built yet) |
+| landing short of the reserve | A | 50 | mission (C_fuel) |
+
+- Fuel shortfall carries no stake: S is what the remaining fuel can still
+  buy, and in that event it buys nothing.
+- **S is computed once (bm).** S sets the threat price, and the threat price
+  lowers the cell values S is made of, so strictly S solves a fixed point.
+  Instead S comes from cells charged at S = 0, and that S then prices
+  threats everywhere: in plans, in V_togo and in the shadow price. Against
+  the fixed point, over 20 maps, 3 fuel levels and 3 agents (180 cases), S is
+  too high by at most 0.14 nats or 0.9%, which moves the threat price by
+  under 0.006 nats/min.
+- As built, each agent uses its own S, as it already does for time. Full's
+  is the largest, since it also values information, so full pays slightly
+  more per minute of threat than goal-only.
+- `hazards.pricing = "flat"` restores the prices N4 to N6 flew with. The
+  recorded experiments ask for it by name (`config.release1_config`).
+
+**Messages between levels:**
 
 - **Encounter cost per region:** Gamma(a, b) over the encounter rate
   lambda. After n encounters in exposure time T, the posterior is
@@ -797,6 +829,13 @@ graduate-research entry.
 | bj | the tactical level decides every 1 to 2 s | 343 plans per decision over a 90-minute mission is far past N5's compute | It wakes only when an intruder is inside a range gate |
 | bk | separation losses over "the encounter set" | N5's lesson: a belief is worth little when its uncertainty is small next to the hazard | The encounter set is built where intent uncertainty is large next to the separation; the reason is stated in the pre-registration |
 
+### Ruled Dec 22 2026, on starting N8
+
+| # | Spec or model says | Problem | Ruling |
+|---|---|---|---|
+| bl | a traffic sensor of range and bearing | It measures no height, yet the tracker needs it: one of four intent modes is climb or descend, and separation has a vertical part | Add an elevation angle with the bearing's 1 deg noise. Not built yet |
+| bm | be: threats cost P(loss) x (A + S); am: cells inside a threat zone are charged the threat price | S is made of cell values that the price made from S lowers | Compute S once from cells charged at S = 0, then use it for every threat price (sec. 9, with the measured error). A root-finding version was built and dropped: it changed S by at most 0.9% |
+
 Notes on be. S ran from 7.8 and 6.2 nats at takeoff to 0 before the return
 on two crossing missions (seeds 1001, 1002), so the price moves by about 15%
 over a mission; the level matters more than the scaling. Pricing on S alone
@@ -833,7 +872,8 @@ Measurements behind be, bg and bh: `tools/n8_measurements.py`.
 | N4 scenes H4.1 to H4.6 | `test_n4_scenes.py` (scene), `experiments/n4_scenes.py` | see `milestone_notes.md` |
 | N5 sweeps: crossing family geometry, budget, cells, bootstrap (ruling ak) | `test_n5_sweep.py` | passing |
 | Goto guidance reaches a target inside its turning circle in still air, C equal to Python (ruling al) | `test_n4_planner.py` | passing |
-| N5, N8, N9 | per milestone | to come |
+| N8: scaled prices equal the flat ones at S = 0; each agent pays its own stake's price; one stake prices plans, V_togo and the shadow price; one-pass stake within 2% of the self-consistent one (rulings be, bm) | `test_n8_costs.py`, `tools/n8_mutants.py` | passing |
+| N9 and the rest of N8 | per milestone | to come |
 | N6: recording changes nothing; round trip; stream rates; sparse map equals the agent's; terms make G; reader refuses unknown versions | `test_n6_replay.py` | passing |
 | N6: recorded scenes are the registered flights; every button's frame meets its predicate and nearby frames do not; size | `test_n6_scenes.py` | passing |
 | N6 spec tests: every number traces to a field at the frame on show; buttons land; phone width | `test_n6_page.py` (needs Playwright), `web/check_replay.py` | passing |
