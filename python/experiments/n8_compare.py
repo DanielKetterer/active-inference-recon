@@ -138,10 +138,11 @@ def score(R):
     pair("H8.2", "mli", "full", all_)
     pair("H8.3", "mli", "no_info", all_)
     pair("H8.4", "no_info", "full", all_)
+    # descriptive (ruling cl): split by the first intruder's label only
     for name, h in (("forced", 0), ("free", 1)):
         seeds = [s for s in all_ if s % 2 == h]
-        pair(f"H8.5 {name}", "no_info", "full", seeds)
-        pair(f"H8.3 {name}", "mli", "no_info", seeds)
+        for part, worse, better in (("information", "no_info", "full"), ("risk", "mli", "no_info")):
+            out[f"descriptive: {part}, first intruder {name}"] = interval(diff("encounter", worse, better, "lost", seeds))
     out["spec: fewer losses than both baselines"] = all(out[k]["verdict"] == "supported" for k in ("H8.1", "H8.2"))
     info = diff("encounter", "no_info", "full", "lost", all_)
     risk = diff("encounter", "mli", "no_info", "lost", all_)

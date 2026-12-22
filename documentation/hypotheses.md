@@ -1000,7 +1000,7 @@ points** of loss rate, **0.25 targets** per mission.
   label comes from the geometry the encounter is generated with, before any
   agent flies it, and never from what an agent did. The exact test for
   "forced" is in model sec. 5.3 (bx).
-- **The two halves are reported separately, as secondary results,** for the
+- **The two halves** (*descriptive only since proposed cl, see H8.5 below*) **are reported separately, as secondary results,** for the
   risk part and the information part. The information term is expected to pay
   in the forced half if it pays anywhere. In the free half it has little to
   change, so a null there is expected and is not evidence against it. Pooled
@@ -1118,7 +1118,7 @@ term nothing to change.
 
 ## N8. Hypotheses H8.1 to H8.7 (DRAFT, Dec 22 2026, before any N8 comparison code or run)
 
-Wording from the rulings so far. No gaps are left. Fixed once Daniel accepts it,
+Final wording, after the pilot: both gates pass. Fixed once Daniel accepts it,
 which must happen before any scored encounter or mission run. Intervals, verdicts, margins and the no-peeking rule
 are those of "N8. Statistics".
 
@@ -1132,19 +1132,22 @@ difference is written so that positive is the predicted direction.
 | H8.2 | spec, primary | loss: MLI - full | 200 | positive |
 | H8.3 | secondary | loss: MLI - no-information (the risk part) | 200 | positive |
 | H8.4 | secondary | loss: no-information - full (the information part) | 200 | positive |
-| H8.5 | secondary | H8.4 in the forced half; the same in the free half | 100, 100 | positive; null |
+| H8.5 | **withdrawn before any scored run (proposed cl)** | H8.4 in the forced half; the same in the free half | | see below |
 | H8.6 | spec, primary | targets detected: link on - link cut | 100 | positive |
 | H8.7 | spec, fixture | "keep it in view" | 10 | see below |
 
-### Encounter comparison (H8.1 to H8.5)
+### Encounter comparison (H8.1 to H8.4)
 
-- **Encounter set (bx; model sec. 5.3):** `world.traffic.encounter`,
-  seeds 0 to 199, one intruder, 120 s. Intent uncertainty is large next to
-  the separation (bk) because of the five futures an intruder can hold,
-  between 0.375 and 0.625 would lose separation if the aircraft held course,
-  and the tracker's top intent averages only 0.76 after 30 s.
+- **Encounter set (bx and ck; model sec. 5.3):** `world.traffic.encounter_group`,
+  seeds 0 to 199, two or three intruders, 120 s. Intent uncertainty is large
+  next to the separation (bk) because of the five futures each intruder can
+  hold, between 0.375 and 0.625 would lose separation if the aircraft held
+  course, and the tracker's top intent averages only 0.76 after 30 s. The
+  forced or free label is the first intruder's.
 - **What was seen before fixing it:** the aircraft holding course, which loses
-  separation in 49% of encounters. No agent existed.
+  separation in 49% of one-intruder encounters and 82% of ck's; and the
+  pilot's losses for the two baselines, on other seeds. The full and
+  no-information agents' losses on ck have not been looked at.
 - **Ordinary set (bz), diagnostic:** seeds 0 to 99 of
   `encounter(seed, ordinary=True)`, all four agents. Reported with intervals:
   losses, path deviation and extra fuel, and deviation in the encounters
@@ -1152,17 +1155,26 @@ difference is written so that positive is the predicted direction.
   it changes none. It says whether a win in the main set carries over, and
   whether it is paid for with needless dodging in ordinary traffic.
 - **Gate (bp):** each baseline loses separation in at least 10% of pilot
-  seeds. The baselines are rule-based and MLI.
+  seeds. The baselines are rule-based and MLI. **Passed on ck: 32% and 14%.**
+- **What H8.2 can find.** If MLI loses about 14%, a win needs full to lose
+  about half as many. A smaller win will most likely come out inconclusive.
 - **The spec's test passes** only if H8.1 and H8.2 are both supported.
 - H8.3 and H8.4 add up to H8.2's difference. If H8.2 is supported and neither
   part is, the win is real and its source is unknown, and is reported so.
-- **H8.5's free half predicts a null.** It is met only by "null shown".
-  "Inconclusive" there does not meet it.
+- **H8.5 is withdrawn (proposed cl, before any scored run).** It was written for
+  one intruder per encounter: information should pay where the choice is
+  forced, and do nothing where it is not. In ck's set 98 of the 100 seeds
+  labelled free contain a forced companion, so the free half no longer asks
+  that. Found by counting labels, with no agent flown. The set is not
+  changed after passing its gate. The one-intruder set cannot carry H8.5
+  either: most-likely-intent loses only 4% of its forced encounters, too few
+  to find a win in. The split by the first intruder's label is still printed,
+  as a description with no verdict.
 - **The bet (br)** is H8.4's difference minus H8.3's, on all 200 seeds. It is
   scored and reported, and is not a hypothesis.
 
 **No win without its price.** An agent that flees every encounter loses no
-separation and is useless. So each verdict on H8.1 to H8.5 is printed with
+separation and is useless. So each verdict on H8.1 to H8.4 is printed with
 the paired differences in path deviation and extra fuel beside it, with
 intervals. They do not change the verdict. A win that costs more deviation or
 fuel, interval excluding 0, is described as bought.
@@ -1171,8 +1183,8 @@ fuel, interval excluding 0, is described as bought.
 
 - Full agent in both arms. In the cut arm the mission level never receives
   encounter costs and keeps its prior.
-- **Traffic densities by region (bi, by):** 3 of 9 regions, drawn by
-  seed, have 12 encounters per hour flown there; the others have 1.
+- **Traffic densities by region (bi, cj):** 4 of 9 regions, drawn by
+  seed, have 24 encounters per hour flown there; the others have 1.
 - **Gate (ch, in place of bt):** on pilot seeds, in at least half the missions,
   at some decision after at least one intruder has been met, the mission
   level's most probable action differs from what it would be on the same
@@ -1181,13 +1193,10 @@ fuel, interval excluding 0, is described as bought.
   and the number of intruders met, never targets or any other outcome.
 - **Missions (ch):** N5's base cell (20 km zone, 20 m/s, 20% dropout),
   about 70 minutes each.
-- **Two problems found while building the link, for the pilot to settle.** Gate
-  bt is too easy: in pilot mission 1002 the tracks parted at 25 minutes
-  though the linked arm met no traffic (ch replaces it). And that
-  mission met 0 intruders in one arm and 1 in the other, against about 5
-  expected on average at the rates of ruling by. If the pilot shows most
-  missions meeting too few to learn from, the rates are raised before any
-  scored run.
+- **Settled by the pilot.** Gate bt was too easy and ch replaced it. Traffic by
+  region was too thin at 12 per hour and is now 24 (cj). At that rate the
+  gate passes, at 85% of 20 missions. The link reaching decisions is not
+  yet the link improving them, which is what H8.6 asks.
 - If the gate fails, H8.6 is reported as not testing its question, and the
   spec test as open, not failed.
 
@@ -1327,3 +1336,23 @@ intruders at once (model sec. 5.3), 50 pilot seeds, the same two baselines, one
 try. If either loses separation in under 10%, the scored set goes back to bx,
 H8.1 is scored on it, and H8.2 to H8.5 and the bet are reported as not
 testable here, with this log as the reason.
+
+*Result (Dec 22 2026): passes.* Rule-based loses separation in 32% of 50 pilot
+encounters, most-likely-intent in 14% (forced 20%, free 8%). The second is 7
+of 50, so its true rate could be anywhere from about 6 to 27%: the gate is
+passed, not with room to spare. Ruling ck's set is the scored one.
+
+**Gate ch, second pilot (rulings ci and cj). Passes.** The link changed the top
+choice after a meeting in 85% of 20 missions, 75 of 674 decisions. Missions
+met a median of 10 intruders (0 to 16); two met none.
+
+**Timing (3 pilot seeds, two at a time on the cloud machine).** Mean seconds a
+run: full 84, no-information 17, most-likely-intent 18, rule-based under 1; a
+mission 590 linked and 554 cut. The scored runs come to about 42 core-hours,
+or 10.4 hours on 4 processes at that speed, against the 14-hour limit. Three
+seeds is a rough guide (missions took 124 to 831 s), and the laptop's speed
+is not measured.
+
+**Labels in ck's set, counted before any scored run.** 98 of the 100 seeds whose
+first intruder is free contain a forced companion. H8.5 is withdrawn for it
+(proposed cl).

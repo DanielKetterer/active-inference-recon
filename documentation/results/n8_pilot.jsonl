@@ -218,3 +218,141 @@
 {"kind": "encounter", "seed": 1049, "mode": "rule", "lost": true, "forced": false, "wall": 0.08390212059020996, "variant": "bx, 12 s warning"}
 {"kind": "encounter", "seed": 1049, "mode": "mli", "lost": false, "forced": false, "wall": 11.036937475204468, "variant": "bx, 12 s warning"}
 {"kind": "encounter", "seed": 1048, "mode": "mli", "lost": false, "forced": true, "wall": 37.24946093559265, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1000, "mode": "rule", "lost": false, "forced": true, "variant": "ck, two or three intruders", "wall": 0.13686490058898926}
+{"kind": "encounter", "seed": 1001, "mode": "rule", "lost": false, "forced": false, "variant": "ck, two or three intruders", "wall": 0.1254434585571289}
+{"kind": "encounter", "seed": 1000, "mode": "mli", "lost": true, "forced": true, "variant": "ck, two or three intruders", "wall": 10.676605939865112}
+{"kind": "encounter", "seed": 1002, "mode": "rule", "lost": false, "forced": true, "variant": "ck, two or three intruders", "wall": 0.08018970489501953}
+{"kind": "encounter", "seed": 1001, "mode": "mli", "lost": false, "forced": false, "variant": "ck, two or three intruders", "wall": 17.01437282562256}
+{"kind": "encounter", "seed": 1003, "mode": "rule", "lost": false, "forced": false, "variant": "ck, two or three intruders", "wall": 0.06230020523071289}
+{"kind": "encounter", "seed": 1002, "mode": "mli", "lost": true, "forced": true, "variant": "ck, two or three intruders", "wall": 14.98414134979248}
+{"kind": "encounter", "seed": 1004, "mode": "rule", "lost": true, "forced": true, "variant": "ck, two or three intruders", "wall": 0.07671904563903809}
+{"kind": "encounter", "seed": 1003, "mode": "mli", "lost": false, "forced": false, "variant": "ck, two or three intruders", "wall": 9.94209361076355}
+{"kind": "encounter", "seed": 1005, "mode": "rule", "lost": false, "forced": false, "variant": "ck, two or three intruders", "wall": 0.1365973949432373}
+{"kind": "encounter", "seed": 1004, "mode": "mli", "lost": false, "forced": true, "variant": "ck, two or three intruders", "wall": 15.483263492584229}
+{"kind": "encounter", "seed": 1006, "mode": "rule", "lost": false, "forced": true, "variant": "ck, two or three intruders", "wall": 0.06854891777038574}
+{"kind": "encounter", "seed": 1005, "mode": "mli", "lost": false, "forced": false, "variant": "ck, two or three intruders", "wall": 16.04545021057129}
+{"kind": "encounter", "seed": 1007, "mode": "rule", "lost": true, "forced": false, "variant": "ck, two or three intruders", "wall": 0.06570172309875488}
+{"kind": "encounter", "seed": 1007, "mode": "mli", "lost": true, "forced": false, "variant": "ck, two or three intruders", "wall": 7.87098503112793}
+{"kind": "encounter", "seed": 1008, "mode": "rule", "lost": true, "forced": true, "variant": "ck, two or three intruders", "wall": 0.05850839614868164}
+{"kind": "encounter", "seed": 1006, "mode": "mli", "lost": false, "forced": true, "variant": "ck, two or three intruders", "wall": 13.332523107528687}
+{"kind": "encounter", "seed": 1009, "mode": "rule", "lost": true, "forced": false, "variant": "ck, two or three intruders", "wall": 0.07389640808105469}
+{"kind": "encounter", "seed": 1008, "mode": "mli", "lost": false, "forced": true, "variant": "ck, two or three intruders", "wall": 7.331001281738281}
+{"kind": "encounter", "seed": 1010, "mode": "rule", "lost": false, "forced": true, "variant": "ck, two or three intruders", "wall": 0.07321834564208984}
+{"kind": "encounter", "seed": 1009, "mode": "mli", "lost": false, "forced": false, "variant": "ck, two or three intruders", "wall": 17.89945888519287}
+{"kind": "encounter", "seed": 1011, "mode": "rule", "lost": false, "forced": false, "variant": "ck, two or three intruders", "wall": 0.06806421279907227}
+{"kind": "encounter", "seed": 1010, "mode": "mli", "lost": false, "forced": true, "variant": "ck, two or three intruders", "wall": 18.027963638305664}
+{"kind": "encounter", "seed": 1012, "mode": "rule", "lost": true, "forced": true, "variant": "ck, two or three intruders", "wall": 0.059279441833496094}
+{"kind": "encounter", "seed": 1012, "mode": "mli", "lost": false, "forced": true, "variant": "ck, two or three intruders", "wall": 7.587948799133301}
+{"kind": "encounter", "seed": 1013, "mode": "rule", "lost": true, "forced": false, "variant": "ck, two or three intruders", "wall": 0.08472251892089844}
+{"kind": "encounter", "seed": 1011, "mode": "mli", "lost": false, "forced": false, "variant": "ck, two or three intruders", "wall": 15.420559167861938}
+{"kind": "encounter", "seed": 1014, "mode": "rule", "lost": false, "forced": true, "variant": "ck, two or three intruders", "wall": 0.07698440551757812}
+{"kind": "encounter", "seed": 1013, "mode": "mli", "lost": false, "forced": false, "variant": "ck, two or three intruders", "wall": 8.689987182617188}
+{"kind": "encounter", "seed": 1015, "mode": "rule", "lost": true, "forced": false, "variant": "ck, two or three intruders", "wall": 0.14357852935791016}
+{"kind": "encounter", "seed": 1014, "mode": "mli", "lost": false, "forced": true, "variant": "ck, two or three intruders", "wall": 10.523117303848267}
+{"kind": "encounter", "seed": 1016, "mode": "rule", "lost": true, "forced": true, "variant": "ck, two or three intruders", "wall": 0.06743359565734863}
+{"kind": "encounter", "seed": 1015, "mode": "mli", "lost": false, "forced": false, "variant": "ck, two or three intruders", "wall": 17.896443605422974}
+{"kind": "encounter", "seed": 1017, "mode": "rule", "lost": true, "forced": false, "variant": "ck, two or three intruders", "wall": 0.07234644889831543}
+{"kind": "encounter", "seed": 1016, "mode": "mli", "lost": false, "forced": true, "variant": "ck, two or three intruders", "wall": 17.087947130203247}
+{"kind": "encounter", "seed": 1018, "mode": "rule", "lost": true, "forced": true, "variant": "ck, two or three intruders", "wall": 0.11030292510986328}
+{"kind": "encounter", "seed": 1017, "mode": "mli", "lost": true, "forced": false, "variant": "ck, two or three intruders", "wall": 8.85500979423523}
+{"kind": "encounter", "seed": 1019, "mode": "rule", "lost": false, "forced": false, "variant": "ck, two or three intruders", "wall": 0.09290194511413574}
+{"kind": "encounter", "seed": 1018, "mode": "mli", "lost": false, "forced": true, "variant": "ck, two or three intruders", "wall": 14.213365316390991}
+{"kind": "encounter", "seed": 1020, "mode": "rule", "lost": false, "forced": true, "variant": "ck, two or three intruders", "wall": 0.08608436584472656}
+{"kind": "encounter", "seed": 1019, "mode": "mli", "lost": false, "forced": false, "variant": "ck, two or three intruders", "wall": 17.36548686027527}
+{"kind": "encounter", "seed": 1021, "mode": "rule", "lost": false, "forced": false, "variant": "ck, two or three intruders", "wall": 0.07212162017822266}
+{"kind": "encounter", "seed": 1020, "mode": "mli", "lost": false, "forced": true, "variant": "ck, two or three intruders", "wall": 11.122883319854736}
+{"kind": "encounter", "seed": 1022, "mode": "rule", "lost": false, "forced": true, "variant": "ck, two or three intruders", "wall": 0.06449079513549805}
+{"kind": "encounter", "seed": 1021, "mode": "mli", "lost": false, "forced": false, "variant": "ck, two or three intruders", "wall": 17.217299461364746}
+{"kind": "encounter", "seed": 1023, "mode": "rule", "lost": true, "forced": false, "variant": "ck, two or three intruders", "wall": 0.08109188079833984}
+{"kind": "encounter", "seed": 1022, "mode": "mli", "lost": true, "forced": true, "variant": "ck, two or three intruders", "wall": 14.850783109664917}
+{"kind": "encounter", "seed": 1024, "mode": "rule", "lost": false, "forced": true, "variant": "ck, two or three intruders", "wall": 0.06412768363952637}
+{"kind": "encounter", "seed": 1024, "mode": "mli", "lost": false, "forced": true, "variant": "ck, two or three intruders", "wall": 13.821878910064697}
+{"kind": "encounter", "seed": 1025, "mode": "rule", "lost": false, "forced": false, "variant": "ck, two or three intruders", "wall": 0.07233786582946777}
+{"kind": "encounter", "seed": 1023, "mode": "mli", "lost": false, "forced": false, "variant": "ck, two or three intruders", "wall": 19.30909514427185}
+{"kind": "encounter", "seed": 1026, "mode": "rule", "lost": false, "forced": true, "variant": "ck, two or three intruders", "wall": 0.08149075508117676}
+{"kind": "encounter", "seed": 1025, "mode": "mli", "lost": false, "forced": false, "variant": "ck, two or three intruders", "wall": 18.944887399673462}
+{"kind": "encounter", "seed": 1027, "mode": "rule", "lost": true, "forced": false, "variant": "ck, two or three intruders", "wall": 0.16575145721435547}
+{"kind": "encounter", "seed": 1026, "mode": "mli", "lost": true, "forced": true, "variant": "ck, two or three intruders", "wall": 16.349292993545532}
+{"kind": "encounter", "seed": 1028, "mode": "rule", "lost": true, "forced": true, "variant": "ck, two or three intruders", "wall": 0.07181310653686523}
+{"kind": "encounter", "seed": 1027, "mode": "mli", "lost": false, "forced": false, "variant": "ck, two or three intruders", "wall": 9.936355352401733}
+{"kind": "encounter", "seed": 1029, "mode": "rule", "lost": false, "forced": false, "variant": "ck, two or three intruders", "wall": 0.0652310848236084}
+{"kind": "encounter", "seed": 1028, "mode": "mli", "lost": false, "forced": true, "variant": "ck, two or three intruders", "wall": 9.29251217842102}
+{"kind": "encounter", "seed": 1030, "mode": "rule", "lost": false, "forced": true, "variant": "ck, two or three intruders", "wall": 0.0806732177734375}
+{"kind": "encounter", "seed": 1029, "mode": "mli", "lost": false, "forced": false, "variant": "ck, two or three intruders", "wall": 11.417140483856201}
+{"kind": "encounter", "seed": 1031, "mode": "rule", "lost": false, "forced": false, "variant": "ck, two or three intruders", "wall": 0.08480978012084961}
+{"kind": "encounter", "seed": 1030, "mode": "mli", "lost": false, "forced": true, "variant": "ck, two or three intruders", "wall": 16.179950714111328}
+{"kind": "encounter", "seed": 1032, "mode": "rule", "lost": false, "forced": true, "variant": "ck, two or three intruders", "wall": 0.0674443244934082}
+{"kind": "encounter", "seed": 1032, "mode": "mli", "lost": false, "forced": true, "variant": "ck, two or three intruders", "wall": 6.842297554016113}
+{"kind": "encounter", "seed": 1033, "mode": "rule", "lost": false, "forced": false, "variant": "ck, two or three intruders", "wall": 0.0739905834197998}
+{"kind": "encounter", "seed": 1031, "mode": "mli", "lost": false, "forced": false, "variant": "ck, two or three intruders", "wall": 16.450732469558716}
+{"kind": "encounter", "seed": 1034, "mode": "rule", "lost": true, "forced": true, "variant": "ck, two or three intruders", "wall": 0.05902719497680664}
+{"kind": "encounter", "seed": 1034, "mode": "mli", "lost": false, "forced": true, "variant": "ck, two or three intruders", "wall": 6.368088960647583}
+{"kind": "encounter", "seed": 1035, "mode": "rule", "lost": false, "forced": false, "variant": "ck, two or three intruders", "wall": 0.07461857795715332}
+{"kind": "encounter", "seed": 1033, "mode": "mli", "lost": false, "forced": false, "variant": "ck, two or three intruders", "wall": 14.465528964996338}
+{"kind": "encounter", "seed": 1036, "mode": "rule", "lost": false, "forced": true, "variant": "ck, two or three intruders", "wall": 0.049996137619018555}
+{"kind": "encounter", "seed": 1035, "mode": "mli", "lost": false, "forced": false, "variant": "ck, two or three intruders", "wall": 9.930890798568726}
+{"kind": "encounter", "seed": 1036, "mode": "mli", "lost": false, "forced": true, "variant": "ck, two or three intruders", "wall": 5.884074687957764}
+{"kind": "encounter", "seed": 1037, "mode": "rule", "lost": false, "forced": false, "variant": "ck, two or three intruders", "wall": 0.08477282524108887}
+{"kind": "encounter", "seed": 1038, "mode": "rule", "lost": false, "forced": true, "variant": "ck, two or three intruders", "wall": 0.07856011390686035}
+{"kind": "encounter", "seed": 1037, "mode": "mli", "lost": false, "forced": false, "variant": "ck, two or three intruders", "wall": 8.532245874404907}
+{"kind": "encounter", "seed": 1039, "mode": "rule", "lost": false, "forced": false, "variant": "ck, two or three intruders", "wall": 0.06741142272949219}
+{"kind": "encounter", "seed": 1038, "mode": "mli", "lost": false, "forced": true, "variant": "ck, two or three intruders", "wall": 14.37917423248291}
+{"kind": "encounter", "seed": 1040, "mode": "rule", "lost": false, "forced": true, "variant": "ck, two or three intruders", "wall": 0.0673370361328125}
+{"kind": "encounter", "seed": 1039, "mode": "mli", "lost": false, "forced": false, "variant": "ck, two or three intruders", "wall": 9.384183406829834}
+{"kind": "encounter", "seed": 1041, "mode": "rule", "lost": false, "forced": false, "variant": "ck, two or three intruders", "wall": 0.08293938636779785}
+{"kind": "encounter", "seed": 1041, "mode": "mli", "lost": false, "forced": false, "variant": "ck, two or three intruders", "wall": 7.4771764278411865}
+{"kind": "encounter", "seed": 1042, "mode": "rule", "lost": false, "forced": true, "variant": "ck, two or three intruders", "wall": 0.06885004043579102}
+{"kind": "encounter", "seed": 1040, "mode": "mli", "lost": false, "forced": true, "variant": "ck, two or three intruders", "wall": 11.767266988754272}
+{"kind": "encounter", "seed": 1043, "mode": "rule", "lost": false, "forced": false, "variant": "ck, two or three intruders", "wall": 0.06539082527160645}
+{"kind": "encounter", "seed": 1042, "mode": "mli", "lost": false, "forced": true, "variant": "ck, two or three intruders", "wall": 15.016641616821289}
+{"kind": "encounter", "seed": 1044, "mode": "rule", "lost": false, "forced": true, "variant": "ck, two or three intruders", "wall": 0.07499074935913086}
+{"kind": "encounter", "seed": 1043, "mode": "mli", "lost": false, "forced": false, "variant": "ck, two or three intruders", "wall": 15.060126066207886}
+{"kind": "encounter", "seed": 1045, "mode": "rule", "lost": false, "forced": false, "variant": "ck, two or three intruders", "wall": 0.06772994995117188}
+{"kind": "encounter", "seed": 1045, "mode": "mli", "lost": false, "forced": false, "variant": "ck, two or three intruders", "wall": 13.898248434066772}
+{"kind": "encounter", "seed": 1046, "mode": "rule", "lost": true, "forced": true, "variant": "ck, two or three intruders", "wall": 0.07440352439880371}
+{"kind": "encounter", "seed": 1044, "mode": "mli", "lost": false, "forced": true, "variant": "ck, two or three intruders", "wall": 16.67435359954834}
+{"kind": "encounter", "seed": 1047, "mode": "rule", "lost": true, "forced": false, "variant": "ck, two or three intruders", "wall": 0.06496143341064453}
+{"kind": "encounter", "seed": 1047, "mode": "mli", "lost": false, "forced": false, "variant": "ck, two or three intruders", "wall": 6.194518089294434}
+{"kind": "encounter", "seed": 1048, "mode": "rule", "lost": false, "forced": true, "variant": "ck, two or three intruders", "wall": 0.06445574760437012}
+{"kind": "encounter", "seed": 1046, "mode": "mli", "lost": true, "forced": true, "variant": "ck, two or three intruders", "wall": 12.881583213806152}
+{"kind": "encounter", "seed": 1049, "mode": "rule", "lost": false, "forced": false, "variant": "ck, two or three intruders", "wall": 0.0651087760925293}
+{"kind": "encounter", "seed": 1048, "mode": "mli", "lost": false, "forced": true, "variant": "ck, two or three intruders", "wall": 14.758123874664307}
+{"kind": "encounter", "seed": 1049, "mode": "mli", "lost": false, "forced": false, "variant": "ck, two or three intruders", "wall": 10.70022964477539}
+{"kind": "mission", "seed": 1000, "met": 2, "arrivals": 2, "engagements": 1, "decisions": 35, "flips": 2, "flips_after_meeting": 2, "minutes": 78.08833333332522, "rate_busy": 24.0, "rate_quiet": 1.0, "wall": 123.58538627624512}
+{"kind": "mission", "seed": 1001, "met": 14, "arrivals": 24, "engagements": 28, "decisions": 65, "flips": 11, "flips_after_meeting": 11, "minutes": 76.15499999998487, "rate_busy": 24.0, "rate_quiet": 1.0, "wall": 653.0801787376404}
+{"kind": "mission", "seed": 1002, "met": 13, "arrivals": 27, "engagements": 43, "decisions": 26, "flips": 1, "flips_after_meeting": 1, "minutes": 71.64999999996847, "rate_busy": 24.0, "rate_quiet": 1.0, "wall": 767.5231721401215}
+{"kind": "mission", "seed": 1003, "met": 10, "arrivals": 16, "engagements": 21, "decisions": 25, "flips": 2, "flips_after_meeting": 2, "minutes": 76.30666666665208, "rate_busy": 24.0, "rate_quiet": 1.0, "wall": 591.8903448581696}
+{"kind": "mission", "seed": 1005, "met": 12, "arrivals": 16, "engagements": 26, "decisions": 43, "flips": 4, "flips_after_meeting": 4, "minutes": 78.72833333332756, "rate_busy": 24.0, "rate_quiet": 1.0, "wall": 528.3109409809113}
+{"kind": "mission", "seed": 1004, "met": 16, "arrivals": 32, "engagements": 33, "decisions": 25, "flips": 3, "flips_after_meeting": 3, "minutes": 79.09999999999557, "rate_busy": 24.0, "rate_quiet": 1.0, "wall": 897.634105682373}
+{"kind": "mission", "seed": 1007, "met": 4, "arrivals": 5, "engagements": 5, "decisions": 36, "flips": 3, "flips_after_meeting": 3, "minutes": 79.48499999999697, "rate_busy": 24.0, "rate_quiet": 1.0, "wall": 146.45735502243042}
+{"kind": "mission", "seed": 1008, "met": 4, "arrivals": 4, "engagements": 8, "decisions": 30, "flips": 2, "flips_after_meeting": 2, "minutes": 67.83499999995657, "rate_busy": 24.0, "rate_quiet": 1.0, "wall": 293.81154584884644}
+{"kind": "mission", "seed": 1009, "met": 0, "arrivals": 0, "engagements": 0, "decisions": 33, "flips": 1, "flips_after_meeting": 0, "minutes": 80.33166666666672, "rate_busy": 24.0, "rate_quiet": 1.0, "wall": 78.84299993515015}
+{"kind": "mission", "seed": 1006, "met": 14, "arrivals": 22, "engagements": 54, "decisions": 31, "flips": 3, "flips_after_meeting": 3, "minutes": 90.72666666670453, "rate_busy": 24.0, "rate_quiet": 1.0, "wall": 843.0928664207458}
+{"kind": "mission", "seed": 1010, "met": 11, "arrivals": 21, "engagements": 20, "decisions": 79, "flips": 11, "flips_after_meeting": 11, "minutes": 89.64000000003392, "rate_busy": 24.0, "rate_quiet": 1.0, "wall": 590.3512804508209}
+{"kind": "mission", "seed": 1011, "met": 13, "arrivals": 21, "engagements": 24, "decisions": 23, "flips": 8, "flips_after_meeting": 8, "minutes": 80.73166666666818, "rate_busy": 24.0, "rate_quiet": 1.0, "wall": 503.6499869823456}
+{"kind": "mission", "seed": 1013, "met": 3, "arrivals": 3, "engagements": 4, "decisions": 37, "flips": 3, "flips_after_meeting": 3, "minutes": 69.47333333329388, "rate_busy": 24.0, "rate_quiet": 1.0, "wall": 138.47754621505737}
+{"kind": "mission", "seed": 1012, "met": 16, "arrivals": 24, "engagements": 35, "decisions": 24, "flips": 3, "flips_after_meeting": 3, "minutes": 67.91333333328983, "rate_busy": 24.0, "rate_quiet": 1.0, "wall": 602.7439494132996}
+{"kind": "mission", "seed": 1015, "met": 2, "arrivals": 2, "engagements": 6, "decisions": 22, "flips": 0, "flips_after_meeting": 0, "minutes": 69.06333333329239, "rate_busy": 24.0, "rate_quiet": 1.0, "wall": 148.11064386367798}
+{"kind": "mission", "seed": 1014, "met": 10, "arrivals": 22, "engagements": 38, "decisions": 35, "flips": 5, "flips_after_meeting": 5, "minutes": 79.56833333333061, "rate_busy": 24.0, "rate_quiet": 1.0, "wall": 667.7688252925873}
+{"kind": "mission", "seed": 1017, "met": 0, "arrivals": 0, "engagements": 0, "decisions": 25, "flips": 0, "flips_after_meeting": 0, "minutes": 73.80833333330966, "rate_busy": 24.0, "rate_quiet": 1.0, "wall": 75.39861917495728}
+{"kind": "mission", "seed": 1016, "met": 11, "arrivals": 24, "engagements": 32, "decisions": 29, "flips": 5, "flips_after_meeting": 5, "minutes": 78.91833333332825, "rate_busy": 24.0, "rate_quiet": 1.0, "wall": 782.9733698368073}
+{"kind": "mission", "seed": 1018, "met": 10, "arrivals": 23, "engagements": 34, "decisions": 22, "flips": 8, "flips_after_meeting": 8, "minutes": 61.84166666662868, "rate_busy": 24.0, "rate_quiet": 1.0, "wall": 692.4651010036469}
+{"kind": "mission", "seed": 1019, "met": 7, "arrivals": 10, "engagements": 15, "decisions": 29, "flips": 1, "flips_after_meeting": 1, "minutes": 81.07000000000274, "rate_busy": 24.0, "rate_quiet": 1.0, "wall": 268.0299174785614}
+{"kind": "timing", "seed": 1000, "mode": "no_info", "wall": 11.633731603622437}
+{"kind": "timing", "seed": 1000, "mode": "mli", "wall": 11.818158626556396}
+{"kind": "timing", "seed": 1000, "mode": "rule", "wall": 0.13741636276245117}
+{"kind": "timing", "seed": 1000, "mode": "full", "wall": 59.10437273979187}
+{"kind": "timing", "seed": 1000, "mode": "link", "wall": 123.91882014274597}
+{"kind": "timing", "seed": 1000, "mode": "cut", "wall": 141.74821591377258}
+{"kind": "timing", "seed": 1001, "mode": "no_info", "wall": 20.359541177749634}
+{"kind": "timing", "seed": 1001, "mode": "mli", "wall": 22.0727961063385}
+{"kind": "timing", "seed": 1001, "mode": "rule", "wall": 0.11709284782409668}
+{"kind": "timing", "seed": 1001, "mode": "full", "wall": 104.97111201286316}
+{"kind": "timing", "seed": 1001, "mode": "cut", "wall": 707.4167969226837}
+{"kind": "timing", "seed": 1002, "mode": "full", "wall": 88.11264491081238}
+{"kind": "timing", "seed": 1001, "mode": "link", "wall": 815.6737961769104}
+{"kind": "timing", "seed": 1002, "mode": "no_info", "wall": 18.705578565597534}
+{"kind": "timing", "seed": 1002, "mode": "rule", "wall": 0.09904909133911133}
+{"kind": "timing", "seed": 1002, "mode": "mli", "wall": 21.273491382598877}
+{"kind": "timing", "seed": 1002, "mode": "cut", "wall": 813.0397853851318}
+{"kind": "timing", "seed": 1002, "mode": "link", "wall": 831.303829908371}
