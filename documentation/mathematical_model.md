@@ -859,6 +859,7 @@ graduate-research entry.
 | bp | nothing on whether the encounter set is hard enough | A set the baselines already survive tests nothing | Each baseline must lose separation in at least 10% of pilot seeds. The pilot never looks at the full agent |
 | bq | be: S is "the planner's stake" | Each agent has its own S, or all share one | Each agent's own, as time is already priced. The tactical agents fly under one mission planner and so share its S; between mission agents, full pays slightly more per minute of threat than goal-only |
 | br | tactical agents: full, rule-based, most-likely-intent | Full differs from most-likely-intent in two things, risk over all modes and the information gain, so a win cannot be credited to either | A fourth agent, no-information: full without the intent information gain, N5's goal-only one level down. Secondary; the spec tests are unchanged |
+| bs | nothing on how often keeping sight and turning away conflict | The information term can only matter where they do, so the encounter mix alone could decide whether it pays | Half the encounters force that choice, by generated geometry, fixed before any run; the two halves are also reported separately |
 
 Notes on be. S ran from 7.8 and 6.2 nats at takeoff to 0 before the return
 on two crossing missions (seeds 1001, 1002), so the price moves by about 15%

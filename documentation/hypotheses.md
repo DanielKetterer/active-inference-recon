@@ -992,8 +992,22 @@ points** of loss rate, **0.25 targets** per mission.
   but is a poor choice: agents spend fuel down to the reserve whatever
   happens (median margin 0.6 kg in H5.9), so a cost shows up as less
   searching. Every other metric is descriptive.
-- Per-density and per-geometry results are descriptive. The primary result
-  pools the whole encounter set.
+- Per-density results, and per-geometry results other than the two halves
+  below, are descriptive. The primary result pools the whole encounter set.
+- **Half the encounters force the choice (ruling bs).** In a forced encounter,
+  turning away from the intruder loses sight of it; in a free one, it stays in
+  view either way. Even seeds are forced and odd seeds free, 100 of each. The
+  label comes from the geometry the encounter is generated with, before any
+  agent flies it, and never from what an agent did. The exact test for
+  "forced" is written with the encounter set, before any run.
+- **The two halves are reported separately, as secondary results,** for the
+  risk part and the information part. The information term is expected to pay
+  in the forced half if it pays anywhere. In the free half it has little to
+  change, so a null there is expected and is not evidence against it. Pooled
+  bootstraps resample within each half, so the split stays 100 and 100.
+- Each half has 100 seeds, so halving a 20% loss rate shows up in 60% of
+  studies there, against 90% pooled. "Inconclusive" in one half is weak
+  evidence either way.
 
 - **A fourth agent splits the win in two (ruling br, secondary).**
   "No-information" is full without the intent information gain; risk is still
