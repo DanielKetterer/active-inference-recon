@@ -25,7 +25,8 @@ from tactical.agent import MODES
 RES = os.path.join(os.path.dirname(__file__), "..", "..", "documentation", "results")
 OUT = os.path.join(RES, "n8_compare.jsonl")
 N_ENCOUNTER, N_ORDINARY, N_MISSION = 200, 100, 100          # rulings bn, bz
-MARGIN = {"lost": 0.10, "targets": 0.25}
+MARGIN = {"lost": 0.10, "targets": 0.25, "mission_lost": 0.10}
+LINK_LEVEL = 0.975                       # two named link metrics share 5% (ruling cm)
 B = 10_000
 
 
@@ -84,25 +85,25 @@ def run(procs=None):
 
 
 # ------------------------------------------------------------------ scoring
-def interval(d, strata=None, seed=0):
-    """Mean of paired differences and its percentile-bootstrap 95% interval,
-    seeds resampled within strata where given."""
+def interval(d, strata=None, seed=0, level=0.95):
+    """Mean of paired differences and its percentile-bootstrap interval, 95%
+    unless told otherwise, seeds resampled within strata where given."""
     d, rng = np.asarray(d, float), np.random.default_rng(seed)
     strata = np.zeros(len(d), int) if strata is None else np.asarray(strata, int)
     bs = np.zeros(B)
     for g in np.unique(strata):
         v = d[strata == g]
         bs += v[rng.integers(0, len(v), (B, len(v)))].sum(1)
-    lo, hi = np.percentile(bs / len(d), [2.5, 97.5])
+    lo, hi = np.percentile(bs / len(d), [50 * (1 - level), 50 * (1 + level)])
     return float(d.mean()), float(lo), float(hi)
 
 
-def verdict(d, margin, strata=None):
+def verdict(d, margin, strata=None, level=0.95):
     """The four verdicts, positive being the predicted direction."""
-    m, lo, hi = interval(d, strata)
+    m, lo, hi = interval(d, strata, level=level)
     out = dict(mean=m, lo=lo, hi=hi, n=len(d))
     if not np.any(d):
-        bound = 1 - 0.025 ** (1 / len(d))
+        bound = 1 - ((1 - level) / 2) ** (1 / len(d))
         return dict(out, bound=bound, verdict="null shown" if bound < margin else "inconclusive")
     if lo > 0:
         return dict(out, verdict="supported", small=bool(hi < margin))
@@ -150,10 +151,15 @@ def score(R):
     out["bet"] = dict(mean=m, lo=lo, hi=hi, winner="Daniel (information)" if lo > 0
                       else "Claude (risk)" if hi < 0 else "nobody")
     ms = list(range(N_MISSION))
-    out["H8.6"] = verdict(diff("mission", "link", "cut", "targets", ms), MARGIN["targets"])
+    # positive is the predicted direction: more targets, fewer losses with the link
+    out["H8.6 targets"] = verdict(diff("mission", "link", "cut", "targets", ms), MARGIN["targets"], level=LINK_LEVEL)
+    out["H8.6 losses"] = verdict(diff("mission", "cut", "link", "lost", ms), MARGIN["mission_lost"], level=LINK_LEVEL)
+    two = {out["H8.6 targets"]["verdict"], out["H8.6 losses"]["verdict"]}
+    out["spec: cutting the link worsens a named metric"] = "supported" in two
+    out["H8.6 is a trade"] = {"supported", "opposite"} <= two
     out["H8.6 descriptive"] = {k: interval(diff("mission", "link", "cut", k, ms)) for k in
                                ("confirmed_true", "confirmed_false", "threat_dwell", "fuel_margin",
-                                "failure", "lost", "met")}
+                                "failure", "met")}
     os_ = list(range(N_ORDINARY))
     out["ordinary"] = {"rates": {m: float(np.mean([val["ordinary", s, m]["lost"] for s in os_])) for m in MODES}}
     calm = [s for s in os_ if val["ordinary", s, "full"]["loss_share"] == 0]

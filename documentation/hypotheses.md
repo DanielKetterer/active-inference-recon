@@ -935,7 +935,7 @@ be committed before any run. Seed counts and error rates below come from
 | | H5.9 | N8 | Why |
 |---|---|---|---|
 | Seeds, encounter comparison | 50 | **200** (ruled) | At 50, halving a 20% loss rate is detected in 32% of studies; at 200, in 90% |
-| Seeds, upward-link ablation | (50) | **100** (ruled) | Detects 0.21 targets per mission with 80% power, against a median of 2 |
+| Seeds, upward-link ablation | (50) | **100** (ruled) | Detects 0.21 targets per mission with 80% power (0.23 at cm's 97.5%), against a median of 2 |
 | No seed differs between agents | interval [0, 0] | **exact bound** | [0, 0] claims certainty the data do not have |
 | Verdicts | three | **four, with "null shown"** | A null needs its own test to be as reportable as a success |
 
@@ -988,7 +988,8 @@ points** of loss rate, **0.25 targets** per mission.
 - **The upward-link test gets one named metric.** The spec says cutting the
   link must worsen "at least one mission metric". With five independent
   metrics to choose from, a link that does nothing would pass about 12% of
-  the time. Primary: **targets detected** (bo). Fuel margin looks natural
+  the time. Primary: **targets detected** (bo; *since cm, before any scored run,
+  losses of separation as well, each at 97.5%, see H8.6*). Fuel margin looks natural
   but is a poor choice: agents spend fuel down to the reserve whatever
   happens (median margin 0.6 kg in H5.9), so a cost shows up as less
   searching. Every other metric is descriptive.
@@ -1000,7 +1001,7 @@ points** of loss rate, **0.25 targets** per mission.
   label comes from the geometry the encounter is generated with, before any
   agent flies it, and never from what an agent did. The exact test for
   "forced" is in model sec. 5.3 (bx).
-- **The two halves** (*descriptive only since proposed cl, see H8.5 below*) **are reported separately, as secondary results,** for the
+- **The two halves** (*descriptive only since cl, see H8.5 below*) **are reported separately, as secondary results,** for the
   risk part and the information part. The information term is expected to pay
   in the forced half if it pays anywhere. In the free half it has little to
   change, so a null there is expected and is not evidence against it. Pooled
@@ -1116,10 +1117,11 @@ term nothing to change.
 
 ---
 
-## N8. Hypotheses H8.1 to H8.7 (DRAFT, Dec 22 2026, before any N8 comparison code or run)
+## N8. Hypotheses H8.1 to H8.7 (ACCEPTED by Daniel, Dec 22 2026, before any scored run)
 
-Final wording, after the pilot: both gates pass. Fixed once Daniel accepts it,
-which must happen before any scored encounter or mission run. Intervals, verdicts, margins and the no-peeking rule
+Final wording, after the pilot: both gates pass. **Fixed: Daniel accepted it on
+Dec 22 2026, with H8.6 on two metrics (cm) and H8.5 withdrawn (cl).** No scored
+encounter or mission had been flown. Intervals, verdicts, margins and the no-peeking rule
 are those of "N8. Statistics".
 
 **Agents:** rule-based, most-likely-intent (MLI), no-information, full.
@@ -1132,8 +1134,8 @@ difference is written so that positive is the predicted direction.
 | H8.2 | spec, primary | loss: MLI - full | 200 | positive |
 | H8.3 | secondary | loss: MLI - no-information (the risk part) | 200 | positive |
 | H8.4 | secondary | loss: no-information - full (the information part) | 200 | positive |
-| H8.5 | **withdrawn before any scored run (proposed cl)** | H8.4 in the forced half; the same in the free half | | see below |
-| H8.6 | spec, primary | targets detected: link on - link cut | 100 | positive |
+| H8.5 | **withdrawn before any scored run (cl)** | H8.4 in the forced half; the same in the free half | | see below |
+| H8.6 | spec, primary | targets detected: link on - link cut; losses of separation: link cut - link on (cm) | 100 | either positive |
 | H8.7 | spec, fixture | "keep it in view" | 10 | see below |
 
 ### Encounter comparison (H8.1 to H8.4)
@@ -1161,7 +1163,7 @@ difference is written so that positive is the predicted direction.
 - **The spec's test passes** only if H8.1 and H8.2 are both supported.
 - H8.3 and H8.4 add up to H8.2's difference. If H8.2 is supported and neither
   part is, the win is real and its source is unknown, and is reported so.
-- **H8.5 is withdrawn (proposed cl, before any scored run).** It was written for
+- **H8.5 is withdrawn (cl, before any scored run).** It was written for
   one intruder per encounter: information should pay where the choice is
   forced, and do nothing where it is not. In ck's set 98 of the 100 seeds
   labelled free contain a forced companion, so the free half no longer asks
@@ -1197,6 +1199,22 @@ fuel, interval excluding 0, is described as bought.
   region was too thin at 12 per hour and is now 24 (cj). At that rate the
   gate passes, at 85% of 20 missions. The link reaching decisions is not
   yet the link improving them, which is what H8.6 asks.
+- **Two named metrics (cm, in place of bo's one).** Targets detected, and losses
+  of separation per mission: the number of intruders with which separation
+  was lost, from the true states. A loss does not end a mission, so it costs
+  no targets, and a link that steers around busy regions could prevent
+  losses and still find fewer targets. Targets alone would call that a
+  failure. Found while explaining H8.6 to Daniel, before any scored run.
+- **Scoring.** Each metric gets a 97.5% interval, so the two together keep the
+  5% error rate (Bonferroni). Verdicts are the four of "N8. Statistics", with
+  margins 0.25 targets and 0.10 losses per mission. The margin decides
+  between "null shown" and "inconclusive", never "supported". If no seed
+  differs, the bound is 1 - 0.0125^(1/n), 4.3% at 100 seeds.
+- **The spec's test passes** if either metric is supported. If one is supported
+  and the other is opposite, it passes and is reported as a trade.
+- **What was known when this was chosen:** one loss by the full agent in pilot
+  mission 1010, seen by accident. How often it loses separation in missions
+  is unknown; if rarely, the losses metric cannot settle anything.
 - If the gate fails, H8.6 is reported as not testing its question, and the
   spec test as open, not failed.
 
@@ -1355,4 +1373,4 @@ is not measured.
 
 **Labels in ck's set, counted before any scored run.** 98 of the 100 seeds whose
 first intruder is free contain a forced companion. H8.5 is withdrawn for it
-(proposed cl).
+(cl).

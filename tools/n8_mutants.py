@@ -18,7 +18,14 @@ IMM = "tests/test_n8_imm.py"
 TRAFFIC = "tests/test_n8_traffic.py"
 TACTICAL = "tests/test_n8_tactical.py"
 LINK = "tests/test_n8_link.py"
+SCORE = "tests/test_n8_compare.py"
 MUTANTS = {
+    # the scoring of H8.6 (ruling cm)
+    "link losses scored the wrong way round": ("experiments/n8_compare.py",
+        'diff("mission", "cut", "link", "lost", ms)', 'diff("mission", "link", "cut", "lost", ms)',
+        SCORE, "targets_and_losses"),
+    "two link metrics, each at the full error rate": ("experiments/n8_compare.py",
+        "LINK_LEVEL = 0.975", "LINK_LEVEL = 0.95", SCORE, "share_the_error"),
     # the shared cost table (rulings be, bm)
     "aircraft left out of the price": ("config.py",
         '"threat_per_min": hz.threat_loss_per_min * (hz.aircraft_value + stake)',
