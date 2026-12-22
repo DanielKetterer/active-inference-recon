@@ -1046,3 +1046,27 @@ Share of studies that come out "supported" when the true loss rates are:
 H5.9a's interval was [0.00, 0.00] because no CE mission failed at 0 or at
 25 m/s in 50 seeds. By the rule above, up to 7.1% of seeds could still differ.
 The verdict (not supported) stands. The interval overstates how sure it is.
+
+---
+
+## N8. Expectations (Dec 22 2026, before any N8 comparison code or run)
+
+Stated so they can be wrong. These are not the hypotheses: H8.x, the
+encounter set and the densities are still to be written.
+
+**Daniel, on full against most-likely-intent:** "Full agent to moderately beat
+it honestly. At this level of complexity and choice free energy should win id
+think."
+
+**Claude, on the same comparison:** a smaller win than that, with
+"inconclusive" the likeliest single verdict at 200 seeds. For a win:
+uncertainty about intent is large next to the separation (ruling bk), and a
+plan that is safe against the likeliest mode can be unsafe against the
+second. Against: the tactical level decides again every 1.5 s, so the
+baseline corrects a wrong guess soon after the tracker does. Complexity alone
+is not a reason. N5's planner chose among up to 2,197 plans and its belief
+still bought nothing measurable.
+
+**Open, for H8.x:** the two agents differ in two things at once, risk computed
+over all modes and the intent information gain. A win over
+most-likely-intent does not say which one earned it.
