@@ -19,9 +19,10 @@ from world.traffic import Intruder, encounter, encounter_group, separation_lost
 from world.wind import DrydenTurbulence, Wind
 
 
-def fly(intruders, mode, cfg=None, seed=0, duration=None, gusts=True, log=False, agent=None):
+def fly(intruders, mode, cfg=None, seed=0, duration=None, gusts=True, log=False, agent=None, recorder=None):
     """Fly the aircraft along +x past one intruder or a list of them. `seed` sets the sensor's
-    noise and the gusts, the same for every mode. Returns a dict of outcomes."""
+    noise and the gusts, the same for every mode. recorder: called once per tick
+    (interface/replay_traffic.py). Returns a dict of outcomes."""
     cfg = cfg or Config()
     tc, dt = cfg.tactical, cfg.sim.dt_3dof
     intruders = [intruders] if isinstance(intruders, Intruder) else list(intruders)
@@ -56,6 +57,8 @@ def fly(intruders, mode, cfg=None, seed=0, duration=None, gusts=True, log=False,
                              seen=bool(in_view(cfg, d[0], d[1], d[2], s.psi)),
                              mu=None if f is None else f.mu.copy()))
         w = wind.at(s.psi)
+        if recorder is not None:
+            recorder(t, s, w, intruders, agent)
         try:
             new, info = g.step(s, cmd[0], cmd[1], w, dt, h_c=cmd[2])
         except InfeasibleFlight:

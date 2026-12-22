@@ -1374,3 +1374,33 @@ is not measured.
 **Labels in ck's set, counted before any scored run.** 98 of the 100 seeds whose
 first intruder is free contain a forced companion. H8.5 is withdrawn for it
 (cl).
+
+---
+
+## N8 scene 5, "Keep it in view" (written Dec 22 2026, before it is recorded)
+
+The page's fifth scene. It is H8.7's fixture, already scored, flown again
+with a recorder: **seed 0**, the first of the ten, by the full agent and the
+rule-based one (the spec's pair). Code: `python/experiments/n8_record.py`.
+The recording must reproduce the scored flight's numbers exactly, or it is
+not written.
+
+**What is already known.** Everything but the pictures. In the scored run,
+seed 0's full agent was sure of the intent at 19 s with the intruder in view
+throughout, and the rule-based agent lost sight of it before 11 s. So this
+scene tests nothing. It illustrates H8.7, and the page gives the ten-seed
+counts for **all four** agents: no-information and most-likely-intent also
+kept it in view in 10 of 10, so the page says the scene does not show the
+information term at work.
+
+- **Button frame (`resolved`, full):** the first sensor sweep at which one
+  intent's probability in its own tracker reaches 0.9, with the intruder in
+  view at every sample until then. Fallback: the last frame.
+- `turns_away` (rule): its first maneuver, to the side away from the intruder.
+- `loses_sight` (rule): the first truth sample (2 Hz) with the intruder
+  outside the field of regard, before any intent has reached 0.9. The scored
+  run looked once a second, so this may be up to a second earlier.
+- **Reported either way:** seconds out of view and the nearest distance for both
+  agents, whether either lost separation, and in how many of the full
+  agent's decisions the information term changed its pick.
+- One frame is one flight. How often is the ten-seed count.

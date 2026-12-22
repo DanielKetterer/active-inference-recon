@@ -18,7 +18,10 @@ clock (seconds of simulation time, column `t`):
                  from the same evaluation, how many looks the map had seen
                  looks: one record per camera look: the cells it changed
                  messages: inter-level messages (none until N8)
-    tactical     defined, empty until N8 (`built` is false)
+    tactical     tracks, intent, separation risk and plans of an encounter
+                 (interface/replay_traffic.py); empty, with `built` false, in
+                 flights without other traffic
+    traffic      only where tactical is built: the true intruders
     reflex       defined, empty until N9
     free_energy  per update of every belief: F, complexity, accuracy, surprise
 
@@ -65,7 +68,10 @@ BELIEF_Q = {"t": 100, "x": 10, "y": 10, "xx": 100, "xy": 100, "yy": 100, "sigma"
             "major": 10, "minor": 10, "tilt": 1000, "wx": 100, "wy": 100, "wspeed": 100,
             "wdir": 1000, "wdir_sd": 1000, "wspeed_sd": 100, "bias_deg": 1000, "bias_sd_deg": 1000}
 FE_Q = {"t": 100, "kind": 1, "F": 1000, "complexity": 1000, "accuracy": 1000, "surprise": 1000}
-COLUMNS = {"truth": TRUTH_Q, "score": SCORE_Q, "belief": BELIEF_Q, "free_energy": FE_Q}
+# an encounter on its own (N8): it has a height, and no mission
+ENCOUNTER_Q = {"t": 100, "x": 10, "y": 10, "h": 10, "psi": 1000, "phi": 1000, "V": 100, "wx": 100, "wy": 100}
+COLUMNS = {"truth": TRUTH_Q, "score": SCORE_Q, "belief": BELIEF_Q, "free_energy": FE_Q,
+           "encounter": ENCOUNTER_Q}
 UNITS = {"t": "s", "x": "m", "y": "m", "psi": "rad", "phi": "rad", "V": "m/s", "wx": "m/s",
          "wy": "m/s", "fuel_left": "kg", "dwell": "s", "err": "m", "xx": "m^2", "xy": "m^2",
          "yy": "m^2", "sigma": "m", "major": "m", "minor": "m", "tilt": "rad", "wspeed": "m/s",
@@ -298,8 +304,12 @@ def _free_energy(out):
 
 
 # ------------------------------------------------------------- validation
+def _truth(run):
+    return "encounter" if run["meta"].get("kind") == "encounter" else "truth"
+
+
 def _columnar(run):
-    return {"truth": run["truth"], "score": run["score"], "belief": run["mission"]["belief"],
+    return {_truth(run): run["truth"], "score": run["score"], "belief": run["mission"]["belief"],
             "free_energy": run["free_energy"]}
 
 
@@ -329,12 +339,15 @@ def validate(doc):
             lv = run[s]
             if not lv["built"] and any(v for v in lv.values() if isinstance(v, list)):
                 raise ReplayError(f"{name}.{s}: marked not built but holds data")
+        if run["tactical"]["built"]:
+            from interface import replay_traffic
+            replay_traffic.validate(name, run)
     return doc
 
 
 # ------------------------------------------------------------- file format
 def _map_columns(run, fn):
-    r = dict(run, truth=fn("truth", run["truth"]), score=fn("score", run["score"]),
+    r = dict(run, truth=fn(_truth(run), run["truth"]), score=fn("score", run["score"]),
              free_energy=fn("free_energy", run["free_energy"]))
     r["mission"] = dict(run["mission"], belief=fn("belief", run["mission"]["belief"]))
     return r
