@@ -44,10 +44,19 @@ const SCENES = {
     moments: [['ce_turns_home', 'Best-guess agent turns home'], ['ce_lands', 'Best-guess agent lands']],
     claims: [['scene.event', false], ['scene.predicted', false], ['scene.report.short.ce', false], ['scene.report.short.full', false]]
   },
-  later1: {
+  scene5: {
     name: 'Keep it in view',
-    title: 'Keeping another aircraft in view is not built yet',
-    text: ['The next scene will show an intruder whose intentions are unknown, and an agent that keeps it in its field of view until it can tell what the intruder is doing. It needs the tactical level, which tracks other traffic. That level has not been written, so there is nothing to play here.']
+    title: 'It keeps the other aircraft in sight until it knows what it is doing',
+    text: [
+      'Another aircraft comes in from the left, already turning. The agent can see where it is, but has to infer what it is doing. The full agent edges away, then speeds up, and keeps it in sight. After {{scene.moments[0].t|f0}} seconds it is at least {{scene.report.resolved_at|pct0}} sure that the other aircraft is turning left. Only later, knowing that, does it let it pass out of view for a few seconds.',
+      'The rule-based agent turns away and keeps turning. That puts the other aircraft behind it, where its sensor cannot see. When it loses sight, its best guess is only {{scene.report.rule_sure_at_loss|pct0}} likely, and that guess is wrong.',
+      'Neither got too close, and the rule ended up giving more room: {{scene.report.nearest.rule|km1}} km at the nearest, against {{scene.report.nearest.full|km1}} km. What it lost was the knowledge of what it was avoiding.',
+      'It would be easy to credit the part of the agent that values learning. This scene does not show that. Flown {{scene.report.seeds|f0}} times with different sensor noise, the full agent kept the other aircraft in view {{scene.report.held.full|f0}} times and the rule {{scene.report.held.rule|f0}}. But a version without the learning term did it {{scene.report.held.no_info|f0}} times too, and so did one that trusts its best guess ({{scene.report.held.mli|f0}}).'],
+    moments: [['turns_away', 'Rule-based agent turns away'], ['loses_sight', 'Rule-based agent loses sight of it'], ['resolved', 'Full agent is sure']],
+    claims: [['scene.event', true], ['scene.predicted', true], ['scene.report.lost_separation.full', false], ['scene.report.lost_separation.rule', false],
+      ['scene.report.held.no_info', 10], ['scene.report.held.mli', 10], ['scene.report.held.rule', 0], ['scene.report.seeds', 10],
+      ['scene.report.full_sure_of', 'left'], ['scene.report.rule_guess_at_loss', 'right'], ['scene.report.true_intent', 'left'], ['scene.report.rule_gave_more_room', true],
+      ['scene.report.full_blind_before_sure', 0], ['scene.report.full_blind_only_after', true]]
   },
   later2: {
     name: 'The early dodge',

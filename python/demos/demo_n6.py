@@ -20,7 +20,8 @@ from interface import replay
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT = ROOT / "python/out/n6"
-PARTS = {"__CSS__": "lab.css", "__SCENES_JS__": "scenes.js", "__FLIGHT_JS__": "flight.js"}
+PARTS = {"__CSS__": "lab.css", "__SCENES_JS__": "scenes.js", "__TRAFFIC_JS__": "traffic.js",
+         "__FLIGHT_JS__": "flight.js"}
 
 
 def build(dest=DEFAULT, web=ROOT / "web"):

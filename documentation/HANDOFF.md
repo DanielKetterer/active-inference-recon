@@ -357,10 +357,19 @@ Pre-register N8's hypotheses so that a null is as reportable as a success.
    As asked for: the comparison (spec tests, pre-registered): losses of separation
    below both baselines, paired by seed, with bootstrap intervals; and the
    upward-link ablation (cut the link) worsening a mission metric.
-8. **The replay:** fill the `tactical` stream (schema 1.0 already defines
-   it, empty, with `built: False`), the page's tactical inset, and a scene
-   for the fixture. Same rules as N6: every number traces to a field, and
-   each test gets a mutant.
+8. **Done, on branch `n8-replay`: the replay.** `interface/replay_traffic.py`
+   fills the `tactical` stream and adds `traffic` (the true intruders); the
+   four mission recordings are untouched. Scene 5, "Keep it in view", is the
+   scored fixture's seed 0, written down in `hypotheses.md` ("N8 scene 5")
+   and recorded by `experiments/n8_record.py`. The page's view of it is
+   `web/traffic.js`. Its text says the scene does not show the information
+   term at work. `python -m demos.demo_n6 --serve` shows the page.
+   Not built: a mission recording with traffic in it (the spec's inset during a
+   mission; the page has no scene that needs one), and free energy for the
+   traffic belief.
+9. **Then, once the scored runs are in:** score, write the results up here,
+   in `hypotheses.md` and on the page, merge `n8-tactical` and `n8-replay`,
+   and ask Daniel before merging to `main` or publishing the page.
 
 ### Guards carried from N5 to N7
 

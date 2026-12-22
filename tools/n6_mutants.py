@@ -47,7 +47,7 @@ MUT0 = {
  "stale frame": (J, "['Fuel left', num(`${p}.truth.fuel_left[${i}]`", "['Fuel left', num(`${p}.truth.fuel_left[${Math.max(i - 1, 0)}]`",
    PAGE, "traces"),
  "stale decision": (J, "if (key === panelKey) return;", "if (panelKey) return;", PAGE, "traces"),
- "digit drawn on a canvas": (J, "'Tactical, not built yet'", "'Tactical, level 2'", PAGE, "traces"),
+ "digit drawn on a canvas": (J, "'Tactical, no other traffic in this flight'", "'Tactical, level 2'", PAGE, "traces"),
  "number in the prose": (S, "against a threat zone kilometres across", "against a threat zone 10 km across", PAGE, "traces"),
  "button lands five seconds late": (J, "seek(+b.dataset.t);\n    };", "seek(+b.dataset.t + 5);\n    };", PAGE, "lands"),
  "buttons share the first moment's frame": (J, 'data-t="${f.t}"', 'data-t="${S.moments[0].t}"', PAGE, "lands"),

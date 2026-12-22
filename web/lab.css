@@ -52,6 +52,22 @@ button:hover:not(:disabled),select:hover{border-color:var(--teal)}
 .k.lmk{height:9px;width:9px;background:#9cc4ff;transform:rotate(45deg)}
 .k.tgt{height:11px;width:11px;border-radius:50%;border:2px solid #fff}
 .k.heat{height:10px;background:linear-gradient(90deg,#173443,#4ce8cb)}
+/* traffic */
+.pane .near{height:clamp(320px,56vh,600px)}
+.under.two{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:8px 22px;align-items:start}
+.intent h3{font-size:13px;font-weight:600;margin-bottom:4px}
+.intent p{font-size:13px;color:#b3cbd0}
+.intent div{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 38px;gap:8px;align-items:center;font-size:13px;line-height:1.55}
+.intent div>span:last-child{text-align:right;font-weight:560}
+.intent u{display:block;height:8px;border-radius:4px;background:#1c3b4b;overflow:hidden}
+.intent u i{display:block;height:100%}
+.k.other{border-top:2.5px solid #ff7d7d}.k.go{border-top:2.5px dotted #4ce8cb}
+.k.ell{height:11px;border-radius:50%;border:1.5px solid var(--gold);background:#ffbb4938}
+.k.fan{height:3px;background:linear-gradient(90deg,#6db8ff,#e6f0f1,#ff9d6c)}
+.k.blind{height:11px;background:#04121a;border:1px solid #46606b}
+.k.ring{height:12px;width:12px;border-radius:50%;border:1.5px dashed #ff7d7d}
+.picks.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.rule{margin-top:18px}
 /* lower half */
 .cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px 36px;padding:24px 0}
 .tabs{display:flex;gap:6px;margin-bottom:12px}
@@ -122,9 +138,13 @@ footer summary{cursor:pointer;color:var(--ink);font-weight:600}
 footer p{max-width:78ch;margin-top:9px}
 .error{background:#fdf0e3;padding:16px;border-radius:8px}
 @media(max-width:900px){header,#story,.cols{grid-template-columns:minmax(0,1fr)}header{padding-block:20px 14px}h1{max-width:none}.cols{gap:20px}}
+@media(max-width:900px){.under{grid-template-columns:88px 88px minmax(0,1fr)}.under canvas{height:88px}.under.two{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){
  #maps{grid-template-columns:minmax(0,1fr)}
  .pane .map{height:300px}
+ .pane .near{height:360px}
+ .picks.four{grid-template-columns:1fr 1fr}
+ .under.two{grid-template-columns:minmax(0,1fr)}
  #scenes{display:grid;grid-template-columns:1fr 1fr}
  #scenes button{font-size:14px;padding:8px 6px;border-bottom-width:2px}
  .under{grid-template-columns:88px 88px minmax(0,1fr);gap:6px;padding-inline:8px}
@@ -143,3 +163,4 @@ footer p{max-width:78ch;margin-top:9px}
  .layers{gap:9px;font-size:13px}
  body{padding-bottom:100px}
 }
+@media(max-width:350px){.under{grid-template-columns:70px 70px minmax(0,1fr)}.under canvas{height:70px}.under.two{grid-template-columns:minmax(0,1fr)}}

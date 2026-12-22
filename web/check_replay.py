@@ -34,13 +34,15 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
 
 from demos.demo_n6 import build                             # noqa: E402
-from experiments import n6_scenes as N                      # noqa: E402
+from experiments import n6_scenes as N, n8_record as T      # noqa: E402
 from interface import replay as R                           # noqa: E402
 
-SCENES = tuple(N.SCENES)
+SCENES = tuple(N.SCENES) + (T.SCENE,)
 RESULTS = ROOT / "web/replays/n5_results.json"
 FALLBACK = {"scene2": "closest", "scene3": "widest"}
 PHONE = dict(width=375, height=812)
+CANVASES = {False: ("map-full", "map-ce", "zoom-full", "zoom-ce", "wind-full", "wind-ce", "sigma", "fe", "prec"),
+            True: ("tmap-full", "tmap-rule", "tsure", "tview", "trisk")}
 
 WATCH_CANVAS = """
 window.__drawn = [];
@@ -56,7 +58,7 @@ DIGITS = """() => {
   for (let n; n = walk.nextNode();) {
     const e = n.parentElement;
     if (e.closest('script,style') || !/\\d/.test(n.data)) continue;
-    const part = ['story', 'maps', 'timer', 'plan', 'sigmaRead', 'feRead'].find(k => e.closest('#' + k)) || '';
+    const part = ['story', 'maps', 'timer', 'plan', 'sigmaRead', 'feRead', 'tsureRead', 'triskRead'].find(k => e.closest('#' + k)) || '';
     out.push({text: n.data, f: e.dataset.f || null, fmt: e.dataset.fmt || null, part});
   }
   for (const e of document.querySelectorAll('*')) for (const k of ['aria-label', 'aria-valuetext', 'title', 'alt', 'placeholder'])
@@ -139,6 +141,14 @@ def check_numbers(page, doc):
         if m and n["part"] != "story":
             assert m[1] == state["agent"] and int(m[2]) == N.decision_at(doc["runs"][m[1]], t)[0], \
                 f"{n['f']} is not the decision in force at t={t}"
+        # the tactical streams, each at its own rate
+        m = re.match(r"runs\.(\w+)\.(traffic|tactical)\.(?:intruders\[\d+\]\.)?(\w+)\[(\d+)\]", n["f"])
+        if m and n["part"] != "story":
+            s = doc["runs"][m[1]][m[2]]
+            ts = [p["t"] for p in s["plans"]] if m[3] in ("plans", "separation_risk") else s["t"]
+            assert int(m[4]) == R.at(ts, t), f"{n['f']} shown at t={t}, frame is {R.at(ts, t)}"
+            if n["part"] == "plan":
+                assert m[1] == state["agent"], f"{n['f']} is not the selected agent's"
     return len(seen)
 
 
@@ -161,12 +171,13 @@ def check_traceable(page, name, doc):
     end = page.evaluate("viewer.state().end")
     for share in (0.0, 0.137, 0.5, 0.811, 1.0):
         seek(page, round(share * end, 1))
-        for agent in N.AGENTS:
+        for agent in reversed(doc["runs"]):                # ends on the agent that scores plans
             page.click(f"#plan [data-agent={agent}]")
             n += check_numbers(page, doc)
         rows = page.locator("#plan [data-row]")
-        rows.nth(rows.count() - 1).click()
-        n += check_numbers(page, doc)
+        if rows.count():                                    # no plans before anything is tracked
+            rows.nth(rows.count() - 1).click()
+            n += check_numbers(page, doc)
     page.uncheck("#truth")
     n += check_numbers(page, doc)
     page.check("#truth")
@@ -192,7 +203,7 @@ def check_landing(page, name, doc):
         button.click()
         s = page.evaluate("viewer.state()")
         predicate = moment if by[moment]["happened"] else FALLBACK[name]
-        assert N.holds(predicate, runs, s["time"]), \
+        assert (T if name == T.SCENE else N).holds(predicate, runs, s["time"]), \
             f"{name}: button {label!r} landed at t={s['time']}, which is not {predicate!r}"
         assert s["agent"] == by[moment]["run"]
         check_numbers(page, doc)
@@ -214,7 +225,9 @@ def check_results(page):
 
 def check_small_screen(page, errors):
     """Test 3, at the page's current size."""
-    fits = "document.documentElement.scrollWidth <= innerWidth"
+    # neither the page nor any box that hides its overflow may be too narrow
+    fits = """document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll(
+      '#maps, .pane, .under, .intent, .picks, .picks div, .rows, #story')].every(e => e.scrollWidth <= e.clientWidth + 1)"""
     for b in page.locator("#scenes button").all():
         name = b.get_attribute("data-scene")
         b.click()                                          # Playwright fails if it is covered
@@ -228,14 +241,15 @@ def check_small_screen(page, errors):
         for m in page.locator("[data-moment]").all():
             m.click()
             assert page.evaluate(fits), f"{name}: overflows sideways"
-        for c in ("map-full", "map-ce", "zoom-full", "zoom-ce", "wind-full", "wind-ce", "sigma", "fe",
-                  "prec"):
+        for c in CANVASES[name == T.SCENE]:
             colours = page.locator("#" + c).evaluate("""c => {
               const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, s = new Set();
               for (let i = 0; i < d.length; i += 4) s.add(d[i] + ',' + d[i+1] + ',' + d[i+2] + ',' + d[i+3]);
               return s.size; }""")
             assert colours > 5, f"{name}: canvas {c} is blank"
-        assert "Not built yet" in page.inner_text("#tactical")
+        if name != T.SCENE:
+            assert "traffic stream is empty" in page.inner_text("#tactical")
+        assert page.is_visible("#tstrips") == (name == T.SCENE) != page.is_visible("#strips")
         seek(page, 0)
         page.click("#go")
         page.wait_for_function("viewer.state().time > 1")

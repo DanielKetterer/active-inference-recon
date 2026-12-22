@@ -9,13 +9,13 @@ __CSS__
 </style>
 <header>
   <h1>An aircraft that decides what to find out</h1>
-  <p class="lede">A simulated reconnaissance aircraft loses GPS inside jammed airspace. It does not know exactly where it is, what the wind is doing, or where its targets are. At each decision it scores its plans by expected free energy: what a plan should achieve, plus what it should teach. These are recordings of whole flights. Beside each one flies the same aircraft without that second part, treating its best guess as the truth.</p>
+  <p class="lede">A simulated reconnaissance aircraft loses GPS inside jammed airspace. It does not know exactly where it is, what the wind is doing, or where its targets are. At each decision it scores its plans by expected free energy: what a plan should achieve, plus what it should teach. These are recordings of whole flights. Beside each one flies the same aircraft with something simpler in charge: one that treats its best guess as the truth or, near other traffic, a fixed rule.</p>
 </header>
 <nav id="scenes" aria-label="Scenes"></nav>
 <main id="viewer" aria-busy="true">
   <section id="story" aria-live="polite"></section>
   <section id="maps" aria-label="Flights"></section>
-  <div class="key">
+  <div class="key mission">
     <span><i class="k true"></i>True track</span>
     <span><i class="k bel"></i>Where it believes it is</span>
     <span><i class="k jam"></i>GPS jammed</span>
@@ -25,13 +25,27 @@ __CSS__
     <span><i class="k tgt"></i>Target (hidden from the agent)</span>
     <span id="cellKey"></span>
   </div>
+  <div class="key traffic">
+    <span><i class="k true"></i>Its own track</span>
+    <span><i class="k other"></i>The other aircraft (hidden from the agent)</span>
+    <span><i class="k ell"></i>Where the agent believes the other aircraft is</span>
+    <span><i class="k fan"></i>Where each intent would take it, thicker if likelier</span>
+    <span><i class="k go"></i>The plan being flown</span>
+    <span><i class="k blind"></i>Its sensor cannot see here</span>
+    <span><i class="k ring"></i><span id="ringKey"></span></span>
+  </div>
   <div class="cols">
     <section id="plan" aria-label="Plan panel"></section>
-    <section id="strips" aria-label="Streams over time">
+    <section id="strips" class="mission" aria-label="Streams over time">
       <div class="strip"><h2>Position uncertainty</h2><p class="read" id="sigmaRead"></p><canvas id="sigma" aria-label="Position uncertainty of both agents over the flight"></canvas></div>
       <div class="strip"><h2>Free energy at each update</h2><p class="read" id="feRead"></p><canvas id="fe" aria-label="Surprise at every belief update of the selected agent"></canvas></div>
       <div class="strip"><h2>Precision, level by level</h2><p class="read" id="precRead"></p><canvas id="prec" aria-label="Precision of the mission level; the tactical and reflex lanes are empty"></canvas></div>
-      <div class="strip" id="tactical"><h2>Traffic</h2><p class="empty">Not built yet. The tactical level will track other aircraft and what they intend, and draw them here. This recording holds an empty stream for it.</p></div>
+      <div class="strip" id="tactical"><h2>Traffic</h2><p class="empty">There was no other traffic in this flight, so this recording's traffic stream is empty. "Keep it in view" shows an encounter.</p></div>
+    </section>
+    <section id="tstrips" class="traffic" aria-label="Streams over time">
+      <div class="strip"><h2>How sure it is of the other aircraft's intent</h2><p class="read" id="tsureRead"></p><canvas id="tsure" aria-label="Highest intent probability of both agents over the encounter"></canvas></div>
+      <div class="strip"><h2>When the other aircraft was in view</h2><canvas id="tview" aria-label="Periods when each agent's sensor could see the other aircraft"></canvas></div>
+      <div class="strip"><h2>Conflict risk</h2><p class="read" id="triskRead"></p><canvas id="trisk" aria-label="Chance of getting too close, for both agents over the encounter"></canvas></div>
     </section>
   </div>
 </main>
@@ -43,12 +57,13 @@ __CSS__
   <div id="line"><div id="ticks"></div><input type="range" id="clock" min="0" step="0.1" value="0" aria-label="Time in the flight" aria-describedby="timer"></div>
   <span id="timer"></span>
   <select id="rate" aria-label="Playback speed"><option value="10">Slow</option><option value="40" selected>Normal</option><option value="160">Fast</option></select>
-  <span class="layers"><label><input type="checkbox" id="truth" checked>Truth</label><label><input type="checkbox" id="heat" checked>Search map</label></span>
+  <span class="layers"><label><input type="checkbox" id="truth" checked>Truth</label><label class="mission"><input type="checkbox" id="heat" checked>Search map</label></span>
 </div>
 <footer>
   <details><summary>How to read this</summary>
     <p>The white aircraft is where it really is. The gold ring is where it believes it is. The agent never sees the white one. The small circle under each map zooms in on the belief: the gold ellipse should contain the true position <span data-later="runs.full.meta.ellipse_prob|pct0"></span> of the time. "Believes within" is the longer half-width of that ellipse. "Off by" is how far the belief really is from the truth.</p>
     <p>The compass shows the wind the agent has estimated, with a wedge for how unsure it is of the direction. The thin white arrow is the true steady wind.</p>
+    <p>In the traffic scene the agent does not know what the other aircraft will do. It holds four possibilities and updates their odds with each sweep of its sensor, once a second. The ellipse is where it believes the other aircraft is, and the lines fanning out show where each possibility would take it. The sensor cannot see behind, in the shaded wedge.</p>
     <p>A nat is a unit of information. Resolving one fair coin flip is worth a little under one nat. Mission outcomes are given values in nats too, so that finding something out and achieving something can be added up. The plan with the lowest G is preferred.</p>
   </details>
   <details><summary>What was recorded, and what was not</summary>
@@ -60,6 +75,7 @@ __CSS__
 </footer>
 <script>
 __SCENES_JS__
+__TRAFFIC_JS__
 __FLIGHT_JS__
 </script>
 </html>

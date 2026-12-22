@@ -6,6 +6,7 @@ with a recorder by the full agent and the rule-based one. As in n6_scenes,
 `find` picks a moment's frame and `holds` checks it, written separately.
 
     python -m experiments.n8_record            # writes web/replays/scene5.json
+    python -m experiments.n8_record describe   # recomputes its scene block only
 
 It refuses to overwrite a recording, to record from uncommitted code, and to
 write a flight that differs from the scored one.
@@ -56,6 +57,13 @@ def find(moment, runs):
     raise KeyError(moment)
 
 
+def guess(run, t):
+    """The name of the tracker's most probable intent at t."""
+    tac = run["tactical"]
+    mu = tac["intent"][R.at(tac["t"], t)]
+    return None if not mu else tac["meta"]["intents"][max(range(4), key=lambda j: mu[0][j])]
+
+
 def sure(run, t):
     """The tracker's highest intent probability at t (0 with no track)."""
     tac = run["tactical"]
@@ -102,10 +110,20 @@ def describe(runs):
            "rule_blind": sum(not v for v in runs["rule"]["traffic"]["intruders"][0]["in_view"]) / R.TRUTH_HZ,
            "full_blind": sum(not v for v in runs["full"]["traffic"]["intruders"][0]["in_view"]) / R.TRUTH_HZ,
            "nearest": {k: min(r["traffic"]["intruders"][0]["distance"]) for k, r in runs.items()},
+           "full_sure_of": None if t5["resolved"] is None else guess(runs["full"], t5["resolved"]),
+           "rule_guess_at_loss": None if t5["loses_sight"] is None else guess(runs["rule"], t5["loses_sight"]),
+           "true_intent": runs["full"]["tactical"]["meta"]["intents"][
+               runs["full"]["traffic"]["intruders"][0]["intent"][0]],
            "lost_separation": {k: r["meta"]["truth"]["lost_separation"] for k, r in runs.items()},
            "information_flips": sum(p["picks"]["full"]["action"] != p["picks"]["no_info"]["action"]
                                     for p in runs["full"]["tactical"]["plans"]),
            "decisions": len(runs["full"]["tactical"]["plans"])}
+    tr = runs["full"]["traffic"]
+    blind = [t for t, seen in zip(tr["t"], tr["intruders"][0]["in_view"]) if not seen]
+    sure_at = t5["resolved"] if t5["resolved"] is not None else float("inf")
+    rep["full_blind_before_sure"] = sum(t <= sure_at for t in blind) / R.TRUTH_HZ
+    rep["full_blind_only_after"] = bool(blind) and min(blind) > sure_at
+    rep["rule_gave_more_room"] = rep["nearest"]["rule"] > rep["nearest"]["full"]
     main = next(m for m in moments if m["id"] == MAIN)
     event = bool(main["happened"] and holds(MAIN, runs, main["t"]) and t5["loses_sight"] is not None)
     if not main["happened"]:                                # fallback: the last frame
@@ -120,8 +138,13 @@ def assemble(runs):
     return doc
 
 
-def main():
+def main(what="record"):
     dest = os.path.join(DEST, SCENE + ".json")
+    if what == "describe":                                  # the flights stay as recorded
+        doc = R.read(dest)
+        doc["scene"] = describe(doc["runs"])
+        R.write(dest, doc)
+        return
     if os.path.exists(dest):
         sys.exit(f"{dest} exists: a scene is recorded once")
     dirty = _git("status", "--porcelain", "--", "python")
@@ -142,4 +165,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(*sys.argv[1:])

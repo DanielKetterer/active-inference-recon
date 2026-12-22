@@ -1404,3 +1404,15 @@ information term at work.
   agents, whether either lost separation, and in how many of the full
   agent's decisions the information term changed its pick.
 - One frame is one flight. How often is the ten-seed count.
+
+**Recorded Dec 22 2026: it happened as written.** The full agent is sure at 19 s
+with the intruder in view throughout; the rule turns away at 3 s and loses
+sight at 10.5 s, its best guess then 41% and wrong. Neither lost separation,
+and **the rule gave more room**, 3.3 km at the nearest against 2.7 km. After
+it was sure, the full agent also let the intruder out of view, for 4.5 s. The
+information term changed its pick in 4 of 27 decisions. The page says
+all of this except the 4 of 27, which is in the file.
+
+Recorded twice. The first recording gave the rule a plan risk of 0 where it
+had nothing tracked, instead of none. A field-by-field comparison of the two
+files shows only that and the commit differ.
