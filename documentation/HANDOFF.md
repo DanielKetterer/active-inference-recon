@@ -8,7 +8,7 @@ GPS-denied reconnaissance" (Dec 18 2026), a private Claude doc of Daniel's:
 https://claude.ai/artifact/L7iPUaob11u8kBNdKZxzN1. It is not in this
 repository, so open it (or ask Daniel for it) before starting a milestone;
 its N8 tests are copied into the checklist below. Every accepted departure
-from it is a lettered ruling, a to bn, in
+from it is a lettered ruling, a to bq, in
 [mathematical_model.md](mathematical_model.md) sec. 11. The spec wins unless
 a ruling says otherwise.
 
@@ -17,7 +17,7 @@ at https://danielketterer.github.io/recon/. Nothing is running and no branch
 is waiting. N5 found that at mission scale the planners beat the lawnmower
 safely, but valuing information and pricing risk under the covariance did not
 measurably help. N8 is on branch `n8-tactical`. The shared cost table and
-the 3-DOF model with height are built. Rulings be to bn are made.
+the 3-DOF model with height are built. Rulings be to bq are made.
 
 ## Start here
 
@@ -40,8 +40,7 @@ the 3-DOF model with height are built. Rulings be to bn are made.
    for the comparison with the 6-DOF model at both masses.
 6. **Then pre-register N8's hypotheses** (H8.x) before any comparison run,
    and follow the build order in "Now: N8". The statistics section is at the
-   end of `hypotheses.md`: seed counts are ruled (bn, 200 and 100); the margins,
-   the ablation's metric and the pilot gate wait for Daniel. The hypotheses, the
+   end of `hypotheses.md` and is fixed (rulings bn to bp). The hypotheses, the
    encounter set and the densities are not written.
 
 For a Claude session in the cloud: attach the repository with push access,
@@ -303,9 +302,8 @@ Pre-register N8's hypotheses so that a null is as reportable as a success.
 
 ### To settle while building (mine to propose, Daniel's to rule)
 
-- **Whose stake S?** Built with each agent's own; still Daniel's to rule. Each agent has its own (sec. 6), so full would price
-  hazards a little higher than goal-only. Either keep that, as time already
-  works, or give all agents one S so that comparisons isolate the belief.
+- **Whose stake S? Ruled (bq):** each agent's own. The tactical agents share
+  one mission planner, so N8's encounter comparison is not affected.
 - **The range gate.** Head on at cruise, two aircraft close at about 206
   m/s: 30 s of plan plus 2 km of separation is about 8 km, against a 10 km
   sensor. The gate may turn out to be "has a track". Measure the cost per

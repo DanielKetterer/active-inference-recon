@@ -587,7 +587,7 @@ the same event differently.
   the fixed point, over 20 maps, 3 fuel levels and 3 agents (180 cases), S is
   too high by at most 0.14 nats or 0.9%, which moves the threat price by
   under 0.006 nats/min.
-- As built, each agent uses its own S, as it already does for time. Full's
+- Each agent uses its own S (ruling bq), as it already does for time. Full's
   is the largest, since it also values information, so full pays slightly
   more per minute of threat than goal-only.
 - `hazards.pricing = "flat"` restores the prices N4 to N6 flew with. The
@@ -855,6 +855,9 @@ graduate-research entry.
 | bl | a traffic sensor of range and bearing | It measures no height, yet the tracker needs it: one of four intent modes is climb or descend, and separation has a vertical part | Add an elevation angle with the bearing's 1 deg noise. Not built yet |
 | bm | be: threats cost P(loss) x (A + S); am: cells inside a threat zone are charged the threat price | S is made of cell values that the price made from S lowers | Compute S once from cells charged at S = 0, then use it for every threat price (sec. 9, with the measured error). A root-finding version was built and dropped: it changed S by at most 0.9% |
 | bn | at least 50 seeds per primary cell | At 50, halving a 20% loss rate is detected in 32% of studies | 200 seeds for the encounter comparison (90%), 100 for the upward-link ablation (0.21 targets at 80% power). Reopened only if pilot timing puts the scored runs above 8 h on the laptop (`hypotheses.md`, "N8. Statistics") |
+| bo | cutting the upward link must worsen "at least one mission metric" | Choosing among five independent metrics afterwards passes a useless link about 12% of the time | One primary metric, named now: targets detected. The rest are descriptive |
+| bp | nothing on whether the encounter set is hard enough | A set the baselines already survive tests nothing | Each baseline must lose separation in at least 10% of pilot seeds. The pilot never looks at the full agent |
+| bq | be: S is "the planner's stake" | Each agent has its own S, or all share one | Each agent's own, as time is already priced. The tactical agents fly under one mission planner and so share its S; between mission agents, full pays slightly more per minute of threat than goal-only |
 
 Notes on be. S ran from 7.8 and 6.2 nats at takeoff to 0 before the return
 on two crossing missions (seeds 1001, 1002), so the price moves by about 15%

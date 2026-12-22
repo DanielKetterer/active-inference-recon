@@ -917,10 +917,12 @@ docstring; H4.6 stays a strict xfail at 3/10.
 
 ---
 
-## N8. Statistics (Dec 22 2026: seed counts ruled, the rest DRAFT)
+## N8. Statistics (fixed Dec 22 2026, before any N8 comparison code or run)
 
-**Ruled:** the seed counts, 200 and 100 (model sec. 11 bn). **Proposed, waiting
-for Daniel:** the margins, the ablation's one metric, the pilot gate.
+**Ruled** (model sec. 11): the seed counts, 200 and 100 (bn); the ablation's
+one metric (bo); the pilot gate (bp). The margins stand as drafted, 10 points
+and 0.25 targets: Daniel declined a rule that would have moved to 850 seeds
+and a 5-point margin if pilot timing allowed.
 
 How N8's comparisons will be scored. Written before any N8 comparison code or
 run exists. The hypotheses themselves (H8.x), the encounter set and the
@@ -930,7 +932,7 @@ be committed before any run. Seed counts and error rates below come from
 
 ### What changes from H5.9, and why
 
-| | H5.9 | N8, proposed | Why |
+| | H5.9 | N8 | Why |
 |---|---|---|---|
 | Seeds, encounter comparison | 50 | **200** (ruled) | At 50, halving a 20% loss rate is detected in 32% of studies; at 200, in 90% |
 | Seeds, upward-link ablation | (50) | **100** (ruled) | Detects 0.21 targets per mission with 80% power, against a median of 2 |
@@ -986,7 +988,7 @@ points** of loss rate, **0.25 targets** per mission.
 - **The upward-link test gets one named metric.** The spec says cutting the
   link must worsen "at least one mission metric". With five independent
   metrics to choose from, a link that does nothing would pass about 12% of
-  the time. Proposed primary: **targets detected**. Fuel margin looks natural
+  the time. Primary: **targets detected** (bo). Fuel margin looks natural
   but is a poor choice: agents spend fuel down to the reserve whatever
   happens (median margin 0.6 kg in H5.9), so a cost shows up as less
   searching. Every other metric is descriptive.
@@ -995,7 +997,7 @@ points** of loss rate, **0.25 targets** per mission.
 
 ### Gate: is the question being asked at all?
 
-On pilot seeds (1000 and up, never scored), each baseline must lose
+(Ruling bp.) On pilot seeds (1000 and up, never scored), each baseline must lose
 separation in at least 10% of seeds. Below that there is too little to
 improve on. The pilot reports the baselines only. The full agent's losses are
 not looked at until the scored run, so the encounter set cannot be tuned
