@@ -40,8 +40,10 @@ the 3-DOF model with height are built. Rulings be to bs are made.
    for the comparison with the 6-DOF model at both masses.
 6. **Then pre-register N8's hypotheses** (H8.x) before any comparison run,
    and follow the build order in "Now: N8". The statistics section is at the
-   end of `hypotheses.md` and is fixed (rulings bn to bp, br, bs). The hypotheses, the
-   encounter set and the densities are not written.
+   end of `hypotheses.md` and is fixed (rulings bn to bp, br, bs). H8.1 to H8.7 are
+   drafted after it; the encounter set (with the test for "forced"), the
+   fixture scene and the traffic densities are marked as gaps there, and two
+   proposed lines wait for Daniel.
 
 For a Claude session in the cloud: attach the repository with push access,
 then clone. Branches and `main` push from there; tags do not (they went

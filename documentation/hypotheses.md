@@ -1108,3 +1108,82 @@ and the information term is the only thing in G that rewards keeping the
 intruder in view. For Claude's: N5's information terms did not pay, and most
 encounters may keep the intruder in view whatever is chosen, which leaves the
 term nothing to change.
+
+---
+
+## N8. Hypotheses H8.1 to H8.7 (DRAFT, Dec 22 2026, before any N8 comparison code or run)
+
+Wording from the rulings so far. Fixed once the gaps marked **[GAP]** are
+filled and Daniel accepts the lines marked **[PROPOSED]**; both must happen
+before any scored run. Intervals, verdicts, margins and the no-peeking rule
+are those of "N8. Statistics".
+
+**Agents:** rule-based, most-likely-intent (MLI), no-information, full.
+**Loss** means a loss of separation somewhere in the seed, yes or no. Every
+difference is written so that positive is the predicted direction.
+
+| # | Status | Difference, paired by seed | Seeds | Prediction |
+|---|---|---|---|---|
+| H8.1 | spec, primary | loss: rule-based - full | 200 | positive |
+| H8.2 | spec, primary | loss: MLI - full | 200 | positive |
+| H8.3 | secondary | loss: MLI - no-information (the risk part) | 200 | positive |
+| H8.4 | secondary | loss: no-information - full (the information part) | 200 | positive |
+| H8.5 | secondary | H8.4 in the forced half; the same in the free half | 100, 100 | positive; null |
+| H8.6 | spec, primary | targets detected: link on - link cut | 100 | positive |
+| H8.7 | spec, fixture | "keep it in view" | 10 | see below |
+
+### Encounter comparison (H8.1 to H8.5)
+
+- **Encounter set [GAP]:** geometries, intent switching, the exact test for
+  "forced", and why intent uncertainty is large next to the separation (bk).
+- **Gate (bp):** each baseline loses separation in at least 10% of pilot
+  seeds. The baselines are rule-based and MLI.
+- **The spec's test passes** only if H8.1 and H8.2 are both supported.
+- H8.3 and H8.4 add up to H8.2's difference. If H8.2 is supported and neither
+  part is, the win is real and its source is unknown, and is reported so.
+- **H8.5's free half predicts a null.** It is met only by "null shown".
+  "Inconclusive" there does not meet it.
+- **The bet (br)** is H8.4's difference minus H8.3's, on all 200 seeds. It is
+  scored and reported, and is not a hypothesis.
+
+**No win without its price.** An agent that flees every encounter loses no
+separation and is useless. So each verdict on H8.1 to H8.5 is printed with
+the paired differences in path deviation and extra fuel beside it, with
+intervals. They do not change the verdict. A win that costs more deviation or
+fuel, interval excluding 0, is described as bought.
+
+### Upward link (H8.6)
+
+- Full agent in both arms. In the cut arm the mission level never receives
+  encounter costs and keeps its prior.
+- **Traffic densities by region [GAP]** (bi).
+- **Gate [PROPOSED]:** on pilot seeds, the two arms fly different tracks in at
+  least half the missions. The arms are identical until the link changes a
+  decision, so where the tracks never part the link did nothing and the
+  difference is 0 by construction. The pilot reports only whether tracks
+  part, never targets or any other outcome.
+- If the gate fails, H8.6 is reported as not testing its question, and the
+  spec test as open, not failed.
+
+### Fixture "keep it in view" (H8.7)
+
+- One fixed scene **[GAP]**, 10 seeds changing only sensor noise and
+  turbulence, scored by count as in N4.
+- **Prediction [PROPOSED]:** in at least 8 of 10, full keeps the intruder
+  inside the field of regard until its intent resolves, meaning the first
+  time one mode's probability reaches 0.9. In at least 8 of 10, rule-based
+  loses sight of it before then.
+- No-information flies the same scene, reported beside them. If it holds the
+  intruder in view as often as full does, the scene does not show the
+  information term at work, and the page must not say it does.
+- The scene is not tuned after a scored run (spec rule 8).
+
+### What each outcome would mean
+
+| Result | What may be claimed |
+|---|---|
+| H8.1, H8.2 and H8.4 supported | belief-aware planning prevents losses, and looking is part of why |
+| H8.1 and H8.2 supported, H8.4 null shown | risk over all intents does the work; the information term adds less than the margin |
+| H8.1 supported, H8.2 null shown | a model beats a fixed rule, and doubting the likeliest intent adds less than the margin |
+| H8.1 or H8.2 opposite | the full agent is worse than a simpler one; reported first, not last |
+| Any inconclusive | the difference is unresolved at these seeds, never "no effect" |
