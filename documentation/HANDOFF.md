@@ -18,8 +18,7 @@ is waiting. N5 found that at mission scale the planners beat the lawnmower
 safely, but valuing information and pricing risk under the covariance did not
 measurably help. N8 is on branch `n8-tactical`. The shared cost table,
 the 3-DOF model with height, the simulated traffic, its tracker, the tactical planner and the four agents
-are built. Rulings be to bz are made (bw a veto); cd and cf are accepted; ca, cb
-and cc are proposed.
+are built. Rulings be to bz are made (bw a veto); ca to cf are accepted.
 
 ## Start here
 
@@ -333,7 +332,7 @@ Pre-register N8's hypotheses so that a null is as reportable as a success.
    (`estimation/traffic_imm.py`, `Tracks`). A straight intruder's intent
    almost never reaches 0.9 (model sec. 5.3), so the ruling bu scene needs a
    turning one.
-3. **Done: tactical EFE** (`tactical/planner.py`; model sec. 7; proposed ca to
+3. **Done: tactical EFE** (`tactical/planner.py`; model sec. 7; rulings ca to
    cd) and **the four agents** (`tactical/agent.py`), flown by
    `sim/encounter.py`. The check owed in place of bw is done.
 4. **Speed, before the scored runs.** A decision takes 0.4 to 0.9 s on the

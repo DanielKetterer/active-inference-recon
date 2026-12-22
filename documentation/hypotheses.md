@@ -1253,3 +1253,23 @@ fuel, interval excluding 0, is described as bought.
   above stays as a diagnostic. In its place, a check on what matters: how
   often the planner picks a different plan on the tracker's belief than on
   the near-exact one.
+
+---
+
+## N8. Consistency test of the upward link (proposed cg, Dec 22 2026, written before the link's code)
+
+What the tactical level reports upward must be what was flown, and what the
+mission level charges must be what it expects to be billed.
+
+- **Report against flight.** Recompute each engagement's cost from the true
+  states with the shared table. The report, made from beliefs, must agree
+  within 10% or 0.1 nats, whichever is larger, except for the part that prices
+  a loss of separation: the agent reports its own probability of a loss, and
+  the truth is yes or no.
+- **Charge against bill.** With traffic drawn from the mission level's own
+  prior, the average charge for crossing a region equals the average cost
+  then incurred there, within 3 standard errors.
+- **The cut arm learns nothing.** Its belief is the prior at the end of the
+  mission, bit for bit.
+- **No traffic, no change.** With the link in place and no encounters, a mission
+  is flown exactly as before N8's link existed.

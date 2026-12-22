@@ -596,7 +596,7 @@ The price of a loss of separation is the shared table's (sec. 9).
 **Elevation (sec. 11 bl).** The sensor also measures elevation with the
 bearing's 1 deg noise. Range and bearing alone say nothing direct about z.
 
-**As built (`tactical/`, `sim/encounter.py`; rulings ca to cf proposed).**
+**As built (`tactical/`, `sim/encounter.py`; rulings ca to cf).**
 
 *Plans (ca).* Nine primitives, three segments, 729 plans less those the model
 of sec. 3.5 refuses. "Continue" flies the mission's path and rejoins it when
@@ -973,9 +973,9 @@ graduate-research entry.
 | bx | bk and bs: intent uncertainty large, half forced | Neither said how it is built | **Accepted Dec 22 2026.** The encounter set of sec. 5.3. The first version (loss share 0.25 to 0.75) was made harder: doing nothing lost only 28 to 32%, too little room below it. Changed before any agent existed |
 | by | bi: density differs by region | No values | **Accepted Dec 22 2026, as a guess** ("a stab in the dark ... reasonable on intuition"); the pilot checks it. 3 x 3 regions, 3 busy at 12 encounters per hour flown, the rest at 1 |
 | bz | bx keeps only encounters that hang on intent | A win there says nothing about ordinary traffic, or about needless dodging | **Accepted Dec 22 2026.** A diagnostic set, seeds 0 to 99, without that rule: descriptive, no verdict, cannot change one |
-| ca | nine kinds of segment, not defined further | Repeated climbs would stack; "continue" is undefined off the path | **Proposed.** Sec. 7, *Plans* |
-| cb | deviation with an allowance; extra fuel | No units, and a 30 s horizon rewards borrowing height or speed | **Proposed.** Sec. 7, *Costs*. The allowance is fixed for now; its link to fuel margin (sec. 9) comes with the upward link |
-| cc | I(mode; returns), 64 samples per mode | Up to 30 returns per plan is too many to score exactly | **Proposed.** Sec. 7, *Information* |
+| ca | nine kinds of segment, not defined further | Repeated climbs would stack; "continue" is undefined off the path | **Accepted Dec 22 2026.** Sec. 7, *Plans* |
+| cb | deviation with an allowance; extra fuel | No units, and a 30 s horizon rewards borrowing height or speed | **Accepted Dec 22 2026.** Sec. 7, *Costs*. The allowance is fixed for now; its link to fuel margin (sec. 9) comes with the upward link |
+| cc | I(mode; returns), 64 samples per mode | Up to 30 returns per plan is too many to score exactly | **Accepted Dec 22 2026.** Sec. 7, *Information* |
 | cd | nothing on near ties, or on the rule's range | The planner chattered between equal plans | **Accepted Dec 22 2026, as guesses.** Sec. 7, *Choice* |
 | cf | a "keep it in view" fixture | No scene given | **Accepted Dec 22 2026, with its limit stated.** `experiments/n8_scene.py`. Passes bu, but does not show the information term at work (`hypotheses.md`, H8.7) |
 
