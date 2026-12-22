@@ -102,10 +102,11 @@ class TrafficRecorder:
         live, ref = list(agent.tracks.live.values()), agent.ref
         out = {"t": _r(t, 2), "action": int(agent.prim), "flying": int(flying), "n_plans": 0,
                "chosen": None, "top": [], "picks": {k: {"action": CONTINUE} for k in MODES}}
-        risk = {"t": out["t"], "hold": 0.0, "chosen": 0.0}
+        scores = agent.mode in ("full", "no_info", "mli")          # the rule scores nothing
+        risk = {"t": out["t"], "hold": 0.0, "chosen": 0.0 if scores else None}
         if not live:
             return out, risk
-        own = agent.last if agent.mode in ("full", "no_info", "mli") else None
+        own = agent.last if scores else None
         full = own if agent.mode == "full" else self.planner.evaluate(s, ref, live, "full")
         margin = self.cfg.tactical.commit_margin
 
@@ -130,8 +131,6 @@ class TrafficRecorder:
             out["chosen"] = self._plan(own, own["G"], own["best"])
             out["top"] = [self._plan(own, own["G"], i) for i in order]
             risk["chosen"] = out["chosen"]["p_loss"]
-        else:                                            # the rule scores nothing
-            risk["chosen"] = None
         return out, risk
 
     # ---------------------------------------------------------------- run
