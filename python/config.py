@@ -259,6 +259,8 @@ class Sensors:
     camera_look_interval: float = _p(5.0, "s", assumed=(2.0, 10.0))
     traffic_range_std: float = _p(50.0, "m", setting="spec, Sensors table")
     traffic_bearing_std: float = _p(1 * DEG, "rad", setting="spec, Sensors table")
+    traffic_elevation_std: float = _p(1 * DEG, "rad", setting="sec. 11 bl (ruled Dec 22 "
+                                      "2026): the spec's sensor has no height")
     traffic_max_range: float = _p(10000.0, "m", setting="spec, Sensors table")
     traffic_half_fov: float = _p(110 * DEG, "rad", setting="spec, Sensors table")
     traffic_rate: float = _p(1.0, "Hz", setting="spec, Sensors table")
@@ -481,6 +483,31 @@ class Hazards:
                                 "near misses, not a collision probability")
 
 
+# --------------------------------------------------------------- traffic IMM
+@dataclass
+class Traffic:
+    """N8: the tracker's motion model of an intruder (model sec. 5.3)."""
+    turn_rate: float = _p(3 * DEG, "rad/s", assumed=(1.5 * DEG, 4 * DEG),
+                          note="omega_0 of the two turn modes; 3 deg/s is a common "
+                               "standard-rate turn")
+    accel_noise: float = _p(0.5, "m/s^1.5", assumed=(0.1, 2.0),
+                            note="white horizontal acceleration, every mode")
+    vz_tau: float = _p(5.0, "s", assumed=(2.0, 15.0),
+                       note="time constant of vertical speed, every mode")
+    vz_level_std: float = _p(0.5, "m/s", assumed=(0.1, 1.5),
+                             note="stationary vertical speed in the three level modes")
+    vz_climb_std: float = _p(8.0, "m/s", assumed=(4.0, 15.0),
+                             note="stationary vertical speed in the climb-or-descend mode: "
+                                  "one mode covers both signs")
+    sojourn: float = _p(40.0, "s", assumed=(20.0, 120.0),
+                        note="expected time in a mode, the minimum dwell included")
+    init_speed_std: float = _p(70.0, "m/s", assumed=(40.0, 120.0),
+                               note="per horizontal axis, before the second return")
+    init_vz_std: float = _p(5.0, "m/s", assumed=(2.0, 10.0))
+    gate: float = _p(16.27, "", assumed=(11.34, 21.11),
+                     note="squared Mahalanobis gate, 3 degrees of freedom: 99.9%")
+
+
 @dataclass
 class Tactical:
     decision_period: float = _p(1.5, "s", setting="spec, Tactical (1 to 2 s)")
@@ -654,6 +681,7 @@ class Config:
     nav: NavFilter = field(default_factory=NavFilter)
     mission: Mission = field(default_factory=Mission)
     hazards: Hazards = field(default_factory=Hazards)
+    traffic: Traffic = field(default_factory=Traffic)
     tactical: Tactical = field(default_factory=Tactical)
     reflex: Reflex = field(default_factory=Reflex)
     sixdof: SixDOF = field(default_factory=SixDOF)

@@ -426,7 +426,7 @@ information. The expected information of a planned look is the mutual
 information I(o; cells). It equals the KL averaged over both outcomes, to
 1e-9 in the tests, and it is the IG_search term of sec. 6.
 
-### 5.3 Traffic IMM (N8)
+### 5.3 Traffic IMM (N8; the filter is built, the traffic truth is not)
 
 Each intruder has state [x, y, z, v_x, v_y, v_z]. There are four modes:
 constant velocity, coordinated turn left at +omega_0, coordinated turn
@@ -434,6 +434,27 @@ right at -omega_0, and a climb or descent mode with v_z driven. The truth
 switches modes as a Markov chain with a minimum dwell. The IMM's transition
 matrix is the one-step equivalent of that chain, with the dwell
 approximated by the expected sojourn. Association is gated nearest-neighbor.
+
+**As built (`estimation/traffic_imm.py`, parameters in `config.Traffic`).** A
+return (range, bearing, elevation) becomes a position with its linearized
+covariance, so each mode is linear and Gaussian and the IMM's only
+approximation is its merging. Vertical speed is a first-order Gauss-Markov
+process in every mode, 0.5 m/s wide in the level modes and 8 m/s in the
+climb-or-descend mode, which covers both signs. The observer's own position
+and heading errors are not in the track's covariance yet.
+
+**How fast intent settles** (`tools/n8_measurements.py intent`: one held
+intent, still observer, 100 seeds; share whose probability reaches 0.9
+within 30 s):
+
+| True intent | 2 km | 4 km | 8 km | Median time |
+|---|---|---|---|---|
+| left or right turn | 100% | 99 to 100% | 96 to 97% | 13 to 18 s |
+| climb or descend, 10 m/s | 78% | 40% | 7% | 15 s, 56 s, over 60 s |
+| straight | 4% | 0% | 0% | over 60 s |
+
+A straight intruder almost never settles: the climb mode also allows a
+vertical speed near 0, and 1 deg of elevation noise cannot rule it out.
 
 ### 5.4 Hazard beliefs (N9)
 
@@ -901,6 +922,7 @@ Measurements behind be, bg and bh: `tools/n8_measurements.py`.
 | N5 sweeps: crossing family geometry, budget, cells, bootstrap (ruling ak) | `test_n5_sweep.py` | passing |
 | Goto guidance reaches a target inside its turning circle in still air, C equal to Python (ruling al) | `test_n4_planner.py` | passing |
 | N8: scaled prices equal the flat ones at S = 0; each agent pays its own stake's price; one stake prices plans, V_togo and the shadow price; one-pass stake within 2% of the self-consistent one (rulings be, bm) | `test_n8_costs.py`, `tools/n8_mutants.py` | passing |
+| N8 spec test 1: IMM against enumeration, 8 returns (ruling bv). Also mixing moments, conversion, association, clear intents | `test_n8_imm.py`, `tools/n8_mutants.py` | passing (mean 0.0001, worst 0.004), but the spec test as registered is weak |
 | N9 and the rest of N8 | per milestone | to come |
 | N6: recording changes nothing; round trip; stream rates; sparse map equals the agent's; terms make G; reader refuses unknown versions | `test_n6_replay.py` | passing |
 | N6: recorded scenes are the registered flights; every button's frame meets its predicate and nearby frames do not; size | `test_n6_scenes.py` | passing |

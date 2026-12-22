@@ -2,6 +2,7 @@
 
     python ../tools/n8_measurements.py climb    # altitude steps on the 6-DOF model (seconds)
     python ../tools/n8_measurements.py stake    # the planner's stake S over two missions (minutes)
+    python ../tools/n8_measurements.py intent   # how long the tracker takes to settle on an intent (a minute)
 """
 import math
 import os
@@ -71,5 +72,41 @@ def stake():
               ", ".join(f"{a:.0f}: {s:.1f}" for a, s in list(zip(t, log))[::max(1, len(t) // 10)]))
 
 
+def intent():
+    """An intruder holding one intent at 90 m/s (10 m/s climb), sensor noise as
+    configured, observer still. Time until that intent's probability first
+    reaches 0.9, 100 seeds."""
+    from estimation.traffic_imm import MODES, TrafficIMM, to_position
+    cfg = Config()
+    s, w = cfg.sensors, cfg.traffic.turn_rate
+    for km in (2, 4, 8):
+        for mode, name in enumerate(MODES):
+            hit = np.full(100, np.inf)
+            for seed in range(100):
+                g = np.random.default_rng(seed)
+                psi, pos, f = g.uniform(-3, 3), np.array([km * 1000.0, 0, 0]), None
+                for k in range(601):
+                    if k % 10 == 0:
+                        r, n = np.linalg.norm(pos), g.normal(size=3)
+                        z = to_position(cfg, {
+                            "range": r + n[0] * s.traffic_range_std,
+                            "bearing": math.atan2(pos[1], pos[0]) + n[1] * s.traffic_bearing_std,
+                            "elevation": math.asin(pos[2] / r) + n[2] * s.traffic_elevation_std},
+                            np.zeros(3), 0.0)
+                        if f is None:
+                            f = TrafficIMM(*z, cfg=cfg)
+                        else:
+                            f.predict(1.0)
+                            f.update(*z)
+                        if f.mu[mode] >= 0.9:
+                            hit[seed] = k / 10
+                            break
+                    psi += 0.1 * (w, -w)[mode - 1] if mode in (1, 2) else 0.0
+                    pos = pos + 0.1 * np.array([90 * math.cos(psi), 90 * math.sin(psi),
+                                                10.0 * (mode == 3)])
+            print(f"{km} km {name:9s} settled within 30 s {np.mean(hit <= 30):4.0%}, within 60 s "
+                  f"{np.mean(hit <= 60):4.0%}, median {np.median(hit):.1f} s")
+
+
 if __name__ == "__main__":
-    {"climb": climb, "stake": stake}[sys.argv[1]]()
+    {"climb": climb, "intent": intent, "stake": stake}[sys.argv[1]]()

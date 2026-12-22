@@ -10,6 +10,7 @@ import subprocess
 import sys
 
 COSTS = "tests/test_n8_costs.py"
+IMM = "tests/test_n8_imm.py"
 MUTANTS = {
     # the shared cost table (rulings be, bm)
     "aircraft left out of the price": ("config.py",
@@ -36,6 +37,22 @@ MUTANTS = {
         "cells_and_plans"),
     "replay prices the mean exposure at CE's stake": ("interface/replay.py",
         'T["ce"]["c_threat"] * (own / ce)', 'T["ce"]["c_threat"]', COSTS, "replay"),
+    # the tracker (ruling bv and the tests beside it)
+    "filters not mixed": ("estimation/traffic_imm.py",
+        "m0 = w.T @ self.m", "m0 = self.m.copy()", IMM, "mixing"),
+    "spread of the merged means dropped": ("estimation/traffic_imm.py",
+        ' + np.einsum("ij,ija,ijb->jab", w, d, d)', "", IMM, "mixing"),
+    "intent switching ignored": ("estimation/traffic_imm.py",
+        "self.mu, self.t = cbar, self.t + dt", "self.mu, self.t = self.mu, self.t + dt",
+        IMM, "missed or mixing"),
+    "left and right swapped": ("estimation/traffic_imm.py",
+        "(0.0, tr.turn_rate, -tr.turn_rate, 0.0)", "(0.0, -tr.turn_rate, tr.turn_rate, 0.0)",
+        IMM, "recognised"),
+    "elevation ignored": ("estimation/traffic_imm.py",
+        'ret["range"], own_psi + ret["bearing"], ret["elevation"]',
+        'ret["range"], own_psi + ret["bearing"], 0.0', IMM, "conversion"),
+    "association takes the first return, not the nearest": ("estimation/traffic_imm.py",
+        "pairs = sorted((d, i, k)", "pairs = sorted((0 * d, i, k)", IMM, "association"),
 }
 
 

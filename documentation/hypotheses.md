@@ -1205,3 +1205,24 @@ fuel, interval excluding 0, is described as bought.
   largest is at most 0.15.
 - **Reported, not scored:** the same with switches four times as frequent,
   where merging should hurt more.
+
+### Result, N8 tracker test (Dec 22 2026; `python/tests/test_n8_imm.py`)
+
+- **Passes as registered:** mean error 0.0001 (limit 0.05), largest 0.0038
+  (limit 0.15). With switches four times as frequent, 0.0003 and 0.0048.
+- **The registered test is weak, and the pass means little.** After 8 returns
+  the exact answer's top intent averages 0.35, where 0.25 is a blind guess,
+  so there is almost nothing to get wrong. Three of four deliberate defects
+  pass it too: no mixing, dropped spread, ignored switching. Only swapping
+  left and right fails. Unit tests now catch all four.
+- **On 30 s tracks (31 returns, 50 tracks, not registered) the mean passes and
+  the largest does not:** 0.012 and 0.21. Errors pass 0.15 at 3 of 1,550
+  returns, on 3 tracks. 4^31 sequences cannot be enumerated, so the reference
+  merges only sequences that agree on their last 6 modes. Two depths of it
+  agree to 0.03, which does not change the outcome. The top intent averages
+  0.71 at the end.
+- **Consequence for ruling bu.** Turns reach 0.9 in 13 to 18 s; a straight
+  intruder almost never does (model sec. 5.3). The "keep it in view" scene
+  needs a turning intruder, or "resolved" never happens.
+- **Open for Daniel:** whether the 30 s test joins the registered one, and at
+  what limits. The limits above were not changed after seeing this.
