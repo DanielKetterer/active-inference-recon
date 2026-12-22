@@ -862,6 +862,7 @@ graduate-research entry.
 | bs | nothing on how often keeping sight and turning away conflict | The information term can only matter where they do, so the encounter mix alone could decide whether it pays | Half the encounters force that choice, by generated geometry, fixed before any run; the two halves are also reported separately |
 | bt | cutting the upward link must worsen a mission metric | A link that never changes a decision gives a difference of 0 by construction, which would read as a link that does not help | On pilot seeds the two arms must fly different tracks in at least half the missions, or the test is reported as open. The pilot sees only whether tracks part |
 | bu | the full agent holds the intruder in view "until intent resolves" | No number for "resolves", nor for how often | Resolved: one mode's probability first reaches 0.9. Full keeps sight until then in at least 8 of 10 seeds; rule-based loses it before then in at least 8 of 10 |
+| bv | IMM mode probabilities match a brute-force enumeration; ruling i: "uses a tolerance" | The tolerance was never given a number | Mean error at most 0.05, largest at most 0.15 (test setup in `hypotheses.md`, "N8. Tracker test"). A failure is reported, not loosened |
 
 Notes on be. S ran from 7.8 and 6.2 nats at takeoff to 0 before the return
 on two crossing missions (seeds 1001, 1002), so the price moves by about 15%

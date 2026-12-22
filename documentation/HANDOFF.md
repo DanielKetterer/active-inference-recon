@@ -8,7 +8,7 @@ GPS-denied reconnaissance" (Dec 18 2026), a private Claude doc of Daniel's:
 https://claude.ai/artifact/L7iPUaob11u8kBNdKZxzN1. It is not in this
 repository, so open it (or ask Daniel for it) before starting a milestone;
 its N8 tests are copied into the checklist below. Every accepted departure
-from it is a lettered ruling, a to bu, in
+from it is a lettered ruling, a to bv, in
 [mathematical_model.md](mathematical_model.md) sec. 11. The spec wins unless
 a ruling says otherwise.
 
@@ -17,7 +17,7 @@ at https://danielketterer.github.io/recon/. Nothing is running and no branch
 is waiting. N5 found that at mission scale the planners beat the lawnmower
 safely, but valuing information and pricing risk under the covariance did not
 measurably help. N8 is on branch `n8-tactical`. The shared cost table and
-the 3-DOF model with height are built. Rulings be to bu are made.
+the 3-DOF model with height are built. Rulings be to bv are made.
 
 ## Start here
 

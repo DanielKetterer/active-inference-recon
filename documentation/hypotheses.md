@@ -1186,3 +1186,22 @@ fuel, interval excluding 0, is described as bought.
 | H8.1 supported, H8.2 null shown | a model beats a fixed rule, and doubting the likeliest intent adds less than the margin |
 | H8.1 or H8.2 opposite | the full agent is worse than a simpler one; reported first, not last |
 | Any inconclusive | the difference is unresolved at these seeds, never "no effect" |
+
+---
+
+## N8. Tracker test (ruling bv, Dec 22 2026, written before any tracker code)
+
+- **Exact answer.** Given a mode sequence the model is linear and Gaussian, so
+  one Kalman filter per sequence, weighted by its likelihood and its Markov
+  probability, gives the exact intent probabilities. All 4^k sequences are
+  kept at return k.
+- **Tracks.** 50, seed 0, 8 returns each, 1 s apart (65,536 sequences at the
+  end). Drawn from the tracker's own model: starting mode uniform over the
+  four, switches from its transition matrix, start 2 to 6 km away at any
+  bearing. So the test measures the IMM's merging, not whether its model fits
+  real traffic.
+- **Error at one return:** the largest of the four intents' absolute errors.
+- **Pass:** the mean over all tracks and returns is at most 0.05, and the
+  largest is at most 0.15.
+- **Reported, not scored:** the same with switches four times as frequent,
+  where merging should hurt more.
