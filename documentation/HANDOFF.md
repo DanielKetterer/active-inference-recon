@@ -8,7 +8,7 @@ GPS-denied reconnaissance" (Dec 18 2026), a private Claude doc of Daniel's:
 https://claude.ai/artifact/L7iPUaob11u8kBNdKZxzN1. It is not in this
 repository, so open it (or ask Daniel for it) before starting a milestone;
 its N8 tests are copied into the checklist below. Every accepted departure
-from it is a lettered ruling, a to bm, in
+from it is a lettered ruling, a to bn, in
 [mathematical_model.md](mathematical_model.md) sec. 11. The spec wins unless
 a ruling says otherwise.
 
@@ -17,7 +17,7 @@ at https://danielketterer.github.io/recon/. Nothing is running and no branch
 is waiting. N5 found that at mission scale the planners beat the lawnmower
 safely, but valuing information and pricing risk under the covariance did not
 measurably help. N8 is on branch `n8-tactical`. The shared cost table and
-the 3-DOF model with height are built. Rulings be to bm are made.
+the 3-DOF model with height are built. Rulings be to bn are made.
 
 ## Start here
 
@@ -39,8 +39,9 @@ the 3-DOF model with height are built. Rulings be to bm are made.
    `aircraft/guidance_height.py`, `tests/test_n8_height.py` and model sec. 3.5
    for the comparison with the 6-DOF model at both masses.
 6. **Then pre-register N8's hypotheses** (H8.x) before any comparison run,
-   and follow the build order in "Now: N8". The statistics section is drafted
-   at the end of `hypotheses.md`, for Daniel to rule on; the hypotheses, the
+   and follow the build order in "Now: N8". The statistics section is at the
+   end of `hypotheses.md`: seed counts are ruled (bn, 200 and 100); the margins,
+   the ablation's metric and the pilot gate wait for Daniel. The hypotheses, the
    encounter set and the densities are not written.
 
 For a Claude session in the cloud: attach the repository with push access,

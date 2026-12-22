@@ -917,7 +917,10 @@ docstring; H4.6 stays a strict xfail at 3/10.
 
 ---
 
-## N8. Statistics (DRAFT, Dec 22 2026: proposed, not fixed until Daniel rules)
+## N8. Statistics (Dec 22 2026: seed counts ruled, the rest DRAFT)
+
+**Ruled:** the seed counts, 200 and 100 (model sec. 11 bn). **Proposed, waiting
+for Daniel:** the margins, the ablation's one metric, the pilot gate.
 
 How N8's comparisons will be scored. Written before any N8 comparison code or
 run exists. The hypotheses themselves (H8.x), the encounter set and the
@@ -929,10 +932,16 @@ be committed before any run. Seed counts and error rates below come from
 
 | | H5.9 | N8, proposed | Why |
 |---|---|---|---|
-| Seeds, encounter comparison | 50 | **200** | At 50, halving a 20% loss rate is detected in 32% of studies; at 200, in 90% |
-| Seeds, upward-link ablation | (50) | **100** | Detects 0.21 targets per mission with 80% power, against a median of 2 |
+| Seeds, encounter comparison | 50 | **200** (ruled) | At 50, halving a 20% loss rate is detected in 32% of studies; at 200, in 90% |
+| Seeds, upward-link ablation | (50) | **100** (ruled) | Detects 0.21 targets per mission with 80% power, against a median of 2 |
 | No seed differs between agents | interval [0, 0] | **exact bound** | [0, 0] claims certainty the data do not have |
 | Verdicts | three | **four, with "null shown"** | A null needs its own test to be as reportable as a success |
+
+**Seeds (ruled, bn).** 0 to 199 for the encounter comparison, 0 to 99 for the
+ablation. Daniel weighed 100 and 50 and kept the larger counts for their
+power. Pilot runs are timed. If the timing puts the scored runs above 8 hours
+on the laptop (4 processes), Daniel decides the counts again before anything
+is scored, from run time alone.
 
 ### Unit, pairing and outcome
 

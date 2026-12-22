@@ -854,6 +854,7 @@ graduate-research entry.
 |---|---|---|---|
 | bl | a traffic sensor of range and bearing | It measures no height, yet the tracker needs it: one of four intent modes is climb or descend, and separation has a vertical part | Add an elevation angle with the bearing's 1 deg noise. Not built yet |
 | bm | be: threats cost P(loss) x (A + S); am: cells inside a threat zone are charged the threat price | S is made of cell values that the price made from S lowers | Compute S once from cells charged at S = 0, then use it for every threat price (sec. 9, with the measured error). A root-finding version was built and dropped: it changed S by at most 0.9% |
+| bn | at least 50 seeds per primary cell | At 50, halving a 20% loss rate is detected in 32% of studies | 200 seeds for the encounter comparison (90%), 100 for the upward-link ablation (0.21 targets at 80% power). Reopened only if pilot timing puts the scored runs above 8 h on the laptop (`hypotheses.md`, "N8. Statistics") |
 
 Notes on be. S ran from 7.8 and 6.2 nats at takeoff to 0 before the return
 on two crossing missions (seeds 1001, 1002), so the price moves by about 15%
