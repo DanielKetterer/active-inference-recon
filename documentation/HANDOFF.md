@@ -8,7 +8,7 @@ GPS-denied reconnaissance" (Dec 18 2026), a private Claude doc of Daniel's:
 https://claude.ai/artifact/L7iPUaob11u8kBNdKZxzN1. It is not in this
 repository, so open it (or ask Daniel for it) before starting a milestone;
 its N8 tests are copied into the checklist below. Every accepted departure
-from it is a lettered ruling, a to bs, in
+from it is a lettered ruling, a to bu, in
 [mathematical_model.md](mathematical_model.md) sec. 11. The spec wins unless
 a ruling says otherwise.
 
@@ -17,7 +17,7 @@ at https://danielketterer.github.io/recon/. Nothing is running and no branch
 is waiting. N5 found that at mission scale the planners beat the lawnmower
 safely, but valuing information and pricing risk under the covariance did not
 measurably help. N8 is on branch `n8-tactical`. The shared cost table and
-the 3-DOF model with height are built. Rulings be to bs are made.
+the 3-DOF model with height are built. Rulings be to bu are made.
 
 ## Start here
 
@@ -42,8 +42,7 @@ the 3-DOF model with height are built. Rulings be to bs are made.
    and follow the build order in "Now: N8". The statistics section is at the
    end of `hypotheses.md` and is fixed (rulings bn to bp, br, bs). H8.1 to H8.7 are
    drafted after it; the encounter set (with the test for "forced"), the
-   fixture scene and the traffic densities are marked as gaps there, and two
-   proposed lines wait for Daniel.
+   fixture scene and the traffic densities are marked as gaps there.
 
 For a Claude session in the cloud: attach the repository with push access,
 then clone. Branches and `main` push from there; tags do not (they went

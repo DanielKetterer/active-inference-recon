@@ -1113,9 +1113,8 @@ term nothing to change.
 
 ## N8. Hypotheses H8.1 to H8.7 (DRAFT, Dec 22 2026, before any N8 comparison code or run)
 
-Wording from the rulings so far. Fixed once the gaps marked **[GAP]** are
-filled and Daniel accepts the lines marked **[PROPOSED]**; both must happen
-before any scored run. Intervals, verdicts, margins and the no-peeking rule
+Wording from the rulings so far. Fixed once the three gaps marked **[GAP]**
+are filled, which must happen before any scored run. Intervals, verdicts, margins and the no-peeking rule
 are those of "N8. Statistics".
 
 **Agents:** rule-based, most-likely-intent (MLI), no-information, full.
@@ -1157,7 +1156,7 @@ fuel, interval excluding 0, is described as bought.
 - Full agent in both arms. In the cut arm the mission level never receives
   encounter costs and keeps its prior.
 - **Traffic densities by region [GAP]** (bi).
-- **Gate [PROPOSED]:** on pilot seeds, the two arms fly different tracks in at
+- **Gate (bt):** on pilot seeds, the two arms fly different tracks in at
   least half the missions. The arms are identical until the link changes a
   decision, so where the tracks never part the link did nothing and the
   difference is 0 by construction. The pilot reports only whether tracks
@@ -1169,7 +1168,7 @@ fuel, interval excluding 0, is described as bought.
 
 - One fixed scene **[GAP]**, 10 seeds changing only sensor noise and
   turbulence, scored by count as in N4.
-- **Prediction [PROPOSED]:** in at least 8 of 10, full keeps the intruder
+- **Prediction (bu):** in at least 8 of 10, full keeps the intruder
   inside the field of regard until its intent resolves, meaning the first
   time one mode's probability reaches 0.9. In at least 8 of 10, rule-based
   loses sight of it before then.
