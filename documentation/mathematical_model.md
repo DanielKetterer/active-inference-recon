@@ -426,7 +426,7 @@ information. The expected information of a planned look is the mutual
 information I(o; cells). It equals the KL averaged over both outcomes, to
 1e-9 in the tests, and it is the IG_search term of sec. 6.
 
-### 5.3 Traffic IMM (N8; the filter is built, the traffic truth is not)
+### 5.3 Traffic and its IMM (N8, as built)
 
 Each intruder has state [x, y, z, v_x, v_y, v_z]. There are four modes:
 constant velocity, coordinated turn left at +omega_0, coordinated turn
@@ -440,8 +440,45 @@ return (range, bearing, elevation) becomes a position with its linearized
 covariance, so each mode is linear and Gaussian and the IMM's only
 approximation is its merging. Vertical speed is a first-order Gauss-Markov
 process in every mode, 0.5 m/s wide in the level modes and 8 m/s in the
-climb-or-descend mode, which covers both signs. The observer's own position
-and heading errors are not in the track's covariance yet.
+climb-or-descend mode, which covers both signs. The agent's heading
+uncertainty is added to the bearing's. Its position uncertainty is not: it
+moves the aircraft and every track together, and separation keeps none of it.
+An unclaimed return starts a track (the sensor has no false alarms); a track
+with no return for 20 s is dropped, and is carried on prediction until then.
+
+**Traffic truth (`world/traffic.py`, `config.Encounters`).** An intruder holds
+an intent for 20 s plus an exponential remainder (mean 40 s in all), then
+switches to another at random. Turns are 3 deg/s, climbs and descents 10 m/s
+with a 3 s lag. Wind on traffic is left out.
+
+**The encounter set (proposed bx).** One intruder per seed, drawn by rejection
+relative to an aircraft holding course at cruise. Kept if:
+
+- it starts in view, and no intent loses separation in the first 20 s;
+- between 0.375 and 0.625 of the intents, held for 60 s, would lose
+  separation (climb and descend count half each): as near a coin flip on
+  intent as five futures allow (bk);
+- **forced or free (bs):** the aircraft turns away from the intruder's side at
+  standard bank for 30 s while the intruder flies straight. If the intruder
+  leaves the +/-110 deg field of regard on the way, the encounter is forced.
+  Even seeds are forced, odd seeds free.
+
+**Traffic by region (proposed by).** The area is 3 x 3 regions of 20 km. Three,
+drawn by seed, are busy: 12 encounters per hour flown there, against 1
+elsewhere, which is also the mission level's prior mean. Arrivals come from
+the same generator, at most 3 intruders live at once.
+
+**What it gives** (`python -m demos.demo_n8_traffic`, 200 encounters, aircraft
+holding course):
+
+- Separation is lost in 49% (forced 55%, free 43%).
+- Tracker on this traffic, whose dwell and climb lag its model lacks: median
+  position error 40 m, mean normalized square 3.17 against 3 for an exact
+  model, a single track 98% of the time.
+- The top intent's probability averages 0.40 at 10 s, 0.74 at 20 s and 0.76 at
+  30 s; it is at least 0.9 in 24% of encounters at 30 s.
+- Free encounters start within about 20 deg of the nose, forced ones mostly
+  off to a side. So the halves differ in geometry as well as in the label.
 
 **How fast intent settles** (`tools/n8_measurements.py intent`: one held
 intent, still observer, 100 seeds; share whose probability reaches 0.9
@@ -884,6 +921,9 @@ graduate-research entry.
 | bt | cutting the upward link must worsen a mission metric | A link that never changes a decision gives a difference of 0 by construction, which would read as a link that does not help | On pilot seeds the two arms must fly different tracks in at least half the missions, or the test is reported as open. The pilot sees only whether tracks part |
 | bu | the full agent holds the intruder in view "until intent resolves" | No number for "resolves", nor for how often | Resolved: one mode's probability first reaches 0.9. Full keeps sight until then in at least 8 of 10 seeds; rule-based loses it before then in at least 8 of 10 |
 | bv | IMM mode probabilities match a brute-force enumeration; ruling i: "uses a tolerance" | The tolerance was never given a number | Mean error at most 0.05, largest at most 0.15 (test setup in `hypotheses.md`, "N8. Tracker test"). A failure is reported, not loosened |
+| bw | bv's test covers 8 returns | 8 s hardly separates the intents, so the test is weak | **Proposed.** The 30 s test joins it at the same limits. It fails (mean 0.012, largest 0.21) and stands as a recorded failure |
+| bx | bk and bs: intent uncertainty large, half forced | Neither said how it is built | **Proposed.** The encounter set of sec. 5.3. The first version (loss share 0.25 to 0.75) was made harder: doing nothing lost only 28 to 32%, too little room below it. Changed before any agent existed |
+| by | bi: density differs by region | No values | **Proposed.** 3 x 3 regions, 3 busy at 12 encounters per hour flown, the rest at 1 |
 
 Notes on be. S ran from 7.8 and 6.2 nats at takeoff to 0 before the return
 on two crossing missions (seeds 1001, 1002), so the price moves by about 15%
@@ -922,7 +962,9 @@ Measurements behind be, bg and bh: `tools/n8_measurements.py`.
 | N5 sweeps: crossing family geometry, budget, cells, bootstrap (ruling ak) | `test_n5_sweep.py` | passing |
 | Goto guidance reaches a target inside its turning circle in still air, C equal to Python (ruling al) | `test_n4_planner.py` | passing |
 | N8: scaled prices equal the flat ones at S = 0; each agent pays its own stake's price; one stake prices plans, V_togo and the shadow price; one-pass stake within 2% of the self-consistent one (rulings be, bm) | `test_n8_costs.py`, `tools/n8_mutants.py` | passing |
-| N8 spec test 1: IMM against enumeration, 8 returns (ruling bv). Also mixing moments, conversion, association, clear intents | `test_n8_imm.py`, `tools/n8_mutants.py` | passing (mean 0.0001, worst 0.004), but the spec test as registered is weak |
+| N8 spec test 1: IMM against enumeration, 8 returns (ruling bv). Also mixing moments, conversion, association, clear intents | `test_n8_imm.py`, `tools/n8_mutants.py` | passing (mean 0.0001, worst 0.004), but weak |
+| N8 spec test 1 over 30 s, same limits (proposed bw) | `test_n8_imm.py` (slow) | **fails, reported** (mean 0.012, worst 0.21), strict xfail |
+| N8 traffic: dwell and flight of an intent; the outcome hangs on intent; forced labels against a flown turn and the sensor; rates by region; paired arms; tracks started, kept and dropped | `test_n8_traffic.py`, `tools/n8_mutants.py` | passing |
 | N9 and the rest of N8 | per milestone | to come |
 | N6: recording changes nothing; round trip; stream rates; sparse map equals the agent's; terms make G; reader refuses unknown versions | `test_n6_replay.py` | passing |
 | N6: recorded scenes are the registered flights; every button's frame meets its predicate and nearby frames do not; size | `test_n6_scenes.py` | passing |

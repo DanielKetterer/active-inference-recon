@@ -11,6 +11,7 @@ import sys
 
 COSTS = "tests/test_n8_costs.py"
 IMM = "tests/test_n8_imm.py"
+TRAFFIC = "tests/test_n8_traffic.py"
 MUTANTS = {
     # the shared cost table (rulings be, bm)
     "aircraft left out of the price": ("config.py",
@@ -53,6 +54,30 @@ MUTANTS = {
         'ret["range"], own_psi + ret["bearing"], 0.0', IMM, "conversion"),
     "association takes the first return, not the nearest": ("estimation/traffic_imm.py",
         "pairs = sorted((d, i, k)", "pairs = sorted((0 * d, i, k)", IMM, "association"),
+    # simulated traffic and the encounter set (proposed bx, by)
+    "no minimum dwell": ("world/traffic.py",
+        "self.left = lo + self.rng", "self.left = 0 * lo + self.rng", TRAFFIC, "dwell"),
+    "a turn flown the wrong way": ("world/traffic.py",
+        "w = {LEFT: 1, RIGHT: -1}.get(self.intent, 0)", "w = {LEFT: -1, RIGHT: 1}.get(self.intent, 0)",
+        TRAFFIC, "flies_the_intent"),
+    "encounters where the intent does not matter": ("world/traffic.py",
+        "        & (share >= e.loss_share[0]) & (share <= e.loss_share[1])", "        & (share >= 0)",
+        TRAFFIC, "hangs"),
+    "losses before a choice can be made": ("world/traffic.py",
+        "ok = seen & ~lost[:, :, t < e.first_loss_min].any((1, 2))", "ok = seen", TRAFFIC, "hangs"),
+    "forced label turns toward the intruder": ("world/traffic.py",
+        "w = -np.where(pos[:, 1] >= 0, 1.0, -1.0)", "w = np.where(pos[:, 1] >= 0, 1.0, -1.0)",
+        TRAFFIC, "forced"),
+    "busy regions no busier": ("world/traffic.py",
+        "(e.rate_busy if self.busy[region] else e.rate_quiet)", "e.rate_quiet", TRAFFIC, "regions_rate"),
+    "no cap on live intruders": ("world/traffic.py",
+        " and len(self.live) < self.cfg.scenario.intruders[1]", "", TRAFFIC, "regions_rate"),
+    "elevation measured from the wrong height": ("sensors/traffic.py",
+        "pos[2] - truth.h", "pos[2]", TRAFFIC, "honest"),
+    "tracks never dropped": ("estimation/traffic_imm.py",
+        "if t - self.last[i] > self.cfg.traffic.drop_after", "if False", TRAFFIC, "carried"),
+    "heading doubt ignored": ("estimation/traffic_imm.py",
+        "math.hypot(s.traffic_bearing_std, psi_std)", "s.traffic_bearing_std", TRAFFIC, "heading"),
 }
 
 

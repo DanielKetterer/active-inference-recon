@@ -506,6 +506,41 @@ class Traffic:
     init_vz_std: float = _p(5.0, "m/s", assumed=(2.0, 10.0))
     gate: float = _p(16.27, "", assumed=(11.34, 21.11),
                      note="squared Mahalanobis gate, 3 degrees of freedom: 99.9%")
+    drop_after: float = _p(20.0, "s", assumed=(10.0, 60.0),
+                           note="a track with no return for this long is dropped")
+
+
+@dataclass
+class Encounters:
+    """N8: the simulated traffic (world/traffic.py), hidden from the agent. The
+    turn rate, separation and plan horizon are shared with Traffic and Tactical."""
+    speed: tuple = _p((60.0, 120.0), "m/s", setting="batch 1, proposed (sec. 11 bx)")
+    climb_rate: float = _p(10.0, "m/s", assumed=(5.0, 15.0), note="either sign")
+    climb_tau: float = _p(3.0, "s", assumed=(1.0, 6.0), note="lag onto the climb rate")
+    altitude_band: float = _p(600.0, "m", assumed=(300.0, 1500.0),
+                              note="a climb beyond this far from mission altitude turns back")
+    dwell_mean: float = _p(40.0, "s", assumed=(20.0, 120.0),
+                           note="mean time in an intent: tactical.intent_dwell_min plus an "
+                                "exponential remainder")
+    closest_time: tuple = _p((25.0, 60.0), "s", setting="sec. 11 bx (proposed): when an "
+                             "intruder that held straight would be closest")
+    miss_max: float = _p(4000.0, "m", setting="sec. 11 bx (proposed): its largest miss distance")
+    height_max: float = _p(300.0, "m", setting="sec. 11 bx (proposed): largest height "
+                           "difference at the start")
+    first_loss_min: float = _p(20.0, "s", setting="sec. 11 bx (proposed): no intent loses "
+                               "separation sooner than this")
+    loss_share: tuple = _p((0.375, 0.625), "", setting="sec. 11 bx (proposed), for bk: share "
+                           "of intents that would lose separation if the aircraft held "
+                           "course, as near a coin flip as the five futures allow")
+    window: float = _p(60.0, "s", setting="sec. 11 bx (proposed): how far ahead the shares look")
+    duration: float = _p(120.0, "s", setting="sec. 11 bx (proposed): length of one encounter run")
+    regions: int = _p(3, "", setting="sec. 11 by (proposed): regions per side of the area")
+    busy_regions: int = _p(3, "", setting="sec. 11 by (proposed)")
+    rate_busy: float = _p(12.0, "1/h", setting="sec. 11 by (proposed): encounters per hour "
+                          "flown in a busy region")
+    rate_quiet: float = _p(1.0, "1/h", setting="sec. 11 by (proposed): the mission level's prior mean")
+    despawn_range: float = _p(15000.0, "m", assumed=(12000.0, 20000.0))
+    despawn_age: float = _p(300.0, "s", assumed=(180.0, 600.0))
 
 
 @dataclass
@@ -682,6 +717,7 @@ class Config:
     mission: Mission = field(default_factory=Mission)
     hazards: Hazards = field(default_factory=Hazards)
     traffic: Traffic = field(default_factory=Traffic)
+    encounters: Encounters = field(default_factory=Encounters)
     tactical: Tactical = field(default_factory=Tactical)
     reflex: Reflex = field(default_factory=Reflex)
     sixdof: SixDOF = field(default_factory=SixDOF)

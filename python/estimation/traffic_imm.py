@@ -60,9 +60,11 @@ def mode_dynamics(cfg, dt):
     return F, Q
 
 
-def to_position(cfg, ret, own_pos, own_psi):
+def to_position(cfg, ret, own_pos, own_psi, psi_std=0.0):
     """A return {"range" (slant), "bearing", "elevation"} as a world position
-    and its covariance (linearized)."""
+    and its covariance (linearized). psi_std: the agent's own heading
+    uncertainty, added to the bearing's. Its position uncertainty is left out:
+    it moves the aircraft and every track together, so separation keeps none."""
     s = cfg.sensors
     r, th, el = ret["range"], own_psi + ret["bearing"], ret["elevation"]
     ct, st, ce, se = math.cos(th), math.sin(th), math.cos(el), math.sin(el)
@@ -70,7 +72,8 @@ def to_position(cfg, ret, own_pos, own_psi):
     J = np.array([[ce * ct, -r * ce * st, -r * se * ct],
                   [ce * st, r * ce * ct, -r * se * st],
                   [se, 0.0, r * ce]])
-    R = np.diag([s.traffic_range_std, s.traffic_bearing_std, s.traffic_elevation_std]) ** 2
+    R = np.diag([s.traffic_range_std, math.hypot(s.traffic_bearing_std, psi_std),
+                 s.traffic_elevation_std]) ** 2
     return z, J @ R @ J.T
 
 
@@ -150,3 +153,40 @@ def associate(tracks, returns, gate):
             out[i] = k
             used.add(k)
     return out, [k for k in range(len(returns)) if k not in used]
+
+
+class Tracks:
+    """Every track the tactical level holds. The sensor has no false alarms, so
+    one unclaimed return starts a track; a track without a return for
+    traffic.drop_after seconds is dropped. Until then a lost intruder is
+    carried forward on prediction, which is what turning away blind costs."""
+
+    def __init__(self, cfg=None):
+        self.cfg = cfg or Config()
+        self.live = {}                    # id -> filter
+        self.last = {}                    # id -> time of its last return
+        self.next_id = 0
+
+    def predict(self, t):
+        for f in self.live.values():
+            if t > f.t + 1e-9:
+                f.predict(t - f.t)
+
+    def observe(self, t, returns, own_pos, own_psi, psi_std=0.0):
+        """One sensor sweep (a list, possibly empty). Returns {track id: surprise}
+        for the tracks that were updated."""
+        self.predict(t)
+        zs = [to_position(self.cfg, r, own_pos, own_psi, psi_std) for r in returns]
+        ids = list(self.live)
+        got, new = associate([self.live[i] for i in ids], zs, self.cfg.traffic.gate)
+        surprise = {}
+        for i, k in got.items():
+            surprise[ids[i]] = self.live[ids[i]].update(*zs[k])
+            self.last[ids[i]] = t
+        for k in new:
+            self.live[self.next_id] = TrafficIMM(*zs[k], t=t, cfg=self.cfg)
+            self.last[self.next_id] = t
+            self.next_id += 1
+        for i in [i for i in self.live if t - self.last[i] > self.cfg.traffic.drop_after]:
+            del self.live[i], self.last[i]
+        return surprise

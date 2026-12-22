@@ -999,7 +999,7 @@ points** of loss rate, **0.25 targets** per mission.
   view either way. Even seeds are forced and odd seeds free, 100 of each. The
   label comes from the geometry the encounter is generated with, before any
   agent flies it, and never from what an agent did. The exact test for
-  "forced" is written with the encounter set, before any run.
+  "forced" is in model sec. 5.3 (proposed bx).
 - **The two halves are reported separately, as secondary results,** for the
   risk part and the information part. The information term is expected to pay
   in the forced half if it pays anywhere. In the free half it has little to
@@ -1113,8 +1113,8 @@ term nothing to change.
 
 ## N8. Hypotheses H8.1 to H8.7 (DRAFT, Dec 22 2026, before any N8 comparison code or run)
 
-Wording from the rulings so far. Fixed once the three gaps marked **[GAP]**
-are filled, which must happen before any scored run. Intervals, verdicts, margins and the no-peeking rule
+Wording from the rulings so far. Fixed once the last gap, marked **[GAP]**, is
+filled and Daniel accepts it, which must happen before any scored run. Intervals, verdicts, margins and the no-peeking rule
 are those of "N8. Statistics".
 
 **Agents:** rule-based, most-likely-intent (MLI), no-information, full.
@@ -1133,8 +1133,13 @@ difference is written so that positive is the predicted direction.
 
 ### Encounter comparison (H8.1 to H8.5)
 
-- **Encounter set [GAP]:** geometries, intent switching, the exact test for
-  "forced", and why intent uncertainty is large next to the separation (bk).
+- **Encounter set (proposed bx; model sec. 5.3):** `world.traffic.encounter`,
+  seeds 0 to 199, one intruder, 120 s. Intent uncertainty is large next to
+  the separation (bk) because of the five futures an intruder can hold,
+  between 0.375 and 0.625 would lose separation if the aircraft held course,
+  and the tracker's top intent averages only 0.76 after 30 s.
+- **What was seen before fixing it:** the aircraft holding course, which loses
+  separation in 49% of encounters. No agent existed.
 - **Gate (bp):** each baseline loses separation in at least 10% of pilot
   seeds. The baselines are rule-based and MLI.
 - **The spec's test passes** only if H8.1 and H8.2 are both supported.
@@ -1155,7 +1160,8 @@ fuel, interval excluding 0, is described as bought.
 
 - Full agent in both arms. In the cut arm the mission level never receives
   encounter costs and keeps its prior.
-- **Traffic densities by region [GAP]** (bi).
+- **Traffic densities by region (bi, proposed by):** 3 of 9 regions, drawn by
+  seed, have 12 encounters per hour flown there; the others have 1.
 - **Gate (bt):** on pilot seeds, the two arms fly different tracks in at
   least half the missions. The arms are identical until the link changes a
   decision, so where the tracks never part the link did nothing and the
@@ -1224,5 +1230,5 @@ fuel, interval excluding 0, is described as bought.
 - **Consequence for ruling bu.** Turns reach 0.9 in 13 to 18 s; a straight
   intruder almost never does (model sec. 5.3). The "keep it in view" scene
   needs a turning intruder, or "resolved" never happens.
-- **Open for Daniel:** whether the 30 s test joins the registered one, and at
-  what limits. The limits above were not changed after seeing this.
+- **Proposed bw:** the 30 s test joins the registered one at the same limits, as
+  a recorded failure. The limits were not changed after seeing this.

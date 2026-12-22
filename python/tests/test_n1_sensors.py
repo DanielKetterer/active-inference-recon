@@ -140,17 +140,19 @@ def test_traffic_sensor_noise_field_of_regard_and_range():
     rel = 1.0                                       # 57 deg left of the nose
     r0 = 4000.0
     pos = (r0 * math.cos(psi + rel), r0 * math.sin(psi + rel), 0.0)
-    rs, bs, n_det = [], [], 0
+    rs, bs, es, n_det = [], [], [], 0
     for i in range(N):
         out = ts.read(truth(t=float(i), x=0.0, y=0.0, psi=psi, intruders=[(1, pos, (0, 0, 0))]))
         if out:
             n_det += 1
             rs.append(out[0]["range"])
             bs.append(wrap(out[0]["bearing"] - rel))
+            es.append(out[0]["elevation"])
     pd = ts.pd(r0)
     assert abs(n_det / N - pd) < 4 * math.sqrt(pd * (1 - pd) / N)
     assert mean_ok(rs, r0, s.traffic_range_std) and std_ok(rs, s.traffic_range_std)
     assert mean_ok(bs, 0.0, s.traffic_bearing_std) and std_ok(bs, s.traffic_bearing_std)
+    assert mean_ok(es, 0.0, s.traffic_elevation_std) and std_ok(es, s.traffic_elevation_std)
     behind = (-4000 * math.cos(psi), -4000 * math.sin(psi), 0.0)
     far = (11000 * math.cos(psi), 11000 * math.sin(psi), 0.0)
     assert ts.read(truth(t=1e6, x=0, y=0, psi=psi, intruders=[(1, behind, (0, 0, 0))])) == []

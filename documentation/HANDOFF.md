@@ -17,7 +17,8 @@ at https://danielketterer.github.io/recon/. Nothing is running and no branch
 is waiting. N5 found that at mission scale the planners beat the lawnmower
 safely, but valuing information and pricing risk under the covariance did not
 measurably help. N8 is on branch `n8-tactical`. The shared cost table,
-the 3-DOF model with height and the traffic tracker are built. Rulings be to bv are made.
+the 3-DOF model with height, the simulated traffic and its tracker are built. Rulings be to bv are made; bw to by are
+proposed.
 
 ## Start here
 
@@ -41,8 +42,7 @@ the 3-DOF model with height and the traffic tracker are built. Rulings be to bv 
 6. **Then pre-register N8's hypotheses** (H8.x) before any comparison run,
    and follow the build order in "Now: N8". The statistics section is at the
    end of `hypotheses.md` and is fixed (rulings bn to bp, br, bs). H8.1 to H8.7 are
-   drafted after it; the encounter set (with the test for "forced"), the
-   fixture scene and the traffic densities are marked as gaps there.
+   drafted after it; the fixture scene is the one gap left.
 
 For a Claude session in the cloud: attach the repository with push access,
 then clone. Branches and `main` push from there; tags do not (they went
@@ -90,7 +90,7 @@ milestone is checked against the spec's own tests before it is called done.
 | N6 viewer and page | **done, released Dec 21** | three spec tests pass; N5 results on the page; rulings ay to bd accepted; `danielketterer.github.io/recon/` |
 | N6b play mode | **retired** | not in the spec; in the commit tagged `n6-exploratory` |
 | N7 6-DOF dynamics | **done, merged Dec 20 (PR #2)** | rulings an to ax; mission behaviour unchanged (same mission flown on both commits: identical) |
-| N8 tactical level | **under way** (branch `n8-tactical`) | Shared cost table, 3-DOF flight with height and traffic tracker built |
+| N8 tactical level | **under way** (branch `n8-tactical`) | Shared cost table, 3-DOF flight with height, traffic and tracker built; the tactical planner is next |
 | N9 reflex level | not started | spec definition below |
 
 ## Spec acceptance checklist
@@ -165,7 +165,7 @@ away (spec rule 8).
 - Each test catches a deliberate defect: `tools/n7_mutants.py` (11 of 11)
 
 ### N8 (next; the spec's wording)
-- [pass as registered, weak; Daniel to rule on a harder test] IMM mode
+- [pass at 8 returns (weak); fail (recorded) at 30 s, proposed bw] IMM mode
   probabilities match a brute-force mode-sequence enumeration on short
   synthetic tracks (rulings i, bv): mean 0.0001, worst 0.004. On 30 s tracks
   the mean passes (0.012) and the worst does not (0.21)
@@ -325,17 +325,13 @@ Pre-register N8's hypotheses so that a null is as reportable as a success.
 
 ### Build order
 
-1. **Traffic truth:** intruders with Markov intent over four modes
-   (constant velocity, turn left, turn right, climb or descend), with a
-   minimum dwell (model sec. 5.3), 0 to 3 of them. The traffic sensor of
-   ruling bf.
-2. **One IMM per intruder**, gated nearest-neighbour association. **Filter
-   and association built** (`estimation/traffic_imm.py`); starting and
-   dropping tracks waits for step 1. A straight intruder's intent almost
-   never reaches 0.9 (model sec. 5.3), so the ruling bu scene needs a turning
-   one.
-   **Spec test:** the IMM against brute-force enumeration of mode
-   sequences on short horizons, within the tolerance of ruling i.
+1. **Done: traffic truth, sensor elevation, encounter set, traffic by region**
+   (`world/traffic.py`, `sensors/traffic.py`; proposed rulings bx, by).
+   `TrafficField` is not wired into `fly_mission` yet: that is step 5.
+2. **Done: one IMM per intruder** with association, starting and dropping
+   (`estimation/traffic_imm.py`, `Tracks`). A straight intruder's intent
+   almost never reaches 0.9 (model sec. 5.3), so the ruling bu scene needs a
+   turning one.
 3. **Tactical EFE** over 3-segment plans (model sec. 7): P(loss of
    separation) from predictive samples with common random numbers, path
    deviation against an allowance set by fuel margin (sec. 9), extra fuel,
@@ -469,6 +465,7 @@ python -m pytest -q -m "not slow"
 | N8 measurements | `python ../tools/n8_measurements.py climb` (or `stake`) | seconds (minutes) |
 | N7 mutants | `python ../tools/n7_mutants.py` | about 1 min |
 | N8 tracker, all numbers | `PYTHONPATH=. python tests/test_n8_imm.py` | about 1 min |
+| N8 traffic figure and numbers | `python -m demos.demo_n8_traffic` | seconds |
 | N8 seed counts | `python ../tools/n8_power.py` | seconds |
 | N8 mutants | `python ../tools/n8_mutants.py` | about 2 min |
 | N5 page results | `python -m experiments.n5_results` | seconds |
