@@ -17,8 +17,9 @@ at https://danielketterer.github.io/recon/. Nothing is running and no branch
 is waiting. N5 found that at mission scale the planners beat the lawnmower
 safely, but valuing information and pricing risk under the covariance did not
 measurably help. N8 is on branch `n8-tactical`. The shared cost table,
-the 3-DOF model with height, the simulated traffic, its tracker, the tactical planner and the four agents
-are built. Rulings be to bz are made (bw a veto); ca to cf are accepted.
+the 3-DOF model with height, the simulated traffic, its tracker, the tactical planner, the four agents
+and the upward link are built. Rulings be to bz are made (bw a veto); ca to cf are accepted; cg and ch are
+proposed.
 
 ## Start here
 
@@ -90,7 +91,7 @@ milestone is checked against the spec's own tests before it is called done.
 | N6 viewer and page | **done, released Dec 21** | three spec tests pass; N5 results on the page; rulings ay to bd accepted; `danielketterer.github.io/recon/` |
 | N6b play mode | **retired** | not in the spec; in the commit tagged `n6-exploratory` |
 | N7 6-DOF dynamics | **done, merged Dec 20 (PR #2)** | rulings an to ax; mission behaviour unchanged (same mission flown on both commits: identical) |
-| N8 tactical level | **under way** (branch `n8-tactical`) | Shared cost table, 3-DOF flight with height, traffic, tracker, tactical planner and agents built; the upward link is next |
+| N8 tactical level | **under way** (branch `n8-tactical`) | Shared cost table, 3-DOF flight with height, traffic, tracker, tactical planner, agents and upward link built; the pilot is next |
 | N9 reflex level | not started | spec definition below |
 
 ## Spec acceptance checklist
@@ -335,16 +336,14 @@ Pre-register N8's hypotheses so that a null is as reportable as a success.
 3. **Done: tactical EFE** (`tactical/planner.py`; model sec. 7; rulings ca to
    cd) and **the four agents** (`tactical/agent.py`), flown by
    `sim/encounter.py`. The check owed in place of bw is done.
-4. **Speed, before the scored runs.** A decision takes 0.4 to 0.9 s on the
-   cloud machine. That makes the encounter runs about 17 core-hours and the
-   ablation about 37 (11 for the mission level, 26 for encounters), or 13 to 14
-   hours on 4 processes. Ruling bn's limit was 8 and is now 14 (Daniel, Dec 22),
-   so a faster planner is welcome but not required. Half the time is the 819
-   flight rollouts in Python, the rest mostly the information term.
-5. **The upward link:** each encounter updates the region's Gamma(a, b)
-   posterior, and the mission level adds the expected avoidance cost to
-   every plan that crosses the region. **Consistency test** from the
-   shared table.
+4. **Speed.** Measured on the cloud machine: a tactical decision takes 0.4 to
+   0.9 s, so the encounter runs are about 17 core-hours. An ablation mission
+   took 105 and 161 s in the two arms, so 200 are about 8. Together about 6
+   to 7 hours on 4 processes; ruling bn's limit is 14. The pilot times it on
+   the laptop.
+5. **Done: the upward link** (`tactical/link.py`, `sim/traffic.py`; proposed
+   cg), with the consistency test and the switch that cuts it
+   (`MissionTraffic(..., link=False)`).
 6. **Done: the "keep it in view" fixture** (`experiments/n8_scene.py`;
    ruling cf). As asked for: an intruder whose intent
    is ambiguous, where the full tactical agent turns to keep it inside the

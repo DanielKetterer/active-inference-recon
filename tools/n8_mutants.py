@@ -6,13 +6,18 @@ CAUGHT or NOT CAUGHT. Run from python/:
     python ../tools/n8_mutants.py "stake ignored in plans"
 """
 import os
+import signal
 import subprocess
 import sys
+
+# killed by a time limit, still restore the file: run the `finally` below
+signal.signal(signal.SIGTERM, lambda *a: sys.exit(143))
 
 COSTS = "tests/test_n8_costs.py"
 IMM = "tests/test_n8_imm.py"
 TRAFFIC = "tests/test_n8_traffic.py"
 TACTICAL = "tests/test_n8_tactical.py"
+LINK = "tests/test_n8_link.py"
 MUTANTS = {
     # the shared cost table (rulings be, bm)
     "aircraft left out of the price": ("config.py",
@@ -62,7 +67,7 @@ MUTANTS = {
         "w = {LEFT: 1, RIGHT: -1}.get(self.intent, 0)", "w = {LEFT: -1, RIGHT: 1}.get(self.intent, 0)",
         TRAFFIC, "flies_the_intent"),
     "encounters where the intent does not matter": ("world/traffic.py",
-        "        & (share >= e.loss_share[0]) & (share <= e.loss_share[1])", "        & (share >= 0)",
+        "ok &= (share >= e.loss_share[0]) & (share <= e.loss_share[1])", "ok &= share >= 0",
         TRAFFIC, "hangs"),
     "losses before a choice can be made": ("world/traffic.py",
         "ok = seen & ~lost[:, :, t < e.first_loss_min].any((1, 2))", "ok = seen", TRAFFIC, "hangs"),
@@ -107,6 +112,24 @@ MUTANTS = {
         TACTICAL, "rule_turns"),
     "sensor sees behind the aircraft": ("sensors/traffic.py",
         "abs(brg) > self.s.traffic_half_fov", "abs(brg) > 4.0", TACTICAL, "unseen"),
+    # the link between the mission and tactical levels
+    "encounters not reported": ("tactical/link.py",
+        "                    self.belief.met(own.x, own.y)", "                    pass", LINK, "cut_arm"),
+    "cut arm still learns": ("tactical/link.py",
+        "        if self.link:\n            self.belief.paid", "        if True:\n            self.belief.paid", LINK, "cut_arm"),
+    "deviation billed at the wrong scale": ("tactical/link.py",
+        "(cross / tc.path_allowance) ** 2", "(cross / tc.height_allowance) ** 2", LINK, "report"),
+    "exposure not counted": ("tactical/link.py",
+        "self.b[self.region(x, y)] += dt", "pass", LINK, "bill or learning"),
+    "every refound intruder is new": ("tactical/link.py",
+        "count = count if t - last <= tc.encounter_gap else 0", "count = 0", LINK, "lost_and_found"),
+    "charge ignores the region": ("mission/planner.py",
+        "self.traffic.charge_rate()[self.traffic.region(Bk[:, :, 6], Bk[:, :, 7])]",
+        "self.traffic.charge_rate()[0]", LINK, "charged_for"),
+    "allowance never tightens": ("tactical/link.py",
+        "share = spare /", "share = 9.0 + spare /", LINK, "allowance"),
+    "wind kept from the planner": ("tactical/planner.py",
+        "tree = Tree(self.g, s0, ref, wind)", "tree = Tree(self.g, s0, ref)", LINK, "wind"),
 }
 
 

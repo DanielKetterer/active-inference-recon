@@ -65,12 +65,14 @@ TERMS = ("ig_nav", "ig_search", "u_confirm", "u_detect", "v_togo", "c_threat", "
 EPISTEMIC = ("ig_nav", "ig_search")
 PRAGMATIC_GAIN = ("u_confirm", "u_detect", "v_togo")
 PRAGMATIC_COST = ("c_threat", "c_fuel", "c_shadow", "c_timely", "c_forfeit", "c_time")
+# only with a traffic belief attached (N8, model sec. 9)
+TRAFFIC_COST = "c_encounter"
 
 
 class Node:
     __slots__ = ("prim", "parent", "depth", "path", "state", "m", "P", "ig_nav",
                  "threat", "threat_ce", "sweep", "sweep_ce", "terminal", "children",
-                 "fuel_eval", "fuel_eval_ce", "duration")
+                 "fuel_eval", "fuel_eval_ce", "duration", "encounter")
 
 
 def _qmc_normal(n, seed=7):
@@ -89,6 +91,7 @@ class Planner:
         self.g3 = Guidance3DOF(self.cfg)
         self.gh_xi, self.gh_w = _qmc_normal(self.cfg.mission.threat_qmc_points)
         self.R0 = RO.resolution(self.cfg)
+        self.traffic = None                # tactical.link.TrafficBelief, once there is traffic
 
     # ------------------------------------------------------------ risks
     def _p_threat(self, mu, Pxy):
@@ -205,7 +208,13 @@ class Planner:
         dt = Bk[:, :, 0]
         th = (pt * dt * live).sum(1)
         thc = (pce * dt * live).sum(1)
+        meet = np.zeros(len(kids))
+        if self.traffic is not None:
+            # expected avoidance cost of the regions each path crosses (sec. 9)
+            rate = self.traffic.charge_rate()[self.traffic.region(Bk[:, :, 6], Bk[:, :, 7])]
+            meet = (rate * dt * live).sum(1)
         for i, n in enumerate(kids):
+            n.encounter = float(meet[i])
             n.m, n.P = out["m_end"][i], out["P_end"][i]
             n.ig_nav = float(out["ig_nav"][i])
             n.threat, n.threat_ce = float(th[i]), float(thc[i])
@@ -359,6 +368,14 @@ class Planner:
             goal = goal - pen
         else:
             pen = 0.0
+        if self.traffic is not None:
+            # as for threats: a cell's sweep pays what a plan inside the
+            # horizon would pay for the same time in its region
+            cs = (np.arange(n) + 0.5) * self.ctx.cell
+            CX, CY = np.meshgrid(cs, cs)
+            met = self.traffic.charge_rate()[self.traffic.region(CX, CY)] \
+                * self.cfg.scenario.cell_sweep_time
+            goal, pen = goal - met, pen + met
         return {"full": ig + goal, "goal_only": goal,
                 "ce": cfg.pref_confirm * cr_ce + cfg.pref_detect * fd_ce - pen}
 
@@ -486,6 +503,10 @@ class Planner:
                     for k in MODES:
                         g = T[k]["u_confirm"][i] + T[k]["u_detect"][i] + T[k]["ig_search"][i]
                         T[k]["c_timely"][i] = lost * g
+        if self.traffic is not None:
+            meet = np.array([sum(s.encounter for s in seq) for seq in plans])
+            for k in MODES:
+                T[k][TRAFFIC_COST] = meet
         if values is not None:
             tg = self._togo(plans, values, wind, V_hat, mass0, rates)
             for k in MODES:
@@ -497,13 +518,18 @@ def G_of(terms, mode):
     """Total G for a mode, from its terms (the decomposition is the definition)."""
     T = terms[mode]
     gain = sum(T[k] for k in EPISTEMIC + PRAGMATIC_GAIN)
-    return sum(T[k] for k in PRAGMATIC_COST) - gain
+    cost = sum(T[k] for k in PRAGMATIC_COST)
+    if TRAFFIC_COST in T:
+        cost = cost + T[TRAFFIC_COST]
+    return cost - gain
 
 
 def epistemic_pragmatic(terms, mode):
     T = terms[mode]
     epi = sum(T[k] for k in EPISTEMIC)
     prag = sum(T[k] for k in PRAGMATIC_GAIN) - sum(T[k] for k in PRAGMATIC_COST)
+    if TRAFFIC_COST in T:
+        prag = prag - T[TRAFFIC_COST]
     return epi, prag
 
 

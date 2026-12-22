@@ -558,6 +558,24 @@ class Tactical:
                          note="used only when hazards.pricing = 'flat'")
     encounter_prior_a: float = _p(1.0, "", assumed=(0.5, 2.0), note="Gamma shape")
     encounter_prior_b: float = _p(3600.0, "s", assumed=(1800.0, 7200.0), note="Gamma rate")
+    encounter_prior_cost: float = _p(1.0, "nats", assumed=(0.3, 3.0),
+                                     note="expected cost of one encounter before any, held "
+                                          "with the weight of one encounter")
+    encounter_returns: int = _p(3, "", setting="sec. 11 cg (proposed): returns before a track "
+                                "counts as an encounter")
+    encounter_gap: float = _p(120.0, "s", assumed=(60.0, 300.0),
+                              note="tracks closer in time than this belong to one meeting, "
+                                   "which counts its largest number of tracks at once: an "
+                                   "intruder lost and found again is not a new one")
+    engage_risk: float = _p(0.01, "", assumed=(0.002, 0.05),
+                            note="in missions the tactical planner runs only when keeping to "
+                                 "the path risks at least this chance of losing separation")
+    rejoined: float = _p(300.0, "m", assumed=(100.0, 600.0),
+                         note="within this of the path the mission level flies again")
+    path_ahead: float = _p(60.0, "s", assumed=(40.0, 120.0),
+                           note="how much of the mission's path is handed down")
+    allowance_floor: float = _p(0.25, "", assumed=(0.1, 0.5),
+                                note="share of the deviation allowance left when fuel is short")
     intent_dwell_min: float = _p(20.0, "s", assumed=(10.0, 60.0))
     plan_dt: float = _p(0.5, "s", setting="sec. 11 ca (proposed): the planner's flight "
                         "step; within 25 m and 11 m of height of the 0.1 s step over 30 s")

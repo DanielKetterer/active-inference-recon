@@ -28,11 +28,12 @@ from mission.agent import MissionAgent
 
 def fly_mission(sc, mode="full", seed=0, cfg=None, dt=0.1, decide="sample",
                 max_time=8 * 3600.0, stop=None, log_every=1.0, turbulence=True,
-                agent_seed=None, agent=None, recorder=None):
+                agent_seed=None, agent=None, recorder=None, traffic=None):
     """Fly one mission. stop(t, truth_state, agent) -> True ends the run
     early (fixture protocols). recorder(t, truth_state, true_wind) is called
     once per tick for the replay's truth layer; it only reads
-    (interface/replay.py). Returns a dict of logs."""
+    (interface/replay.py). traffic: a sim.traffic.MissionTraffic puts intruders
+    on the way and the tactical level in the loop (N8). Returns a dict of logs."""
     cfg = cfg or Config()
     rng = np.random.default_rng(seed)
     g = Guidance3DOF(cfg)
@@ -51,6 +52,8 @@ def fly_mission(sc, mode="full", seed=0, cfg=None, dt=0.1, decide="sample",
 
     V_true = cfg.airframe.v_cruise / (1.0 + sc.airspeed_scale)
     s = State3(float(sc.base[0]), float(sc.base[1]), V_true, math.pi / 2, 0.0, 0.0)
+    if traffic is not None:
+        s = traffic.start(agent, s)
     gps_period = 1.0 / cfg.sensors.gps_rate
     next_gps = 0.0
     rows = {k: [] for k in ("t", "x", "y", "psi", "m", "P", "gps_up", "in_threat",
@@ -102,8 +105,14 @@ def fly_mission(sc, mode="full", seed=0, cfg=None, dt=0.1, decide="sample",
             rows["fuel"].append(s.fuel_burned)
             rows["wind_hat"].append(wh)
             rows["wind_P"].append(wP)
-        s, _ = g.step(s, phi_c, V_cmd / (1.0 + sc.airspeed_scale), w, dt)
+        if traffic is None:
+            s, _ = g.step(s, phi_c, V_cmd / (1.0 + sc.airspeed_scale), w, dt)
+        else:
+            phi_c, V_cmd, h_c = traffic.command(t, dt, s, tr, phi_c, V_cmd)
+            s, _ = traffic.step(s, phi_c, V_cmd / (1.0 + sc.airspeed_scale), h_c, w, dt)
         t += dt
+    if traffic is not None:
+        traffic.level.finish(t, traffic.level.own(s))
     out = {k: np.array(v) for k, v in rows.items()}
     out.update(agent=agent, decisions=agent.decisions, looks=agent.looks,
                threat_dwell=threat_dwell, outcome=outcome, t_end=t, scenario=sc,

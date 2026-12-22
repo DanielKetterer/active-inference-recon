@@ -16,8 +16,8 @@ the plan would get; with no return possible under any sample it is exactly 0.
 
 The aircraft is rolled with aircraft/guidance_height.py; a plan that model
 refuses is not offered. Height targets are fixed levels, so climbs cannot
-stack. Wind is taken as zero: it moves the aircraft and, in this simulation,
-not the traffic, but the agent has no wind estimate in an encounter run.
+stack. In a mission the path and the wind estimate come from the mission
+level; an encounter run has a straight path and assumes still air.
 """
 
 from dataclasses import dataclass
@@ -51,6 +51,51 @@ class Reference:
         c, s = math.cos(self.psi), math.sin(self.psi)
         return c * dx + s * dy, -s * dx + c * dy
 
+    def guide(self, x, y):
+        """Heading to hold on the path here, and the cross-track offset."""
+        return self.psi, self.offsets(x, y)[1]
+
+    def ahead(self, along, t):
+        """Along-track coordinate the path reaches t seconds after `along`."""
+        return along + self.V * t
+
+
+class PathReference:
+    """A curved path handed down by the mission level: positions, headings and
+    height at fixed intervals, wind already in them. Beyond its end it goes on
+    straight. Same interface as Reference."""
+
+    def __init__(self, xy, psi, h, V, dt):
+        self.xy, self.head, self.h, self.V, self.dt = np.asarray(xy, float), np.asarray(psi, float), h, V, dt
+        d = np.diff(self.xy, axis=0)
+        n = np.hypot(d[:, 0], d[:, 1])
+        self.s = np.r_[0.0, np.cumsum(n)]
+        self.t = dt * np.arange(len(self.xy))
+        u = d / np.maximum(n, 1e-9)[:, None]
+        self.u = np.vstack([u, u[-1]])                    # unit track, ground frame
+
+    def _nearest(self, x, y):
+        return np.argmin((np.asarray(x)[..., None] - self.xy[:, 0]) ** 2
+                         + (np.asarray(y)[..., None] - self.xy[:, 1]) ** 2, axis=-1)
+
+    def offsets(self, x, y):
+        i = self._nearest(x, y)
+        dx, dy = x - self.xy[i, 0], y - self.xy[i, 1]
+        ux, uy = self.u[i, 0], self.u[i, 1]
+        return self.s[i] + ux * dx + uy * dy, ux * dy - uy * dx
+
+    def guide(self, x, y):
+        i = int(self._nearest(x, y))
+        ux, uy = self.u[i]
+        return float(self.head[i]), float(ux * (y - self.xy[i, 1]) - uy * (x - self.xy[i, 0]))
+
+    def ahead(self, along, t):
+        t0 = np.interp(along, self.s, self.t)
+        speed = (self.s[-1] - self.s[-2]) / self.dt
+        over = max(along - self.s[-1], 0.0)
+        t1 = t0 + t
+        return np.interp(t1, self.t, self.s) + over + np.maximum(t1 - self.t[-1], 0.0) * speed
+
 
 def command(prim, s, ref, cfg):
     """(bank, airspeed, height) for one tick. Flown by the planner's rollouts
@@ -60,9 +105,9 @@ def command(prim, s, ref, cfg):
         bank = li.bank_standard if prim in (LEFT, RIGHT) else li.bank_steep
         phi = bank if prim in (LEFT, HARD_LEFT) else -bank
     else:
-        cross = ref.offsets(s.x, s.y)[1]
+        heading, cross = ref.guide(s.x, s.y)
         lean = max(-1.0, min(1.0, cross / tc.path_lookahead))
-        phi = _hold(s.psi, ref.psi - lean, li.bank_standard)
+        phi = _hold(s.psi, heading - lean, li.bank_standard)
     h = ref.h + tc.climb_step * ((prim == CLIMB) - (prim == DESCEND))
     return phi, ref.V + tc.speed_step * ((prim == FAST) - (prim == SLOW)), h
 
@@ -92,7 +137,7 @@ class Tree:
     `track[k]` is (nodes, seconds, 4) of x, y, h, psi at whole seconds, and
     `parent[k]`, `prim[k]` give each node's prefix."""
 
-    def __init__(self, g, s0, ref):
+    def __init__(self, g, s0, ref, wind=(0.0, 0.0)):
         cfg = g.cfg
         tc = cfg.tactical
         n, per = round(tc.segment / tc.plan_dt), round(1.0 / tc.plan_dt)
@@ -105,7 +150,7 @@ class Tree:
                     try:
                         for k in range(n):
                             phi, V, h = command(p, s, ref, cfg)
-                            new, info = g.step(s, phi, V, (0.0, 0.0), tc.plan_dt, h_c=h)
+                            new, info = g.step(s, phi, V, wind, tc.plan_dt, h_c=h)
                             work += tc.plan_dt * drag_fuel(g, s, info["n"])
                             s = new
                             if (k + 1) % per == 0:
@@ -122,9 +167,10 @@ class Tree:
             states = end
         # what a plan costs in fuel (kg): its drag work, and the distance along
         # the path it leaves to be flown at cruise
-        due, along0 = ref.V * tc.segment * tc.horizon, ref.offsets(s0.x, s0.y)[0]
-        self.fuel = np.array([w + g.fuel_flow(ref.V, 0.0, g.mass(s)) / ref.V
-                              * (due - ref.offsets(s.x, s.y)[0] + along0) for s, w in states])
+        T, along0 = tc.segment * tc.horizon, ref.offsets(s0.x, s0.y)[0]
+        end = float(ref.ahead(along0, T))
+        self.fuel = np.array([w + g.fuel_flow(ref.V, 0.0, g.mass(s)) * T / (end - along0)
+                              * (end - ref.offsets(s.x, s.y)[0]) for s, w in states])
         # node[k][plan]: which node of level k each complete plan passes through
         self.node = [None] * tc.horizon
         idx = np.arange(len(states))
@@ -192,20 +238,21 @@ class TacticalPlanner:
             count = count + inside(tr[:, None, :, :3], z).sum(2)[tree.node[k]]
         return np.where(now, count / self.T, count > 0).mean(1)
 
-    def deviation(self, tree, s0, ref):
+    def deviation(self, tree, s0, ref, allowance=1.0):
         """Mean squared distance off the path over the horizon, in allowances.
         Along-track is measured from where the path would have taken the
-        aircraft from here: what earlier dodges cost is spent."""
+        aircraft from here: what earlier dodges cost is spent. allowance: the
+        share of the configured allowances the mission level grants."""
         tc = self.cfg.tactical
         seg, along0 = round(tc.segment), ref.offsets(s0.x, s0.y)[0]
         total = 0.0
         for k, tr in enumerate(tree.track):
             along, cross = ref.offsets(tr[..., 0], tr[..., 1])
             t = np.arange(1, seg + 1) + k * seg
-            d = ((along - along0 - ref.V * t) ** 2 + cross ** 2) / tc.path_allowance ** 2 \
+            d = ((along - ref.ahead(along0, t)) ** 2 + cross ** 2) / tc.path_allowance ** 2 \
                 + ((tr[..., 2] - ref.h) / tc.height_allowance) ** 2
             total = total + d.sum(1)[tree.node[k]]
-        return total / self.T
+        return total / self.T / allowance ** 2
 
     def information(self, tree, f):
         """I(intent now; the plan's returns) per plan, in nats, one track.
@@ -310,14 +357,15 @@ class TacticalPlanner:
         return info
 
     # --------------------------------------------------------------- decision
-    def evaluate(self, s0, ref, tracks, agent="full", stake=None, fuel_price=None):
+    def evaluate(self, s0, ref, tracks, agent="full", stake=None, fuel_price=None,
+                 wind=(0.0, 0.0), allowance=1.0):
         """Terms and G for every plan. tracks: a list of TrafficIMM filters."""
         if agent not in AGENTS:
             raise ValueError(f"unknown agent {agent!r}")
         cfg, tc = self.cfg, self.cfg.tactical
         stake = tc.encounter_stake if stake is None else stake
         fuel_price = tc.fuel_price if fuel_price is None else fuel_price
-        tree = Tree(self.g, s0, ref)
+        tree = Tree(self.g, s0, ref, wind)
         n = len(tree.plans)
         if n == 0:
             return dict(plans=tree.plans, G=np.zeros(0), terms={}, tree=tree)
@@ -330,7 +378,7 @@ class TacticalPlanner:
         same = np.flatnonzero((tree.plans == CONTINUE).all(1))
         base = fuel[same[0]] if len(same) else fuel.min()
         terms = dict(loss=hazard_price(cfg, "loss_of_separation", stake) * loss,
-                     deviation=self.deviation(tree, s0, ref),
+                     deviation=self.deviation(tree, s0, ref, allowance),
                      # speed and height are the mission level's choice, so saving fuel
                      # against its path is no reason to leave it
                      fuel=fuel_price * np.maximum(fuel - base, 0.0), information=-info)

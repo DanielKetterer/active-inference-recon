@@ -707,11 +707,31 @@ the same event differently.
   time t is E[lambda] t c_avoid = (a + n)/(b + T) * t * c_avoid. The mission
   level adds this to C_time-like terms on every plan that crosses the
   region.
+  **As built (proposed cg; `tactical/link.py`, `sim/traffic.py`).** Regions are
+  those of sec. 5.3. c_avoid is the mean cost of the encounters met, with one
+  encounter of 1 nat as its prior. The term is `c_encounter`, in every plan
+  and, as for threats (am), in the value of cells beyond the horizon.
+  - *Down:* the path is the mission's current primitive flown ahead 60 s on the
+    belief, with its wind estimate; also the stake and the fuel price of the
+    last decision. It is frozen while the tactical level is engaged.
+  - *Engaging:* the tactical planner runs only when keeping to the path risks
+    at least 1% chance of losing separation. The mission level flies again
+    once that risk is gone and the aircraft is back within 300 m of the path.
+  - *Up:* an encounter counts at a track's third return. Tracks within 120 s of
+    each other are one meeting, which counts its largest number of tracks at
+    once, so an intruder lost and found is not counted twice (23 met, 24
+    counted in a 6.5 h pilot flight). Its bill is the deviation and fuel flown,
+    priced as the planner prices them, plus the price of a loss of separation
+    times the agent's own peak probability of being in one.
+  - *Left out:* jumps of the position estimate do not move the tracks with it,
+    and the bill has no price for lost time.
 - **Activation report:** location, cause, fuel used, and the navigation
   covariance after the dodge. These raise that region's Gamma posterior and
   lower its theta.
 - **Deviation allowance:** a function of fuel margin, tight below
-  `mission.fuel_reserve` * 2 and loose above.
+  `mission.fuel_reserve` * 2 and loose above. As built: all of it while the
+  fuel left after flying home is at least twice the reserve, shrinking in
+  proportion below that, to a quarter at least.
 
 ---
 
@@ -978,6 +998,8 @@ graduate-research entry.
 | cc | I(mode; returns), 64 samples per mode | Up to 30 returns per plan is too many to score exactly | **Accepted Dec 22 2026.** Sec. 7, *Information* |
 | cd | nothing on near ties, or on the rule's range | The planner chattered between equal plans | **Accepted Dec 22 2026, as guesses.** Sec. 7, *Choice* |
 | cf | a "keep it in view" fixture | No scene given | **Accepted Dec 22 2026, with its limit stated.** `experiments/n8_scene.py`. Passes bu, but does not show the information term at work (`hypotheses.md`, H8.7) |
+| cg | the messages of sec. 9 | What counts as an encounter, what it cost, and when the tactical level takes over are not defined | **Proposed.** Sec. 9, *As built* |
+| ch | bt: the two arms must fly different tracks in half the pilot missions | Actions are sampled, so any change in G can part the tracks: they parted in a pilot mission whose linked arm met no traffic | **Proposed.** Replace it: in at least half the pilot missions, at some decision the plan level's most probable action differs from what it would be, on the same belief, with the prior's charge. And missions must meet enough traffic (`hypotheses.md`, H8.6) |
 
 Notes on be. S ran from 7.8 and 6.2 nats at takeoff to 0 before the return
 on two crossing missions (seeds 1001, 1002), so the price moves by about 15%
@@ -1021,6 +1043,7 @@ Measurements behind be, bg and bh: `tools/n8_measurements.py`.
 | N8 traffic: dwell and flight of an intent; the outcome hangs on intent; forced labels against a flown turn and the sensor; rates by region; paired arms; tracks started, kept and dropped | `test_n8_traffic.py`, `tools/n8_mutants.py` | passing |
 | N8 spec test 2: information gain exactly 0 out of view or range. Also its bound and accuracy; risk by counting; no free lunch in fuel; agents differ only where they should; agents act on returns only | `test_n8_tactical.py`, `tools/n8_mutants.py` | passing |
 | N8 spec test 3: "keep it in view" (bu) | `experiments/n8_scene.py` | passing: full 10/10, rule-based 0/10. No-information and most-likely-intent also 10/10 |
+| N8 upward link: report against flight, charge against bill, the cut arm learns nothing, no traffic no change (rules set before the code) | `test_n8_link.py`, `tools/n8_mutants.py` | passing |
 | N9 and the rest of N8 | per milestone | to come |
 | N6: recording changes nothing; round trip; stream rates; sparse map equals the agent's; terms make G; reader refuses unknown versions | `test_n6_replay.py` | passing |
 | N6: recorded scenes are the registered flights; every button's frame meets its predicate and nearby frames do not; size | `test_n6_scenes.py` | passing |

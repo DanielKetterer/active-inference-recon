@@ -1178,6 +1178,15 @@ fuel, interval excluding 0, is described as bought.
   decision, so where the tracks never part the link did nothing and the
   difference is 0 by construction. The pilot reports only whether tracks
   part, never targets or any other outcome.
+- **Missions (proposed ch):** N5's base cell (20 km zone, 20 m/s, 20% dropout),
+  about 70 minutes each.
+- **Two problems found while building the link, for the pilot to settle.** Gate
+  bt is too easy: in pilot mission 1002 the tracks parted at 25 minutes
+  though the linked arm met no traffic (proposed ch replaces it). And that
+  mission met 0 intruders in one arm and 1 in the other, against about 5
+  expected on average at the rates of ruling by. If the pilot shows most
+  missions meeting too few to learn from, the rates are raised before any
+  scored run.
 - If the gate fails, H8.6 is reported as not testing its question, and the
   spec test as open, not failed.
 
@@ -1272,4 +1281,9 @@ mission level charges must be what it expects to be billed.
 - **The cut arm learns nothing.** Its belief is the prior at the end of the
   mission, bit for bit.
 - **No traffic, no change.** With the link in place and no encounters, a mission
-  is flown exactly as before N8's link existed.
+  is flown exactly as before N8's link existed. *Corrected before the test was
+  run:* also with nothing charged for expected traffic. The prior itself
+  charges a little per minute flown, so the rule as first written could not
+  hold.
+
+**Result (Dec 22 2026): all four pass** (`python/tests/test_n8_link.py`).
