@@ -11,7 +11,7 @@ from config import Config
 from estimation.traffic_imm import Tracks, to_position
 from sensors import Truth
 from sensors.traffic import TrafficSensor
-from world.traffic import (Encounter, Intruder, TrafficField, encounter, separation_lost,
+from world.traffic import (Encounter, Intruder, TrafficField, encounter, encounter_group, separation_lost,
                            LEFT, RIGHT, STRAIGHT, VERTICAL)
 
 CFG = Config()
@@ -227,3 +227,26 @@ def test_the_ordinary_set_drops_only_the_hangs_on_intent_rule():
     assert all(min(_held_course_losses(e).values()) >= CFG.encounters.first_loss_min - 0.6
                for e in E[:40])
     assert encounter(5, CFG, ordinary=True) == E[5] != encounter(5, CFG)
+
+
+def test_the_scored_set_adds_companions_and_keeps_the_first_intruder():
+    """Ruling ck: two or three intruders, the first with its seed's label."""
+    G = [encounter_group(s, CFG) for s in range(60)]
+    assert {len(g) for g in G} == {2, 3} and 0.3 < np.mean([len(g) == 3 for g in G]) < 0.7
+    lo, hi = CFG.encounters.loss_share
+    for s, g in enumerate(G):
+        assert g[0] == encounter(s, CFG) and g[0].forced == (s % 2 == 0)
+        assert all(lo <= e.loss_share <= hi for e in g)
+        assert len({e.pos for e in g}) == len(g) and len({e.stream for e in g}) == len(g)
+
+
+def test_a_loss_with_any_intruder_counts():
+    from sim.encounter import fly
+    from world.traffic import Intruder
+    def at(x, y, psi):
+        a = Intruder((x, y, H0), psi, 90.0, H0, np.random.default_rng(0), CFG, STRAIGHT)
+        a.left = 1e9
+        return a
+    far, hit = (0.0, 9000.0, 0.0), (4500.0, 0.0, math.pi)
+    assert fly([at(*far), at(*hit)], "rule", CFG, seed=1, duration=30.0)["lost"]
+    assert not fly([at(*far)], "rule", CFG, seed=1, duration=30.0)["lost"]

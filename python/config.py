@@ -534,6 +534,8 @@ class Encounters:
                            "course, as near a coin flip as the five futures allow")
     window: float = _p(60.0, "s", setting="sec. 11 bx (proposed): how far ahead the shares look")
     duration: float = _p(120.0, "s", setting="sec. 11 bx (proposed): length of one encounter run")
+    companions: tuple = _p((1, 2), "", setting="sec. 11 ck: further intruders in each "
+                           "encounter of the scored set, even odds")
     regions: int = _p(3, "", setting="sec. 11 by (proposed): regions per side of the area")
     busy_regions: int = _p(4, "", setting="sec. 11 cj (proposed); 3 in by")
     rate_busy: float = _p(24.0, "1/h", setting="sec. 11 cj (proposed): encounters per hour "

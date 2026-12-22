@@ -15,15 +15,17 @@ from sensors import Truth
 from sensors.traffic import TrafficSensor
 from tactical.agent import TacticalAgent
 from tactical.planner import CONTINUE, Reference, command, drag_fuel, in_view
-from world.traffic import encounter, separation_lost
+from world.traffic import Intruder, encounter, encounter_group, separation_lost
 from world.wind import DrydenTurbulence, Wind
 
 
-def fly(intruder, mode, cfg=None, seed=0, duration=None, gusts=True, log=False, agent=None):
-    """Fly the aircraft along +x past one intruder. `seed` sets the sensor's
+def fly(intruders, mode, cfg=None, seed=0, duration=None, gusts=True, log=False, agent=None):
+    """Fly the aircraft along +x past one intruder or a list of them. `seed` sets the sensor's
     noise and the gusts, the same for every mode. Returns a dict of outcomes."""
     cfg = cfg or Config()
     tc, dt = cfg.tactical, cfg.sim.dt_3dof
+    intruders = [intruders] if isinstance(intruders, Intruder) else list(intruders)
+    intruder = intruders[0]                            # the one the log follows
     V, h0 = cfg.airframe.v_cruise, cfg.atmosphere.altitude
     g = GuidanceWithHeight(cfg)
     ref = Reference(0.0, 0.0, 0.0, h0, V)
@@ -43,7 +45,7 @@ def fly(intruder, mode, cfg=None, seed=0, duration=None, gusts=True, log=False, 
             sensor = TrafficSensor(cfg, np.random.default_rng([seed, 9002, k]))
             got = sensor.read(Truth(t=t, x=s.x, y=s.y, V=s.V, psi=s.psi, phi=s.phi,
                                     ground_velocity=np.zeros(2), h=s.h,
-                                    intruders=[(0, intruder.pos.copy(), intruder.velocity)]))
+                                    intruders=[(i, a.pos.copy(), a.velocity) for i, a in enumerate(intruders)]))
             agent.observe(t, got or [], s)
         cmd = agent.act(t, s)
         if log and k % per == 0:
@@ -63,12 +65,13 @@ def fly(intruder, mode, cfg=None, seed=0, duration=None, gusts=True, log=False, 
             new, info = g.step(s, cmd[0], cmd[1], w, dt, h_c=cmd[2])
         fuel += dt * drag_fuel(g, s, info["n"])
         s = new
-        intruder.step(dt)
-        rel = intruder.pos - (s.x, s.y, s.h)
-        lost |= bool(separation_lost(cfg, rel))
-        # 1 on the edge of the lost-separation cylinder, less inside
-        closest = min(closest, max(math.hypot(rel[0], rel[1]) / tc.sep_horizontal,
-                                   abs(rel[2]) / tc.sep_vertical))
+        for a in intruders:
+            a.step(dt)
+            rel = a.pos - (s.x, s.y, s.h)
+            lost |= bool(separation_lost(cfg, rel))
+            # 1 on the edge of the lost-separation cylinder, less inside
+            closest = min(closest, max(math.hypot(rel[0], rel[1]) / tc.sep_horizontal,
+                                       abs(rel[2]) / tc.sep_vertical))
         along, cross = ref.offsets(s.x, s.y)
         off2 += (cross ** 2 + (s.h - h0) ** 2) * dt
     left = max(V * T - ref.offsets(s.x, s.y)[0], 0.0)
@@ -80,12 +83,14 @@ def fly(intruder, mode, cfg=None, seed=0, duration=None, gusts=True, log=False, 
     return out
 
 
-def fly_member(seed, mode, cfg=None, ordinary=False, **kw):
-    """One member of the encounter set (or of the ordinary set)."""
+def fly_member(seed, mode, cfg=None, ordinary=False, alone=False, **kw):
+    """One member of the scored encounter set (ck), of the ordinary set, or,
+    alone, of the one-intruder set (bx)."""
     cfg = cfg or Config()
-    e = encounter(seed, cfg, ordinary=ordinary)
-    r = fly(e.intruder(cfg), mode, cfg, seed, **kw)
-    return dict(r, forced=e.forced, loss_share=e.loss_share, ordinary=ordinary)
+    group = [encounter(seed, cfg, ordinary=ordinary)] if ordinary or alone else encounter_group(seed, cfg)
+    r = fly([e.intruder(cfg) for e in group], mode, cfg, seed, **kw)
+    return dict(r, forced=group[0].forced, loss_share=group[0].loss_share, ordinary=ordinary,
+                intruders=len(group))
 
 
 if __name__ == "__main__":

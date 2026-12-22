@@ -18,8 +18,7 @@ is waiting. N5 found that at mission scale the planners beat the lawnmower
 safely, but valuing information and pricing risk under the covariance did not
 measurably help. N8 is on branch `n8-tactical`. The shared cost table,
 the 3-DOF model with height, the simulated traffic, its tracker, the tactical planner, the four agents
-and the upward link are built. Rulings be to bz are made (bw a veto); ca to ch are accepted; ci and
-cj are proposed.
+and the upward link are built. Rulings be to bz are made (bw a veto); ca to ck are accepted.
 
 ## Start here
 

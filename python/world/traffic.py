@@ -85,6 +85,7 @@ class Encounter:
     intent: int
     climb: int
     loss_share: float            # P(loss) over held intents if the aircraft holds course
+    stream: tuple = ()           # what seeds the intruder's own switching
 
     def intruder(self, cfg=None, own=(0.0, 0.0), own_psi=0.0, h0=None):
         """The live intruder, placed relative to an aircraft at `own`, heading own_psi."""
@@ -94,7 +95,7 @@ class Encounter:
         x, y, z = self.pos
         return Intruder((own[0] + c * x - s * y, own[1] + s * x + c * y, h0 + z),
                         self.psi + own_psi, self.speed, h0,
-                        np.random.default_rng([self.seed, 1]), cfg, self.intent, self.climb)
+                        np.random.default_rng([*self.stream, 1]), cfg, self.intent, self.climb)
 
 
 def _futures(cfg, pos, psi, speed, t):
@@ -171,8 +172,17 @@ def encounter(seed, cfg=None, forced=None, ordinary=False):
             k = int(rng.choice(len(FUTURES), p=[f[3] for f in FUTURES]))
             return Encounter(key[-1], bool(lab[i]), tuple(float(v) for v in pos[i]),
                              float(psi[i]), float(speed[i]), FUTURES[k][0], FUTURES[k][2],
-                             float(share[i]))
+                             float(share[i]), tuple(key))
     raise RuntimeError(f"no encounter for seed {seed}")
+
+
+def encounter_group(seed, cfg=None):
+    """The scored set (ruling ck): member `seed` of `encounter`, whose label it
+    keeps, and one or two companions drawn by the same rules, any label."""
+    cfg = cfg or Config()
+    lo, hi = cfg.encounters.companions
+    n = int(np.random.default_rng([seed, 3]).integers(lo, hi + 1))
+    return [encounter(seed, cfg)] + [encounter([seed, 4, k], cfg, forced="any") for k in range(n)]
 
 
 # ------------------------------------------------------------ traffic in missions

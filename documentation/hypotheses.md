@@ -1321,3 +1321,9 @@ Not flown again yet.
 of separation by the full agent in that mission. The pilot is not meant to
 show its losses. It is one event on an unscored seed and no choice above
 rests on how often it happens.
+
+**Gate bp, second set (ruling ck), defined before it is flown.** Two or three
+intruders at once (model sec. 5.3), 50 pilot seeds, the same two baselines, one
+try. If either loses separation in under 10%, the scored set goes back to bx,
+H8.1 is scored on it, and H8.2 to H8.5 and the bet are reported as not
+testable here, with this log as the reason.

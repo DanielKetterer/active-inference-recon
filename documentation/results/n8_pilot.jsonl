@@ -18,203 +18,203 @@
 {"kind": "mission", "seed": 1017, "met": 0, "arrivals": 0, "engagements": 0, "decisions": 37, "flips": 0, "flips_after_meeting": 0, "minutes": 78.04333333332507, "rate_busy": 12.0, "rate_quiet": 1.0, "wall": 180.77455306053162}
 {"kind": "mission", "seed": 1019, "met": 6, "arrivals": 8, "engagements": 9, "decisions": 26, "flips": 9, "flips_after_meeting": 9, "minutes": 81.08333333333613, "rate_busy": 12.0, "rate_quiet": 1.0, "wall": 506.04772090911865}
 {"kind": "mission", "seed": 1018, "met": 13, "arrivals": 17, "engagements": 24, "decisions": 40, "flips": 0, "flips_after_meeting": 0, "minutes": 77.05999999998815, "rate_busy": 12.0, "rate_quiet": 1.0, "wall": 820.9696364402771}
-{"kind": "encounter", "seed": 1000, "mode": "rule", "lost": false, "forced": true, "wall": 0.12059998512268066, "warning": 20.0}
-{"kind": "encounter", "seed": 1001, "mode": "rule", "lost": false, "forced": false, "wall": 0.1614971160888672, "warning": 20.0}
-{"kind": "encounter", "seed": 1000, "mode": "mli", "lost": false, "forced": true, "wall": 20.40415644645691, "warning": 20.0}
-{"kind": "encounter", "seed": 1002, "mode": "rule", "lost": false, "forced": true, "wall": 0.13337922096252441, "warning": 20.0}
-{"kind": "encounter", "seed": 1001, "mode": "mli", "lost": true, "forced": false, "wall": 32.45889735221863, "warning": 20.0}
-{"kind": "encounter", "seed": 1003, "mode": "rule", "lost": false, "forced": false, "wall": 0.31776881217956543, "warning": 20.0}
-{"kind": "encounter", "seed": 1003, "mode": "mli", "lost": false, "forced": false, "wall": 30.045581340789795, "warning": 20.0}
-{"kind": "encounter", "seed": 1004, "mode": "rule", "lost": false, "forced": true, "wall": 0.2682030200958252, "warning": 20.0}
-{"kind": "encounter", "seed": 1002, "mode": "mli", "lost": false, "forced": true, "wall": 66.91216230392456, "warning": 20.0}
-{"kind": "encounter", "seed": 1005, "mode": "rule", "lost": false, "forced": false, "wall": 0.24158906936645508, "warning": 20.0}
-{"kind": "encounter", "seed": 1004, "mode": "mli", "lost": false, "forced": true, "wall": 35.8574321269989, "warning": 20.0}
-{"kind": "encounter", "seed": 1006, "mode": "rule", "lost": false, "forced": true, "wall": 0.28970789909362793, "warning": 20.0}
-{"kind": "encounter", "seed": 1006, "mode": "mli", "lost": false, "forced": true, "wall": 27.95406723022461, "warning": 20.0}
-{"kind": "encounter", "seed": 1007, "mode": "rule", "lost": true, "forced": false, "wall": 0.18480253219604492, "warning": 20.0}
-{"kind": "encounter", "seed": 1007, "mode": "mli", "lost": false, "forced": false, "wall": 35.50820565223694, "warning": 20.0}
-{"kind": "encounter", "seed": 1008, "mode": "rule", "lost": false, "forced": true, "wall": 0.14700841903686523, "warning": 20.0}
-{"kind": "encounter", "seed": 1005, "mode": "mli", "lost": false, "forced": false, "wall": 79.80281043052673, "warning": 20.0}
-{"kind": "encounter", "seed": 1009, "mode": "rule", "lost": false, "forced": false, "wall": 0.2561333179473877, "warning": 20.0}
-{"kind": "encounter", "seed": 1008, "mode": "mli", "lost": false, "forced": true, "wall": 33.716140031814575, "warning": 20.0}
-{"kind": "encounter", "seed": 1010, "mode": "rule", "lost": false, "forced": true, "wall": 0.4716494083404541, "warning": 20.0}
-{"kind": "encounter", "seed": 1009, "mode": "mli", "lost": false, "forced": false, "wall": 56.04517889022827, "warning": 20.0}
-{"kind": "encounter", "seed": 1011, "mode": "rule", "lost": false, "forced": false, "wall": 0.22480082511901855, "warning": 20.0}
-{"kind": "encounter", "seed": 1010, "mode": "mli", "lost": false, "forced": true, "wall": 80.66882038116455, "warning": 20.0}
-{"kind": "encounter", "seed": 1012, "mode": "rule", "lost": false, "forced": true, "wall": 0.3278031349182129, "warning": 20.0}
-{"kind": "encounter", "seed": 1011, "mode": "mli", "lost": false, "forced": false, "wall": 68.83807587623596, "warning": 20.0}
-{"kind": "encounter", "seed": 1013, "mode": "rule", "lost": false, "forced": false, "wall": 0.13323354721069336, "warning": 20.0}
-{"kind": "encounter", "seed": 1012, "mode": "mli", "lost": false, "forced": true, "wall": 31.234193325042725, "warning": 20.0}
-{"kind": "encounter", "seed": 1014, "mode": "rule", "lost": false, "forced": true, "wall": 0.08928036689758301, "warning": 20.0}
-{"kind": "encounter", "seed": 1013, "mode": "mli", "lost": false, "forced": false, "wall": 32.98192596435547, "warning": 20.0}
-{"kind": "encounter", "seed": 1015, "mode": "rule", "lost": false, "forced": false, "wall": 0.14076638221740723, "warning": 20.0}
-{"kind": "encounter", "seed": 1014, "mode": "mli", "lost": false, "forced": true, "wall": 23.44393539428711, "warning": 20.0}
-{"kind": "encounter", "seed": 1016, "mode": "rule", "lost": false, "forced": true, "wall": 0.1051020622253418, "warning": 20.0}
-{"kind": "encounter", "seed": 1016, "mode": "mli", "lost": false, "forced": true, "wall": 26.34374237060547, "warning": 20.0}
-{"kind": "encounter", "seed": 1017, "mode": "rule", "lost": false, "forced": false, "wall": 0.13011765480041504, "warning": 20.0}
-{"kind": "encounter", "seed": 1015, "mode": "mli", "lost": false, "forced": false, "wall": 59.25989389419556, "warning": 20.0}
-{"kind": "encounter", "seed": 1018, "mode": "rule", "lost": false, "forced": true, "wall": 0.3861372470855713, "warning": 20.0}
-{"kind": "encounter", "seed": 1017, "mode": "mli", "lost": false, "forced": false, "wall": 37.152669191360474, "warning": 20.0}
-{"kind": "encounter", "seed": 1019, "mode": "rule", "lost": false, "forced": false, "wall": 0.3641185760498047, "warning": 20.0}
-{"kind": "encounter", "seed": 1018, "mode": "mli", "lost": false, "forced": true, "wall": 68.26996564865112, "warning": 20.0}
-{"kind": "encounter", "seed": 1020, "mode": "rule", "lost": true, "forced": true, "wall": 0.18451213836669922, "warning": 20.0}
-{"kind": "encounter", "seed": 1019, "mode": "mli", "lost": false, "forced": false, "wall": 59.81636953353882, "warning": 20.0}
-{"kind": "encounter", "seed": 1021, "mode": "rule", "lost": false, "forced": false, "wall": 0.3003382682800293, "warning": 20.0}
-{"kind": "encounter", "seed": 1020, "mode": "mli", "lost": false, "forced": true, "wall": 30.224042892456055, "warning": 20.0}
-{"kind": "encounter", "seed": 1022, "mode": "rule", "lost": false, "forced": true, "wall": 0.21155595779418945, "warning": 20.0}
-{"kind": "encounter", "seed": 1021, "mode": "mli", "lost": false, "forced": false, "wall": 57.52643156051636, "warning": 20.0}
-{"kind": "encounter", "seed": 1023, "mode": "rule", "lost": false, "forced": false, "wall": 0.25646090507507324, "warning": 20.0}
-{"kind": "encounter", "seed": 1022, "mode": "mli", "lost": false, "forced": true, "wall": 73.00840377807617, "warning": 20.0}
-{"kind": "encounter", "seed": 1024, "mode": "rule", "lost": false, "forced": true, "wall": 0.1050260066986084, "warning": 20.0}
-{"kind": "encounter", "seed": 1024, "mode": "mli", "lost": false, "forced": true, "wall": 13.441807270050049, "warning": 20.0}
-{"kind": "encounter", "seed": 1025, "mode": "rule", "lost": false, "forced": false, "wall": 0.08441829681396484, "warning": 20.0}
-{"kind": "encounter", "seed": 1023, "mode": "mli", "lost": false, "forced": false, "wall": 56.76301050186157, "warning": 20.0}
-{"kind": "encounter", "seed": 1026, "mode": "rule", "lost": false, "forced": true, "wall": 0.13920307159423828, "warning": 20.0}
-{"kind": "encounter", "seed": 1025, "mode": "mli", "lost": false, "forced": false, "wall": 27.63544201850891, "warning": 20.0}
-{"kind": "encounter", "seed": 1027, "mode": "rule", "lost": true, "forced": false, "wall": 0.18900156021118164, "warning": 20.0}
-{"kind": "encounter", "seed": 1026, "mode": "mli", "lost": false, "forced": true, "wall": 34.54871392250061, "warning": 20.0}
-{"kind": "encounter", "seed": 1028, "mode": "rule", "lost": true, "forced": true, "wall": 0.12196683883666992, "warning": 20.0}
-{"kind": "encounter", "seed": 1027, "mode": "mli", "lost": false, "forced": false, "wall": 19.35621953010559, "warning": 20.0}
-{"kind": "encounter", "seed": 1029, "mode": "rule", "lost": true, "forced": false, "wall": 0.11850595474243164, "warning": 20.0}
-{"kind": "encounter", "seed": 1028, "mode": "mli", "lost": false, "forced": true, "wall": 13.114482879638672, "warning": 20.0}
-{"kind": "encounter", "seed": 1030, "mode": "rule", "lost": false, "forced": true, "wall": 0.12873315811157227, "warning": 20.0}
-{"kind": "encounter", "seed": 1029, "mode": "mli", "lost": true, "forced": false, "wall": 17.218666791915894, "warning": 20.0}
-{"kind": "encounter", "seed": 1030, "mode": "mli", "lost": false, "forced": true, "wall": 15.552298307418823, "warning": 20.0}
-{"kind": "encounter", "seed": 1031, "mode": "rule", "lost": false, "forced": false, "wall": 0.11474323272705078, "warning": 20.0}
-{"kind": "encounter", "seed": 1032, "mode": "rule", "lost": false, "forced": true, "wall": 0.12924551963806152, "warning": 20.0}
-{"kind": "encounter", "seed": 1032, "mode": "mli", "lost": false, "forced": true, "wall": 18.620244026184082, "warning": 20.0}
-{"kind": "encounter", "seed": 1033, "mode": "rule", "lost": false, "forced": false, "wall": 0.10022854804992676, "warning": 20.0}
-{"kind": "encounter", "seed": 1031, "mode": "mli", "lost": false, "forced": false, "wall": 20.739180326461792, "warning": 20.0}
-{"kind": "encounter", "seed": 1034, "mode": "rule", "lost": true, "forced": true, "wall": 0.12847471237182617, "warning": 20.0}
-{"kind": "encounter", "seed": 1034, "mode": "mli", "lost": false, "forced": true, "wall": 11.746912479400635, "warning": 20.0}
-{"kind": "encounter", "seed": 1035, "mode": "rule", "lost": false, "forced": false, "wall": 0.08751630783081055, "warning": 20.0}
-{"kind": "encounter", "seed": 1033, "mode": "mli", "lost": false, "forced": false, "wall": 36.01535606384277, "warning": 20.0}
-{"kind": "encounter", "seed": 1036, "mode": "rule", "lost": false, "forced": true, "wall": 0.1016688346862793, "warning": 20.0}
-{"kind": "encounter", "seed": 1035, "mode": "mli", "lost": false, "forced": false, "wall": 23.08949327468872, "warning": 20.0}
-{"kind": "encounter", "seed": 1037, "mode": "rule", "lost": false, "forced": false, "wall": 0.1290295124053955, "warning": 20.0}
-{"kind": "encounter", "seed": 1036, "mode": "mli", "lost": false, "forced": true, "wall": 12.915707111358643, "warning": 20.0}
-{"kind": "encounter", "seed": 1038, "mode": "rule", "lost": false, "forced": true, "wall": 0.09349513053894043, "warning": 20.0}
-{"kind": "encounter", "seed": 1037, "mode": "mli", "lost": false, "forced": false, "wall": 23.833849906921387, "warning": 20.0}
-{"kind": "encounter", "seed": 1039, "mode": "rule", "lost": false, "forced": false, "wall": 0.14487099647521973, "warning": 20.0}
-{"kind": "encounter", "seed": 1039, "mode": "mli", "lost": false, "forced": false, "wall": 18.43802309036255, "warning": 20.0}
-{"kind": "encounter", "seed": 1040, "mode": "rule", "lost": true, "forced": true, "wall": 0.0775904655456543, "warning": 20.0}
-{"kind": "encounter", "seed": 1038, "mode": "mli", "lost": false, "forced": true, "wall": 37.59956097602844, "warning": 20.0}
-{"kind": "encounter", "seed": 1041, "mode": "rule", "lost": true, "forced": false, "wall": 0.09300923347473145, "warning": 20.0}
-{"kind": "encounter", "seed": 1040, "mode": "mli", "lost": true, "forced": true, "wall": 16.148702383041382, "warning": 20.0}
-{"kind": "encounter", "seed": 1042, "mode": "rule", "lost": false, "forced": true, "wall": 0.15437054634094238, "warning": 20.0}
-{"kind": "encounter", "seed": 1041, "mode": "mli", "lost": false, "forced": false, "wall": 19.470306158065796, "warning": 20.0}
-{"kind": "encounter", "seed": 1043, "mode": "rule", "lost": false, "forced": false, "wall": 0.16121268272399902, "warning": 20.0}
-{"kind": "encounter", "seed": 1042, "mode": "mli", "lost": false, "forced": true, "wall": 38.40138864517212, "warning": 20.0}
-{"kind": "encounter", "seed": 1044, "mode": "rule", "lost": false, "forced": true, "wall": 0.09480023384094238, "warning": 20.0}
-{"kind": "encounter", "seed": 1043, "mode": "mli", "lost": false, "forced": false, "wall": 37.59191083908081, "warning": 20.0}
-{"kind": "encounter", "seed": 1045, "mode": "rule", "lost": false, "forced": false, "wall": 0.16913318634033203, "warning": 20.0}
-{"kind": "encounter", "seed": 1044, "mode": "mli", "lost": false, "forced": true, "wall": 37.32361054420471, "warning": 20.0}
-{"kind": "encounter", "seed": 1046, "mode": "rule", "lost": true, "forced": true, "wall": 0.153123140335083, "warning": 20.0}
-{"kind": "encounter", "seed": 1045, "mode": "mli", "lost": false, "forced": false, "wall": 30.15858817100525, "warning": 20.0}
-{"kind": "encounter", "seed": 1047, "mode": "rule", "lost": true, "forced": false, "wall": 0.15346932411193848, "warning": 20.0}
-{"kind": "encounter", "seed": 1046, "mode": "mli", "lost": false, "forced": true, "wall": 15.431756019592285, "warning": 20.0}
-{"kind": "encounter", "seed": 1048, "mode": "rule", "lost": false, "forced": true, "wall": 0.15926313400268555, "warning": 20.0}
-{"kind": "encounter", "seed": 1047, "mode": "mli", "lost": false, "forced": false, "wall": 13.634867191314697, "warning": 20.0}
-{"kind": "encounter", "seed": 1049, "mode": "rule", "lost": false, "forced": false, "wall": 0.07893872261047363, "warning": 20.0}
-{"kind": "encounter", "seed": 1049, "mode": "mli", "lost": false, "forced": false, "wall": 20.714421033859253, "warning": 20.0}
-{"kind": "encounter", "seed": 1048, "mode": "mli", "lost": false, "forced": true, "wall": 37.87260603904724, "warning": 20.0}
-{"kind": "encounter", "seed": 1000, "mode": "rule", "lost": false, "forced": true, "warning": 12.0, "wall": 0.09270262718200684}
-{"kind": "encounter", "seed": 1001, "mode": "rule", "lost": false, "forced": false, "warning": 12.0, "wall": 0.10791993141174316}
-{"kind": "encounter", "seed": 1000, "mode": "mli", "lost": false, "forced": true, "warning": 12.0, "wall": 16.831725358963013}
-{"kind": "encounter", "seed": 1002, "mode": "rule", "lost": false, "forced": true, "warning": 12.0, "wall": 0.06854820251464844}
-{"kind": "encounter", "seed": 1001, "mode": "mli", "lost": false, "forced": false, "warning": 12.0, "wall": 22.08712363243103}
-{"kind": "encounter", "seed": 1003, "mode": "rule", "lost": true, "forced": false, "warning": 12.0, "wall": 0.12390971183776855}
-{"kind": "encounter", "seed": 1002, "mode": "mli", "lost": true, "forced": true, "warning": 12.0, "wall": 10.99157428741455}
-{"kind": "encounter", "seed": 1004, "mode": "rule", "lost": true, "forced": true, "warning": 12.0, "wall": 0.07395243644714355}
-{"kind": "encounter", "seed": 1003, "mode": "mli", "lost": false, "forced": false, "warning": 12.0, "wall": 12.972628593444824}
-{"kind": "encounter", "seed": 1005, "mode": "rule", "lost": true, "forced": false, "warning": 12.0, "wall": 0.0754392147064209}
-{"kind": "encounter", "seed": 1004, "mode": "mli", "lost": false, "forced": true, "warning": 12.0, "wall": 13.459503889083862}
-{"kind": "encounter", "seed": 1006, "mode": "rule", "lost": false, "forced": true, "warning": 12.0, "wall": 0.10579752922058105}
-{"kind": "encounter", "seed": 1005, "mode": "mli", "lost": false, "forced": false, "warning": 12.0, "wall": 16.110049724578857}
-{"kind": "encounter", "seed": 1007, "mode": "rule", "lost": false, "forced": false, "warning": 12.0, "wall": 0.14235424995422363}
-{"kind": "encounter", "seed": 1006, "mode": "mli", "lost": false, "forced": true, "warning": 12.0, "wall": 14.926978826522827}
-{"kind": "encounter", "seed": 1008, "mode": "rule", "lost": false, "forced": true, "warning": 12.0, "wall": 0.12404656410217285}
-{"kind": "encounter", "seed": 1008, "mode": "mli", "lost": false, "forced": true, "warning": 12.0, "wall": 15.759876251220703}
-{"kind": "encounter", "seed": 1009, "mode": "rule", "lost": false, "forced": false, "warning": 12.0, "wall": 0.12464261054992676}
-{"kind": "encounter", "seed": 1007, "mode": "mli", "lost": false, "forced": false, "warning": 12.0, "wall": 41.80424189567566}
-{"kind": "encounter", "seed": 1010, "mode": "rule", "lost": false, "forced": true, "warning": 12.0, "wall": 0.16527342796325684}
-{"kind": "encounter", "seed": 1009, "mode": "mli", "lost": false, "forced": false, "warning": 12.0, "wall": 24.253503799438477}
-{"kind": "encounter", "seed": 1011, "mode": "rule", "lost": false, "forced": false, "warning": 12.0, "wall": 0.1565866470336914}
-{"kind": "encounter", "seed": 1010, "mode": "mli", "lost": false, "forced": true, "warning": 12.0, "wall": 37.495264768600464}
-{"kind": "encounter", "seed": 1012, "mode": "rule", "lost": false, "forced": true, "warning": 12.0, "wall": 0.10920977592468262}
-{"kind": "encounter", "seed": 1011, "mode": "mli", "lost": false, "forced": false, "warning": 12.0, "wall": 42.849958658218384}
-{"kind": "encounter", "seed": 1013, "mode": "rule", "lost": true, "forced": false, "warning": 12.0, "wall": 0.15225625038146973}
-{"kind": "encounter", "seed": 1012, "mode": "mli", "lost": false, "forced": true, "warning": 12.0, "wall": 21.01876664161682}
-{"kind": "encounter", "seed": 1014, "mode": "rule", "lost": false, "forced": true, "warning": 12.0, "wall": 0.09617352485656738}
-{"kind": "encounter", "seed": 1013, "mode": "mli", "lost": false, "forced": false, "warning": 12.0, "wall": 13.646189451217651}
-{"kind": "encounter", "seed": 1015, "mode": "rule", "lost": false, "forced": false, "warning": 12.0, "wall": 0.10127377510070801}
-{"kind": "encounter", "seed": 1014, "mode": "mli", "lost": false, "forced": true, "warning": 12.0, "wall": 22.044562101364136}
-{"kind": "encounter", "seed": 1016, "mode": "rule", "lost": false, "forced": true, "warning": 12.0, "wall": 0.10292363166809082}
-{"kind": "encounter", "seed": 1015, "mode": "mli", "lost": false, "forced": false, "warning": 12.0, "wall": 23.768449306488037}
-{"kind": "encounter", "seed": 1017, "mode": "rule", "lost": false, "forced": false, "warning": 12.0, "wall": 0.14271235466003418}
-{"kind": "encounter", "seed": 1016, "mode": "mli", "lost": false, "forced": true, "warning": 12.0, "wall": 28.3878333568573}
-{"kind": "encounter", "seed": 1018, "mode": "rule", "lost": false, "forced": true, "warning": 12.0, "wall": 0.16631221771240234}
-{"kind": "encounter", "seed": 1017, "mode": "mli", "lost": false, "forced": false, "warning": 12.0, "wall": 26.548113584518433}
-{"kind": "encounter", "seed": 1019, "mode": "rule", "lost": false, "forced": false, "warning": 12.0, "wall": 0.09787130355834961}
-{"kind": "encounter", "seed": 1018, "mode": "mli", "lost": false, "forced": true, "warning": 12.0, "wall": 26.502288103103638}
-{"kind": "encounter", "seed": 1020, "mode": "rule", "lost": true, "forced": true, "warning": 12.0, "wall": 0.12058568000793457}
-{"kind": "encounter", "seed": 1019, "mode": "mli", "lost": false, "forced": false, "warning": 12.0, "wall": 33.532100439071655}
-{"kind": "encounter", "seed": 1021, "mode": "rule", "lost": false, "forced": false, "warning": 12.0, "wall": 0.12701821327209473}
-{"kind": "encounter", "seed": 1020, "mode": "mli", "lost": false, "forced": true, "warning": 12.0, "wall": 12.50774335861206}
-{"kind": "encounter", "seed": 1022, "mode": "rule", "lost": false, "forced": true, "warning": 12.0, "wall": 0.13892436027526855}
-{"kind": "encounter", "seed": 1021, "mode": "mli", "lost": false, "forced": false, "warning": 12.0, "wall": 28.245667695999146}
-{"kind": "encounter", "seed": 1023, "mode": "rule", "lost": true, "forced": false, "warning": 12.0, "wall": 0.13149237632751465}
-{"kind": "encounter", "seed": 1022, "mode": "mli", "lost": false, "forced": true, "warning": 12.0, "wall": 26.111918687820435}
-{"kind": "encounter", "seed": 1024, "mode": "rule", "lost": true, "forced": true, "warning": 12.0, "wall": 0.11973905563354492}
-{"kind": "encounter", "seed": 1023, "mode": "mli", "lost": false, "forced": false, "warning": 12.0, "wall": 11.649759531021118}
-{"kind": "encounter", "seed": 1025, "mode": "rule", "lost": true, "forced": false, "warning": 12.0, "wall": 0.10581445693969727}
-{"kind": "encounter", "seed": 1024, "mode": "mli", "lost": false, "forced": true, "warning": 12.0, "wall": 10.736063718795776}
-{"kind": "encounter", "seed": 1026, "mode": "rule", "lost": false, "forced": true, "warning": 12.0, "wall": 0.1436471939086914}
-{"kind": "encounter", "seed": 1025, "mode": "mli", "lost": false, "forced": false, "warning": 12.0, "wall": 15.577350616455078}
-{"kind": "encounter", "seed": 1027, "mode": "rule", "lost": true, "forced": false, "warning": 12.0, "wall": 0.11519527435302734}
-{"kind": "encounter", "seed": 1027, "mode": "mli", "lost": false, "forced": false, "warning": 12.0, "wall": 11.960397720336914}
-{"kind": "encounter", "seed": 1028, "mode": "rule", "lost": true, "forced": true, "warning": 12.0, "wall": 0.07488846778869629}
-{"kind": "encounter", "seed": 1026, "mode": "mli", "lost": false, "forced": true, "warning": 12.0, "wall": 29.663684606552124}
-{"kind": "encounter", "seed": 1029, "mode": "rule", "lost": true, "forced": false, "warning": 12.0, "wall": 0.14012908935546875}
-{"kind": "encounter", "seed": 1028, "mode": "mli", "lost": false, "forced": true, "warning": 12.0, "wall": 13.886340141296387}
-{"kind": "encounter", "seed": 1030, "mode": "rule", "lost": false, "forced": true, "warning": 12.0, "wall": 0.12508058547973633}
-{"kind": "encounter", "seed": 1029, "mode": "mli", "lost": false, "forced": false, "warning": 12.0, "wall": 18.810039281845093}
-{"kind": "encounter", "seed": 1031, "mode": "rule", "lost": true, "forced": false, "warning": 12.0, "wall": 0.08007407188415527}
-{"kind": "encounter", "seed": 1031, "mode": "mli", "lost": false, "forced": false, "warning": 12.0, "wall": 9.70578408241272}
-{"kind": "encounter", "seed": 1032, "mode": "rule", "lost": false, "forced": true, "warning": 12.0, "wall": 0.13328886032104492}
-{"kind": "encounter", "seed": 1030, "mode": "mli", "lost": false, "forced": true, "warning": 12.0, "wall": 19.683981895446777}
-{"kind": "encounter", "seed": 1033, "mode": "rule", "lost": false, "forced": false, "warning": 12.0, "wall": 0.143812894821167}
-{"kind": "encounter", "seed": 1032, "mode": "mli", "lost": false, "forced": true, "warning": 12.0, "wall": 18.34015393257141}
-{"kind": "encounter", "seed": 1034, "mode": "rule", "lost": false, "forced": true, "warning": 12.0, "wall": 0.15179705619812012}
-{"kind": "encounter", "seed": 1033, "mode": "mli", "lost": false, "forced": false, "warning": 12.0, "wall": 33.37707543373108}
-{"kind": "encounter", "seed": 1035, "mode": "rule", "lost": false, "forced": false, "warning": 12.0, "wall": 0.15767455101013184}
-{"kind": "encounter", "seed": 1034, "mode": "mli", "lost": false, "forced": true, "warning": 12.0, "wall": 22.187851905822754}
-{"kind": "encounter", "seed": 1036, "mode": "rule", "lost": false, "forced": true, "warning": 12.0, "wall": 0.12601780891418457}
-{"kind": "encounter", "seed": 1035, "mode": "mli", "lost": false, "forced": false, "warning": 12.0, "wall": 37.340734243392944}
-{"kind": "encounter", "seed": 1037, "mode": "rule", "lost": true, "forced": false, "warning": 12.0, "wall": 0.0980691909790039}
-{"kind": "encounter", "seed": 1036, "mode": "mli", "lost": false, "forced": true, "warning": 12.0, "wall": 32.075329303741455}
-{"kind": "encounter", "seed": 1038, "mode": "rule", "lost": false, "forced": true, "warning": 12.0, "wall": 0.15392613410949707}
-{"kind": "encounter", "seed": 1037, "mode": "mli", "lost": false, "forced": false, "warning": 12.0, "wall": 32.446045875549316}
-{"kind": "encounter", "seed": 1039, "mode": "rule", "lost": true, "forced": false, "warning": 12.0, "wall": 0.1347043514251709}
-{"kind": "encounter", "seed": 1038, "mode": "mli", "lost": false, "forced": true, "warning": 12.0, "wall": 40.03056335449219}
-{"kind": "encounter", "seed": 1040, "mode": "rule", "lost": true, "forced": true, "warning": 12.0, "wall": 0.10879206657409668}
-{"kind": "encounter", "seed": 1039, "mode": "mli", "lost": false, "forced": false, "warning": 12.0, "wall": 14.710821866989136}
-{"kind": "encounter", "seed": 1041, "mode": "rule", "lost": false, "forced": false, "warning": 12.0, "wall": 0.08853697776794434}
-{"kind": "encounter", "seed": 1040, "mode": "mli", "lost": true, "forced": true, "warning": 12.0, "wall": 9.69200348854065}
-{"kind": "encounter", "seed": 1042, "mode": "rule", "lost": false, "forced": true, "warning": 12.0, "wall": 0.12488412857055664}
-{"kind": "encounter", "seed": 1042, "mode": "mli", "lost": false, "forced": true, "warning": 12.0, "wall": 15.989585876464844}
-{"kind": "encounter", "seed": 1043, "mode": "rule", "lost": false, "forced": false, "warning": 12.0, "wall": 0.11183047294616699}
-{"kind": "encounter", "seed": 1041, "mode": "mli", "lost": false, "forced": false, "warning": 12.0, "wall": 27.46184277534485}
-{"kind": "encounter", "seed": 1044, "mode": "rule", "lost": true, "forced": true, "warning": 12.0, "wall": 0.13532304763793945}
-{"kind": "encounter", "seed": 1044, "mode": "mli", "lost": false, "forced": true, "warning": 12.0, "wall": 17.242827653884888}
-{"kind": "encounter", "seed": 1045, "mode": "rule", "lost": false, "forced": false, "warning": 12.0, "wall": 0.10739994049072266}
-{"kind": "encounter", "seed": 1043, "mode": "mli", "lost": false, "forced": false, "warning": 12.0, "wall": 33.507373571395874}
-{"kind": "encounter", "seed": 1046, "mode": "rule", "lost": false, "forced": true, "warning": 12.0, "wall": 0.12688970565795898}
-{"kind": "encounter", "seed": 1046, "mode": "mli", "lost": false, "forced": true, "warning": 12.0, "wall": 14.078510046005249}
-{"kind": "encounter", "seed": 1047, "mode": "rule", "lost": false, "forced": false, "warning": 12.0, "wall": 0.07746624946594238}
-{"kind": "encounter", "seed": 1045, "mode": "mli", "lost": false, "forced": false, "warning": 12.0, "wall": 32.97207283973694}
-{"kind": "encounter", "seed": 1048, "mode": "rule", "lost": false, "forced": true, "warning": 12.0, "wall": 0.18286633491516113}
-{"kind": "encounter", "seed": 1047, "mode": "mli", "lost": false, "forced": false, "warning": 12.0, "wall": 20.74473214149475}
-{"kind": "encounter", "seed": 1049, "mode": "rule", "lost": true, "forced": false, "warning": 12.0, "wall": 0.08390212059020996}
-{"kind": "encounter", "seed": 1049, "mode": "mli", "lost": false, "forced": false, "warning": 12.0, "wall": 11.036937475204468}
-{"kind": "encounter", "seed": 1048, "mode": "mli", "lost": false, "forced": true, "warning": 12.0, "wall": 37.24946093559265}
+{"kind": "encounter", "seed": 1000, "mode": "rule", "lost": false, "forced": true, "wall": 0.12059998512268066, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1001, "mode": "rule", "lost": false, "forced": false, "wall": 0.1614971160888672, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1000, "mode": "mli", "lost": false, "forced": true, "wall": 20.40415644645691, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1002, "mode": "rule", "lost": false, "forced": true, "wall": 0.13337922096252441, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1001, "mode": "mli", "lost": true, "forced": false, "wall": 32.45889735221863, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1003, "mode": "rule", "lost": false, "forced": false, "wall": 0.31776881217956543, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1003, "mode": "mli", "lost": false, "forced": false, "wall": 30.045581340789795, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1004, "mode": "rule", "lost": false, "forced": true, "wall": 0.2682030200958252, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1002, "mode": "mli", "lost": false, "forced": true, "wall": 66.91216230392456, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1005, "mode": "rule", "lost": false, "forced": false, "wall": 0.24158906936645508, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1004, "mode": "mli", "lost": false, "forced": true, "wall": 35.8574321269989, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1006, "mode": "rule", "lost": false, "forced": true, "wall": 0.28970789909362793, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1006, "mode": "mli", "lost": false, "forced": true, "wall": 27.95406723022461, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1007, "mode": "rule", "lost": true, "forced": false, "wall": 0.18480253219604492, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1007, "mode": "mli", "lost": false, "forced": false, "wall": 35.50820565223694, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1008, "mode": "rule", "lost": false, "forced": true, "wall": 0.14700841903686523, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1005, "mode": "mli", "lost": false, "forced": false, "wall": 79.80281043052673, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1009, "mode": "rule", "lost": false, "forced": false, "wall": 0.2561333179473877, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1008, "mode": "mli", "lost": false, "forced": true, "wall": 33.716140031814575, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1010, "mode": "rule", "lost": false, "forced": true, "wall": 0.4716494083404541, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1009, "mode": "mli", "lost": false, "forced": false, "wall": 56.04517889022827, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1011, "mode": "rule", "lost": false, "forced": false, "wall": 0.22480082511901855, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1010, "mode": "mli", "lost": false, "forced": true, "wall": 80.66882038116455, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1012, "mode": "rule", "lost": false, "forced": true, "wall": 0.3278031349182129, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1011, "mode": "mli", "lost": false, "forced": false, "wall": 68.83807587623596, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1013, "mode": "rule", "lost": false, "forced": false, "wall": 0.13323354721069336, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1012, "mode": "mli", "lost": false, "forced": true, "wall": 31.234193325042725, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1014, "mode": "rule", "lost": false, "forced": true, "wall": 0.08928036689758301, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1013, "mode": "mli", "lost": false, "forced": false, "wall": 32.98192596435547, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1015, "mode": "rule", "lost": false, "forced": false, "wall": 0.14076638221740723, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1014, "mode": "mli", "lost": false, "forced": true, "wall": 23.44393539428711, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1016, "mode": "rule", "lost": false, "forced": true, "wall": 0.1051020622253418, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1016, "mode": "mli", "lost": false, "forced": true, "wall": 26.34374237060547, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1017, "mode": "rule", "lost": false, "forced": false, "wall": 0.13011765480041504, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1015, "mode": "mli", "lost": false, "forced": false, "wall": 59.25989389419556, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1018, "mode": "rule", "lost": false, "forced": true, "wall": 0.3861372470855713, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1017, "mode": "mli", "lost": false, "forced": false, "wall": 37.152669191360474, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1019, "mode": "rule", "lost": false, "forced": false, "wall": 0.3641185760498047, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1018, "mode": "mli", "lost": false, "forced": true, "wall": 68.26996564865112, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1020, "mode": "rule", "lost": true, "forced": true, "wall": 0.18451213836669922, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1019, "mode": "mli", "lost": false, "forced": false, "wall": 59.81636953353882, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1021, "mode": "rule", "lost": false, "forced": false, "wall": 0.3003382682800293, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1020, "mode": "mli", "lost": false, "forced": true, "wall": 30.224042892456055, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1022, "mode": "rule", "lost": false, "forced": true, "wall": 0.21155595779418945, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1021, "mode": "mli", "lost": false, "forced": false, "wall": 57.52643156051636, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1023, "mode": "rule", "lost": false, "forced": false, "wall": 0.25646090507507324, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1022, "mode": "mli", "lost": false, "forced": true, "wall": 73.00840377807617, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1024, "mode": "rule", "lost": false, "forced": true, "wall": 0.1050260066986084, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1024, "mode": "mli", "lost": false, "forced": true, "wall": 13.441807270050049, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1025, "mode": "rule", "lost": false, "forced": false, "wall": 0.08441829681396484, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1023, "mode": "mli", "lost": false, "forced": false, "wall": 56.76301050186157, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1026, "mode": "rule", "lost": false, "forced": true, "wall": 0.13920307159423828, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1025, "mode": "mli", "lost": false, "forced": false, "wall": 27.63544201850891, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1027, "mode": "rule", "lost": true, "forced": false, "wall": 0.18900156021118164, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1026, "mode": "mli", "lost": false, "forced": true, "wall": 34.54871392250061, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1028, "mode": "rule", "lost": true, "forced": true, "wall": 0.12196683883666992, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1027, "mode": "mli", "lost": false, "forced": false, "wall": 19.35621953010559, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1029, "mode": "rule", "lost": true, "forced": false, "wall": 0.11850595474243164, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1028, "mode": "mli", "lost": false, "forced": true, "wall": 13.114482879638672, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1030, "mode": "rule", "lost": false, "forced": true, "wall": 0.12873315811157227, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1029, "mode": "mli", "lost": true, "forced": false, "wall": 17.218666791915894, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1030, "mode": "mli", "lost": false, "forced": true, "wall": 15.552298307418823, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1031, "mode": "rule", "lost": false, "forced": false, "wall": 0.11474323272705078, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1032, "mode": "rule", "lost": false, "forced": true, "wall": 0.12924551963806152, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1032, "mode": "mli", "lost": false, "forced": true, "wall": 18.620244026184082, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1033, "mode": "rule", "lost": false, "forced": false, "wall": 0.10022854804992676, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1031, "mode": "mli", "lost": false, "forced": false, "wall": 20.739180326461792, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1034, "mode": "rule", "lost": true, "forced": true, "wall": 0.12847471237182617, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1034, "mode": "mli", "lost": false, "forced": true, "wall": 11.746912479400635, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1035, "mode": "rule", "lost": false, "forced": false, "wall": 0.08751630783081055, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1033, "mode": "mli", "lost": false, "forced": false, "wall": 36.01535606384277, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1036, "mode": "rule", "lost": false, "forced": true, "wall": 0.1016688346862793, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1035, "mode": "mli", "lost": false, "forced": false, "wall": 23.08949327468872, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1037, "mode": "rule", "lost": false, "forced": false, "wall": 0.1290295124053955, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1036, "mode": "mli", "lost": false, "forced": true, "wall": 12.915707111358643, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1038, "mode": "rule", "lost": false, "forced": true, "wall": 0.09349513053894043, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1037, "mode": "mli", "lost": false, "forced": false, "wall": 23.833849906921387, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1039, "mode": "rule", "lost": false, "forced": false, "wall": 0.14487099647521973, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1039, "mode": "mli", "lost": false, "forced": false, "wall": 18.43802309036255, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1040, "mode": "rule", "lost": true, "forced": true, "wall": 0.0775904655456543, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1038, "mode": "mli", "lost": false, "forced": true, "wall": 37.59956097602844, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1041, "mode": "rule", "lost": true, "forced": false, "wall": 0.09300923347473145, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1040, "mode": "mli", "lost": true, "forced": true, "wall": 16.148702383041382, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1042, "mode": "rule", "lost": false, "forced": true, "wall": 0.15437054634094238, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1041, "mode": "mli", "lost": false, "forced": false, "wall": 19.470306158065796, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1043, "mode": "rule", "lost": false, "forced": false, "wall": 0.16121268272399902, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1042, "mode": "mli", "lost": false, "forced": true, "wall": 38.40138864517212, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1044, "mode": "rule", "lost": false, "forced": true, "wall": 0.09480023384094238, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1043, "mode": "mli", "lost": false, "forced": false, "wall": 37.59191083908081, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1045, "mode": "rule", "lost": false, "forced": false, "wall": 0.16913318634033203, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1044, "mode": "mli", "lost": false, "forced": true, "wall": 37.32361054420471, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1046, "mode": "rule", "lost": true, "forced": true, "wall": 0.153123140335083, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1045, "mode": "mli", "lost": false, "forced": false, "wall": 30.15858817100525, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1047, "mode": "rule", "lost": true, "forced": false, "wall": 0.15346932411193848, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1046, "mode": "mli", "lost": false, "forced": true, "wall": 15.431756019592285, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1048, "mode": "rule", "lost": false, "forced": true, "wall": 0.15926313400268555, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1047, "mode": "mli", "lost": false, "forced": false, "wall": 13.634867191314697, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1049, "mode": "rule", "lost": false, "forced": false, "wall": 0.07893872261047363, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1049, "mode": "mli", "lost": false, "forced": false, "wall": 20.714421033859253, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1048, "mode": "mli", "lost": false, "forced": true, "wall": 37.87260603904724, "variant": "bx, one intruder"}
+{"kind": "encounter", "seed": 1000, "mode": "rule", "lost": false, "forced": true, "wall": 0.09270262718200684, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1001, "mode": "rule", "lost": false, "forced": false, "wall": 0.10791993141174316, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1000, "mode": "mli", "lost": false, "forced": true, "wall": 16.831725358963013, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1002, "mode": "rule", "lost": false, "forced": true, "wall": 0.06854820251464844, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1001, "mode": "mli", "lost": false, "forced": false, "wall": 22.08712363243103, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1003, "mode": "rule", "lost": true, "forced": false, "wall": 0.12390971183776855, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1002, "mode": "mli", "lost": true, "forced": true, "wall": 10.99157428741455, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1004, "mode": "rule", "lost": true, "forced": true, "wall": 0.07395243644714355, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1003, "mode": "mli", "lost": false, "forced": false, "wall": 12.972628593444824, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1005, "mode": "rule", "lost": true, "forced": false, "wall": 0.0754392147064209, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1004, "mode": "mli", "lost": false, "forced": true, "wall": 13.459503889083862, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1006, "mode": "rule", "lost": false, "forced": true, "wall": 0.10579752922058105, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1005, "mode": "mli", "lost": false, "forced": false, "wall": 16.110049724578857, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1007, "mode": "rule", "lost": false, "forced": false, "wall": 0.14235424995422363, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1006, "mode": "mli", "lost": false, "forced": true, "wall": 14.926978826522827, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1008, "mode": "rule", "lost": false, "forced": true, "wall": 0.12404656410217285, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1008, "mode": "mli", "lost": false, "forced": true, "wall": 15.759876251220703, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1009, "mode": "rule", "lost": false, "forced": false, "wall": 0.12464261054992676, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1007, "mode": "mli", "lost": false, "forced": false, "wall": 41.80424189567566, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1010, "mode": "rule", "lost": false, "forced": true, "wall": 0.16527342796325684, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1009, "mode": "mli", "lost": false, "forced": false, "wall": 24.253503799438477, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1011, "mode": "rule", "lost": false, "forced": false, "wall": 0.1565866470336914, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1010, "mode": "mli", "lost": false, "forced": true, "wall": 37.495264768600464, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1012, "mode": "rule", "lost": false, "forced": true, "wall": 0.10920977592468262, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1011, "mode": "mli", "lost": false, "forced": false, "wall": 42.849958658218384, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1013, "mode": "rule", "lost": true, "forced": false, "wall": 0.15225625038146973, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1012, "mode": "mli", "lost": false, "forced": true, "wall": 21.01876664161682, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1014, "mode": "rule", "lost": false, "forced": true, "wall": 0.09617352485656738, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1013, "mode": "mli", "lost": false, "forced": false, "wall": 13.646189451217651, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1015, "mode": "rule", "lost": false, "forced": false, "wall": 0.10127377510070801, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1014, "mode": "mli", "lost": false, "forced": true, "wall": 22.044562101364136, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1016, "mode": "rule", "lost": false, "forced": true, "wall": 0.10292363166809082, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1015, "mode": "mli", "lost": false, "forced": false, "wall": 23.768449306488037, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1017, "mode": "rule", "lost": false, "forced": false, "wall": 0.14271235466003418, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1016, "mode": "mli", "lost": false, "forced": true, "wall": 28.3878333568573, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1018, "mode": "rule", "lost": false, "forced": true, "wall": 0.16631221771240234, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1017, "mode": "mli", "lost": false, "forced": false, "wall": 26.548113584518433, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1019, "mode": "rule", "lost": false, "forced": false, "wall": 0.09787130355834961, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1018, "mode": "mli", "lost": false, "forced": true, "wall": 26.502288103103638, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1020, "mode": "rule", "lost": true, "forced": true, "wall": 0.12058568000793457, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1019, "mode": "mli", "lost": false, "forced": false, "wall": 33.532100439071655, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1021, "mode": "rule", "lost": false, "forced": false, "wall": 0.12701821327209473, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1020, "mode": "mli", "lost": false, "forced": true, "wall": 12.50774335861206, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1022, "mode": "rule", "lost": false, "forced": true, "wall": 0.13892436027526855, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1021, "mode": "mli", "lost": false, "forced": false, "wall": 28.245667695999146, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1023, "mode": "rule", "lost": true, "forced": false, "wall": 0.13149237632751465, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1022, "mode": "mli", "lost": false, "forced": true, "wall": 26.111918687820435, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1024, "mode": "rule", "lost": true, "forced": true, "wall": 0.11973905563354492, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1023, "mode": "mli", "lost": false, "forced": false, "wall": 11.649759531021118, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1025, "mode": "rule", "lost": true, "forced": false, "wall": 0.10581445693969727, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1024, "mode": "mli", "lost": false, "forced": true, "wall": 10.736063718795776, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1026, "mode": "rule", "lost": false, "forced": true, "wall": 0.1436471939086914, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1025, "mode": "mli", "lost": false, "forced": false, "wall": 15.577350616455078, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1027, "mode": "rule", "lost": true, "forced": false, "wall": 0.11519527435302734, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1027, "mode": "mli", "lost": false, "forced": false, "wall": 11.960397720336914, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1028, "mode": "rule", "lost": true, "forced": true, "wall": 0.07488846778869629, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1026, "mode": "mli", "lost": false, "forced": true, "wall": 29.663684606552124, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1029, "mode": "rule", "lost": true, "forced": false, "wall": 0.14012908935546875, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1028, "mode": "mli", "lost": false, "forced": true, "wall": 13.886340141296387, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1030, "mode": "rule", "lost": false, "forced": true, "wall": 0.12508058547973633, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1029, "mode": "mli", "lost": false, "forced": false, "wall": 18.810039281845093, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1031, "mode": "rule", "lost": true, "forced": false, "wall": 0.08007407188415527, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1031, "mode": "mli", "lost": false, "forced": false, "wall": 9.70578408241272, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1032, "mode": "rule", "lost": false, "forced": true, "wall": 0.13328886032104492, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1030, "mode": "mli", "lost": false, "forced": true, "wall": 19.683981895446777, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1033, "mode": "rule", "lost": false, "forced": false, "wall": 0.143812894821167, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1032, "mode": "mli", "lost": false, "forced": true, "wall": 18.34015393257141, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1034, "mode": "rule", "lost": false, "forced": true, "wall": 0.15179705619812012, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1033, "mode": "mli", "lost": false, "forced": false, "wall": 33.37707543373108, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1035, "mode": "rule", "lost": false, "forced": false, "wall": 0.15767455101013184, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1034, "mode": "mli", "lost": false, "forced": true, "wall": 22.187851905822754, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1036, "mode": "rule", "lost": false, "forced": true, "wall": 0.12601780891418457, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1035, "mode": "mli", "lost": false, "forced": false, "wall": 37.340734243392944, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1037, "mode": "rule", "lost": true, "forced": false, "wall": 0.0980691909790039, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1036, "mode": "mli", "lost": false, "forced": true, "wall": 32.075329303741455, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1038, "mode": "rule", "lost": false, "forced": true, "wall": 0.15392613410949707, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1037, "mode": "mli", "lost": false, "forced": false, "wall": 32.446045875549316, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1039, "mode": "rule", "lost": true, "forced": false, "wall": 0.1347043514251709, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1038, "mode": "mli", "lost": false, "forced": true, "wall": 40.03056335449219, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1040, "mode": "rule", "lost": true, "forced": true, "wall": 0.10879206657409668, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1039, "mode": "mli", "lost": false, "forced": false, "wall": 14.710821866989136, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1041, "mode": "rule", "lost": false, "forced": false, "wall": 0.08853697776794434, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1040, "mode": "mli", "lost": true, "forced": true, "wall": 9.69200348854065, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1042, "mode": "rule", "lost": false, "forced": true, "wall": 0.12488412857055664, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1042, "mode": "mli", "lost": false, "forced": true, "wall": 15.989585876464844, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1043, "mode": "rule", "lost": false, "forced": false, "wall": 0.11183047294616699, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1041, "mode": "mli", "lost": false, "forced": false, "wall": 27.46184277534485, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1044, "mode": "rule", "lost": true, "forced": true, "wall": 0.13532304763793945, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1044, "mode": "mli", "lost": false, "forced": true, "wall": 17.242827653884888, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1045, "mode": "rule", "lost": false, "forced": false, "wall": 0.10739994049072266, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1043, "mode": "mli", "lost": false, "forced": false, "wall": 33.507373571395874, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1046, "mode": "rule", "lost": false, "forced": true, "wall": 0.12688970565795898, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1046, "mode": "mli", "lost": false, "forced": true, "wall": 14.078510046005249, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1047, "mode": "rule", "lost": false, "forced": false, "wall": 0.07746624946594238, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1045, "mode": "mli", "lost": false, "forced": false, "wall": 32.97207283973694, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1048, "mode": "rule", "lost": false, "forced": true, "wall": 0.18286633491516113, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1047, "mode": "mli", "lost": false, "forced": false, "wall": 20.74473214149475, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1049, "mode": "rule", "lost": true, "forced": false, "wall": 0.08390212059020996, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1049, "mode": "mli", "lost": false, "forced": false, "wall": 11.036937475204468, "variant": "bx, 12 s warning"}
+{"kind": "encounter", "seed": 1048, "mode": "mli", "lost": false, "forced": true, "wall": 37.24946093559265, "variant": "bx, 12 s warning"}

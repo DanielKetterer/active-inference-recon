@@ -40,7 +40,7 @@ def mission_scenario(seed, cfg):
 def encounter_job(seed, mode):
     r = fly_member(seed, mode)
     return dict(kind="encounter", seed=seed, mode=mode, lost=bool(r["lost"]), forced=r["forced"],
-                warning=Config().encounters.first_loss_min, wall=r["wall"])
+                variant="ck, two or three intruders", wall=r["wall"])
 
 
 def mission_job(seed):
@@ -104,8 +104,8 @@ def run(jobs, procs):
     """Resumable: finished jobs are appended as they land."""
     cfg = Config().encounters
     # rows remember the setting they were flown with; a changed setting reruns
-    now = {"mission": cfg.rate_busy, "encounter": cfg.first_loss_min}
-    done = {(r["kind"], r["seed"], r.get("mode"), r.get("rate_busy", r.get("warning"))) for r in rows()}
+    now = {"mission": cfg.rate_busy, "encounter": "ck, two or three intruders"}
+    done = {(r["kind"], r["seed"], r.get("mode"), r.get("rate_busy", r.get("variant"))) for r in rows()}
     jobs = [j for j in jobs if (j[1], j[2][0], j[2][1] if len(j[2]) > 1 else None,
                                 now.get(j[1])) not in done]
     with ProcessPoolExecutor(procs) as ex:
@@ -116,11 +116,11 @@ def run(jobs, procs):
 
 def report():
     R = rows()
-    for warn, m in sorted({(r["warning"], r["mode"]) for r in R if r["kind"] == "encounter"}, reverse=True):
-        e = [r for r in R if r["kind"] == "encounter" and r["mode"] == m and r["warning"] == warn]
+    for var, m in sorted({(r["variant"], r["mode"]) for r in R if r["kind"] == "encounter"}):
+        e = [r for r in R if r["kind"] == "encounter" and r["mode"] == m and r["variant"] == var]
         if e:
             half = {f: np.mean([r["lost"] for r in e if r["forced"] == f]) for f in (True, False)}
-            print(f"{warn:g} s warning, {m}: loses separation in {np.mean([r['lost'] for r in e]):.0%} of {len(e)} pilot "
+            print(f"{var}, {m}: loses separation in {np.mean([r['lost'] for r in e]):.0%} of {len(e)} pilot "
                   f"encounters (forced {half[True]:.0%}, free {half[False]:.0%}); gate: at least 10%")
     for busy in sorted({r["rate_busy"] for r in R if r["kind"] == "mission"}):
         m = [r for r in R if r["kind"] == "mission" and r["rate_busy"] == busy]

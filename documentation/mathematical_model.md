@@ -463,6 +463,12 @@ relative to an aircraft holding course at cruise. Kept if:
   leaves the +/-110 deg field of regard on the way, the encounter is forced.
   Even seeds are forced, odd seeds free.
 
+**Several intruders at once (ck).** The scored encounter set keeps bx's intruder
+as the first of each seed, with its forced or free label, and adds one or two
+more (even odds), each drawn by the same rules with either label. Each alone
+hangs on its own intent. Dodging one may lead into another, which one intruder
+cannot test. Separation is lost if it is lost with any of them.
+
 **The ordinary set (bz, diagnostic).** The same generator without the
 loss-share rule: whatever starts in view with no loss in the first 20 s. In
 55% of its encounters no held intent would lose separation, and an aircraft
@@ -472,7 +478,7 @@ was going to happen.
 
 **Traffic by region (by).** The area is 3 x 3 regions of 20 km. Three,
 drawn by seed, are busy: 12 encounters per hour flown there, against 1
-elsewhere, which is also the mission level's prior mean. (Proposed cj, after the
+elsewhere, which is also the mission level's prior mean. (Ruling cj, after the
 first pilot: four regions at 24.) Arrivals come from
 the same generator, at most 3 intruders live at once.
 
@@ -712,7 +718,7 @@ the same event differently.
   those of sec. 5.3. c_avoid is the mean deviation and fuel of the encounters
   met (prior: one encounter of 1 nat) plus the chance that an encounter ends
   in a loss of separation (Beta, prior 5% worth 20 encounters) times the
-  price of one (proposed ci). The term is `c_encounter`, in every plan
+  price of one (ci). The term is `c_encounter`, in every plan
   and, as for threats (am), in the value of cells beyond the horizon.
   - *Down:* the path is the mission's current primitive flown ahead 60 s on the
     belief, with its wind estimate; also the stake and the fuel price of the
@@ -1003,8 +1009,9 @@ graduate-research entry.
 | cf | a "keep it in view" fixture | No scene given | **Accepted Dec 22 2026, with its limit stated.** `experiments/n8_scene.py`. Passes bu, but does not show the information term at work (`hypotheses.md`, H8.7) |
 | cg | the messages of sec. 9 | What counts as an encounter, what it cost, and when the tactical level takes over are not defined | **Accepted Dec 22 2026.** Sec. 9, *As built* |
 | ch | bt: the two arms must fly different tracks in half the pilot missions | Actions are sampled, so any change in G can part the tracks: they parted in a pilot mission whose linked arm met no traffic | **Accepted Dec 22 2026, tightened.** Replaces bt: in at least half the pilot missions, at some decision after at least one intruder has been met, the mission level's most probable action differs from what it would be, on the same belief, with the prior's charge. And missions must meet enough traffic (`hypotheses.md`, H8.6) |
-| ci | cg: c_avoid is the mean bill of the encounters met | One loss of separation bills 35 nats. In pilot mission 1010 it came first, the mean rose to 12.6 nats everywhere, and the aircraft went home after 11 minutes | **Proposed.** Learn the chance of a loss apart from the cost of dodging (sec. 9) |
-| cj | by: 3 busy regions at 12 per hour, the pilot to check | 7 of 20 pilot missions met no intruder; median 2.5 | **Proposed.** 4 busy regions at 24 per hour. Its pilot is not flown yet |
+| ci | cg: c_avoid is the mean bill of the encounters met | One loss of separation bills 35 nats. In pilot mission 1010 it came first, the mean rose to 12.6 nats everywhere, and the aircraft went home after 11 minutes | **Accepted Dec 22 2026.** Learn the chance of a loss apart from the cost of dodging (sec. 9) |
+| cj | by: 3 busy regions at 12 per hour, the pilot to check | 7 of 20 pilot missions met no intruder; median 2.5 | **Accepted Dec 22 2026.** 4 busy regions at 24 per hour. Its pilot is not flown yet |
+| ck | bx: one intruder per encounter; the spec allows 0 to 3 | Most-likely-intent loses only 6% on bx, under gate bp's 10% | **Ruled Dec 22 2026 (Daniel chose it over scoring without this comparison).** Two or three intruders at once (sec. 5.3). One try: if a baseline still loses under 10%, the scored set goes back to bx, H8.1 is scored, and H8.2 to H8.5 and the bet are reported as not testable here |
 
 Notes on be. S ran from 7.8 and 6.2 nats at takeoff to 0 before the return
 on two crossing missions (seeds 1001, 1002), so the price moves by about 15%
