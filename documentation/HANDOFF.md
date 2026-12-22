@@ -17,8 +17,8 @@ at https://danielketterer.github.io/recon/. Nothing is running and no branch
 is waiting. N5 found that at mission scale the planners beat the lawnmower
 safely, but valuing information and pricing risk under the covariance did not
 measurably help. N8 is on branch `n8-tactical`. The shared cost table,
-the 3-DOF model with height, the simulated traffic and its tracker are built. Rulings be to bv are made; bw to by are
-proposed.
+the 3-DOF model with height, the simulated traffic and its tracker are built. Rulings be to bx are made (bw a veto);
+by and bz are proposed.
 
 ## Start here
 
@@ -165,7 +165,7 @@ away (spec rule 8).
 - Each test catches a deliberate defect: `tools/n7_mutants.py` (11 of 11)
 
 ### N8 (next; the spec's wording)
-- [pass at 8 returns (weak); fail (recorded) at 30 s, proposed bw] IMM mode
+- [pass; weak at 8 returns, see the 30 s diagnostic] IMM mode
   probabilities match a brute-force mode-sequence enumeration on short
   synthetic tracks (rulings i, bv): mean 0.0001, worst 0.004. On 30 s tracks
   the mean passes (0.012) and the worst does not (0.21)
@@ -332,6 +332,9 @@ Pre-register N8's hypotheses so that a null is as reportable as a success.
    (`estimation/traffic_imm.py`, `Tracks`). A straight intruder's intent
    almost never reaches 0.9 (model sec. 5.3), so the ruling bu scene needs a
    turning one.
+   Owed here in place of bw: how often the planner's choice changes between
+   the tracker's belief and the near-exact one (`_reference` in
+   `test_n8_imm.py`).
 3. **Tactical EFE** over 3-segment plans (model sec. 7): P(loss of
    separation) from predictive samples with common random numbers, path
    deviation against an allowance set by fuel margin (sec. 9), extra fuel,

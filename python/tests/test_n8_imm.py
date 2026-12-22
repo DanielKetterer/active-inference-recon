@@ -148,17 +148,6 @@ def test_imm_is_exact_before_it_has_to_merge():
     assert e.max() < 1e-9
 
 
-@pytest.mark.slow
-@pytest.mark.xfail(strict=True, reason=(
-    "Recorded failure (Dec 22 2026, ruling bw): on 30 s tracks the mean error passes "
-    "(0.012) and the largest does not (0.21 against 0.15), at 3 of 1,550 returns."))
-def test_mode_probabilities_match_the_reference_over_the_planning_horizon():
-    """The spec test at the length the planner looks ahead, same limits."""
-    e, _, gap = long_errors(Config())
-    assert e.mean() <= 0.05 and gap.max() < 0.05
-    assert e.max() <= 0.15
-
-
 def test_the_long_reference_is_the_enumeration_while_it_can_be():
     cfg = Config()
     zs = _track(cfg, np.random.default_rng(3), 6)
@@ -254,6 +243,6 @@ if __name__ == "__main__":
               f"{np.round(e.mean(0), 3).tolist()}; largest by return {np.round(e.max(0), 3).tolist()};"
               f" exact top intent at the end, mean {sure[:, -1].mean():.2f}")
     e, sure, gap = long_errors(cfg)
-    print(f"30 s tracks (recorded failure): mean {e.mean():.4f}, largest {e.max():.4f}, over 0.15 in "
+    print(f"30 s tracks (diagnostic, bw vetoed): mean {e.mean():.4f}, largest {e.max():.4f}, over 0.15 in "
           f"{(e > 0.15).sum()} of {e.size} returns on {(e > 0.15).any(1).sum()} tracks; reference "
           f"good to {gap.max():.4f}; top intent at the end, mean {sure[:, -1].mean():.2f}")

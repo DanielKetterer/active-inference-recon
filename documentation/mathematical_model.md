@@ -451,7 +451,7 @@ an intent for 20 s plus an exponential remainder (mean 40 s in all), then
 switches to another at random. Turns are 3 deg/s, climbs and descents 10 m/s
 with a 3 s lag. Wind on traffic is left out.
 
-**The encounter set (proposed bx).** One intruder per seed, drawn by rejection
+**The encounter set (bx).** One intruder per seed, drawn by rejection
 relative to an aircraft holding course at cruise. Kept if:
 
 - it starts in view, and no intent loses separation in the first 20 s;
@@ -462,6 +462,13 @@ relative to an aircraft holding course at cruise. Kept if:
   standard bank for 30 s while the intruder flies straight. If the intruder
   leaves the +/-110 deg field of regard on the way, the encounter is forced.
   Even seeds are forced, odd seeds free.
+
+**The ordinary set (proposed bz, diagnostic).** The same generator without the
+loss-share rule: whatever starts in view with no loss in the first 20 s. In
+55% of its encounters no held intent would lose separation, and an aircraft
+holding course loses it in 18%, against 0% and 49% in the encounter set. So
+it asks what the encounter set cannot: how much an agent dodges when nothing
+was going to happen.
 
 **Traffic by region (proposed by).** The area is 3 x 3 regions of 20 km. Three,
 drawn by seed, are busy: 12 encounters per hour flown there, against 1
@@ -921,9 +928,10 @@ graduate-research entry.
 | bt | cutting the upward link must worsen a mission metric | A link that never changes a decision gives a difference of 0 by construction, which would read as a link that does not help | On pilot seeds the two arms must fly different tracks in at least half the missions, or the test is reported as open. The pilot sees only whether tracks part |
 | bu | the full agent holds the intruder in view "until intent resolves" | No number for "resolves", nor for how often | Resolved: one mode's probability first reaches 0.9. Full keeps sight until then in at least 8 of 10 seeds; rule-based loses it before then in at least 8 of 10 |
 | bv | IMM mode probabilities match a brute-force enumeration; ruling i: "uses a tolerance" | The tolerance was never given a number | Mean error at most 0.05, largest at most 0.15 (test setup in `hypotheses.md`, "N8. Tracker test"). A failure is reported, not loosened |
-| bw | bv's test covers 8 returns | 8 s hardly separates the intents, so the test is weak | **Proposed.** The 30 s test joins it at the same limits. It fails (mean 0.012, largest 0.21) and stands as a recorded failure |
-| bx | bk and bs: intent uncertainty large, half forced | Neither said how it is built | **Proposed.** The encounter set of sec. 5.3. The first version (loss share 0.25 to 0.75) was made harder: doing nothing lost only 28 to 32%, too little room below it. Changed before any agent existed |
+| bw | bv's test covers 8 returns | 8 s hardly separates the intents, so the test is weak | **Vetoed Dec 22 2026:** the 30 s test does not join the spec test. It was proposed after its result was seen, and "worst of 1,550" is harsh. The result (mean 0.012, largest 0.21) stays as a diagnostic. Instead, N8's planner is to be run on the tracker's belief and on the near-exact one, counting how often the chosen plan differs |
+| bx | bk and bs: intent uncertainty large, half forced | Neither said how it is built | **Accepted Dec 22 2026.** The encounter set of sec. 5.3. The first version (loss share 0.25 to 0.75) was made harder: doing nothing lost only 28 to 32%, too little room below it. Changed before any agent existed |
 | by | bi: density differs by region | No values | **Proposed.** 3 x 3 regions, 3 busy at 12 encounters per hour flown, the rest at 1 |
+| bz | bx keeps only encounters that hang on intent | A win there says nothing about ordinary traffic, or about needless dodging | **Proposed.** A diagnostic set, seeds 0 to 99, without that rule: descriptive, no verdict, cannot change one |
 
 Notes on be. S ran from 7.8 and 6.2 nats at takeoff to 0 before the return
 on two crossing missions (seeds 1001, 1002), so the price moves by about 15%
@@ -963,7 +971,7 @@ Measurements behind be, bg and bh: `tools/n8_measurements.py`.
 | Goto guidance reaches a target inside its turning circle in still air, C equal to Python (ruling al) | `test_n4_planner.py` | passing |
 | N8: scaled prices equal the flat ones at S = 0; each agent pays its own stake's price; one stake prices plans, V_togo and the shadow price; one-pass stake within 2% of the self-consistent one (rulings be, bm) | `test_n8_costs.py`, `tools/n8_mutants.py` | passing |
 | N8 spec test 1: IMM against enumeration, 8 returns (ruling bv). Also mixing moments, conversion, association, clear intents | `test_n8_imm.py`, `tools/n8_mutants.py` | passing (mean 0.0001, worst 0.004), but weak |
-| N8 spec test 1 over 30 s, same limits (proposed bw) | `test_n8_imm.py` (slow) | **fails, reported** (mean 0.012, worst 0.21), strict xfail |
+| Diagnostic, not a test (bw vetoed): the IMM over 30 s | `PYTHONPATH=. python tests/test_n8_imm.py` | mean 0.012, worst 0.21 |
 | N8 traffic: dwell and flight of an intent; the outcome hangs on intent; forced labels against a flown turn and the sensor; rates by region; paired arms; tracks started, kept and dropped | `test_n8_traffic.py`, `tools/n8_mutants.py` | passing |
 | N9 and the rest of N8 | per milestone | to come |
 | N6: recording changes nothing; round trip; stream rates; sparse map equals the agent's; terms make G; reader refuses unknown versions | `test_n6_replay.py` | passing |

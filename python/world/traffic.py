@@ -131,8 +131,9 @@ def loses_sight_turning_away(cfg, pos, psi, speed):
     return (off > cfg.sensors.traffic_half_fov).any(1)
 
 
-def draw(cfg, rng, n):
-    """n candidate starts and which of them qualify. Columns as in Encounter."""
+def draw(cfg, rng, n, ordinary=False):
+    """n candidate starts and which of them qualify. Columns as in Encounter.
+    ordinary: do not ask that the outcome hang on the intent."""
     e, s, V = cfg.encounters, cfg.sensors, cfg.airframe.v_cruise
     psi, speed = rng.uniform(-math.pi, math.pi, n), rng.uniform(*e.speed, n)
     tc = rng.uniform(*e.closest_time, n)
@@ -147,20 +148,22 @@ def draw(cfg, rng, n):
     share = lost.any(2) @ np.array([f[3] for f in FUTURES])
     seen = (np.linalg.norm(pos, axis=1) <= s.traffic_max_range) \
         & (np.abs(np.arctan2(pos[:, 1], pos[:, 0])) <= s.traffic_half_fov)
-    ok = seen & ~lost[:, :, t < e.first_loss_min].any((1, 2)) \
-        & (share >= e.loss_share[0]) & (share <= e.loss_share[1])
+    ok = seen & ~lost[:, :, t < e.first_loss_min].any((1, 2))
+    if not ordinary:
+        ok &= (share >= e.loss_share[0]) & (share <= e.loss_share[1])
     return pos, psi, speed, share, ok, loses_sight_turning_away(cfg, pos, psi, speed)
 
 
-def encounter(seed, cfg=None, forced=None):
+def encounter(seed, cfg=None, forced=None, ordinary=False):
     """Member `seed` of the encounter set. forced None: by the seed's parity.
-    forced "any": whatever comes first (missions)."""
+    forced "any": whatever comes first (missions). ordinary: the diagnostic set
+    (sec. 11 bz), any label and any loss share."""
     cfg = cfg or Config()
     key = [int(v) for v in np.atleast_1d(seed)]
-    rng = np.random.default_rng([*key, 0])
-    want = key[-1] % 2 == 0 if forced is None else forced
+    rng = np.random.default_rng([*key, 2 if ordinary else 0])
+    want = "any" if ordinary else key[-1] % 2 == 0 if forced is None else forced
     for _ in range(200):
-        pos, psi, speed, share, ok, lab = draw(cfg, rng, 256)
+        pos, psi, speed, share, ok, lab = draw(cfg, rng, 256, ordinary)
         if want != "any":
             ok = ok & (lab == want)
         if ok.any():

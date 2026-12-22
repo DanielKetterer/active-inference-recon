@@ -215,3 +215,15 @@ def test_heading_doubt_widens_a_return_across_not_along():
     a, b = (to_position(CFG, ret, np.zeros(3), 0.0, s)[1] for s in (0.0, math.radians(1.5)))
     assert b[0, 0] == pytest.approx(a[0, 0]) and b[2, 2] == pytest.approx(a[2, 2])
     assert math.sqrt(b[1, 1]) == pytest.approx(5000 * math.radians(math.hypot(1, 1.5)), rel=1e-6)
+
+
+def test_the_ordinary_set_drops_only_the_hangs_on_intent_rule():
+    """The diagnostic set (bz): same starts and limits, any loss share."""
+    E = [encounter(s, CFG, ordinary=True) for s in range(200)]
+    share = np.array([e.loss_share for e in E])
+    lo, hi = CFG.encounters.loss_share
+    assert np.mean((share >= lo) & (share <= hi)) < 0.5
+    assert all(np.linalg.norm(e.pos) <= CFG.sensors.traffic_max_range for e in E)
+    assert all(min(_held_course_losses(e).values()) >= CFG.encounters.first_loss_min - 0.6
+               for e in E[:40])
+    assert encounter(5, CFG, ordinary=True) == E[5] != encounter(5, CFG)

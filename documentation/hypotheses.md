@@ -999,7 +999,7 @@ points** of loss rate, **0.25 targets** per mission.
   view either way. Even seeds are forced and odd seeds free, 100 of each. The
   label comes from the geometry the encounter is generated with, before any
   agent flies it, and never from what an agent did. The exact test for
-  "forced" is in model sec. 5.3 (proposed bx).
+  "forced" is in model sec. 5.3 (bx).
 - **The two halves are reported separately, as secondary results,** for the
   risk part and the information part. The information term is expected to pay
   in the forced half if it pays anywhere. In the free half it has little to
@@ -1133,13 +1133,19 @@ difference is written so that positive is the predicted direction.
 
 ### Encounter comparison (H8.1 to H8.5)
 
-- **Encounter set (proposed bx; model sec. 5.3):** `world.traffic.encounter`,
+- **Encounter set (bx; model sec. 5.3):** `world.traffic.encounter`,
   seeds 0 to 199, one intruder, 120 s. Intent uncertainty is large next to
   the separation (bk) because of the five futures an intruder can hold,
   between 0.375 and 0.625 would lose separation if the aircraft held course,
   and the tracker's top intent averages only 0.76 after 30 s.
 - **What was seen before fixing it:** the aircraft holding course, which loses
   separation in 49% of encounters. No agent existed.
+- **Ordinary set (proposed bz), diagnostic:** seeds 0 to 99 of
+  `encounter(seed, ordinary=True)`, all four agents. Reported with intervals:
+  losses, path deviation and extra fuel, and deviation in the encounters
+  where no intent would have lost separation. No verdict is drawn from it and
+  it changes none. It says whether a win in the main set carries over, and
+  whether it is paid for with needless dodging in ordinary traffic.
 - **Gate (bp):** each baseline loses separation in at least 10% of pilot
   seeds. The baselines are rule-based and MLI.
 - **The spec's test passes** only if H8.1 and H8.2 are both supported.
@@ -1230,5 +1236,7 @@ fuel, interval excluding 0, is described as bought.
 - **Consequence for ruling bu.** Turns reach 0.9 in 13 to 18 s; a straight
   intruder almost never does (model sec. 5.3). The "keep it in view" scene
   needs a turning intruder, or "resolved" never happens.
-- **Proposed bw:** the 30 s test joins the registered one at the same limits, as
-  a recorded failure. The limits were not changed after seeing this.
+- **bw, vetoed:** the 30 s test does not join the registered one; its result
+  above stays as a diagnostic. In its place, a check on what matters: how
+  often the planner picks a different plan on the tracker's belief than on
+  the near-exact one.
