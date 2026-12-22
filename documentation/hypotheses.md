@@ -995,6 +995,19 @@ points** of loss rate, **0.25 targets** per mission.
 - Per-density and per-geometry results are descriptive. The primary result
   pools the whole encounter set.
 
+- **A fourth agent splits the win in two (ruling br, secondary).**
+  "No-information" is full without the intent information gain; risk is still
+  computed over all modes. Each step then changes one thing:
+
+      most-likely-intent -> no-information     what risk over all modes buys
+      no-information     -> full               what the information term buys
+
+  The two parts add up to full's whole advantage over most-likely-intent.
+  Each gets its own interval and verdict by the rules above. They are
+  secondary: they cannot make either spec test pass or fail. A win over
+  most-likely-intent is credited to the information term only if the second
+  part is itself supported.
+
 ### Gate: is the question being asked at all?
 
 (Ruling bp.) On pilot seeds (1000 and up, never scored), each baseline must lose
@@ -1069,4 +1082,15 @@ still bought nothing measurable.
 
 **Open, for H8.x:** the two agents differ in two things at once, risk computed
 over all modes and the intent information gain. A win over
-most-likely-intent does not say which one earned it.
+most-likely-intent does not say which one earned it. (Settled the same day by
+ruling br, the no-information agent.)
+
+**Which part does the work? Two bets, before any run.** Daniel: information.
+Claude: risk. The bet is scored on the information part minus the risk part,
+paired by seed, with the same interval. If that interval contains 0, nobody
+wins. For Daniel's side: the planner does not predict that its beliefs will
+sharpen, so the risk term cannot see that looking makes later choices safer,
+and the information term is the only thing in G that rewards keeping the
+intruder in view. For Claude's: N5's information terms did not pay, and most
+encounters may keep the intruder in view whatever is chosen, which leaves the
+term nothing to change.

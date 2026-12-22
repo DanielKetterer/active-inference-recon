@@ -8,7 +8,7 @@ GPS-denied reconnaissance" (Dec 18 2026), a private Claude doc of Daniel's:
 https://claude.ai/artifact/L7iPUaob11u8kBNdKZxzN1. It is not in this
 repository, so open it (or ask Daniel for it) before starting a milestone;
 its N8 tests are copied into the checklist below. Every accepted departure
-from it is a lettered ruling, a to bq, in
+from it is a lettered ruling, a to br, in
 [mathematical_model.md](mathematical_model.md) sec. 11. The spec wins unless
 a ruling says otherwise.
 
@@ -17,7 +17,7 @@ at https://danielketterer.github.io/recon/. Nothing is running and no branch
 is waiting. N5 found that at mission scale the planners beat the lawnmower
 safely, but valuing information and pricing risk under the covariance did not
 measurably help. N8 is on branch `n8-tactical`. The shared cost table and
-the 3-DOF model with height are built. Rulings be to bq are made.
+the 3-DOF model with height are built. Rulings be to br are made.
 
 ## Start here
 
@@ -40,7 +40,7 @@ the 3-DOF model with height are built. Rulings be to bq are made.
    for the comparison with the 6-DOF model at both masses.
 6. **Then pre-register N8's hypotheses** (H8.x) before any comparison run,
    and follow the build order in "Now: N8". The statistics section is at the
-   end of `hypotheses.md` and is fixed (rulings bn to bp). The hypotheses, the
+   end of `hypotheses.md` and is fixed (rulings bn to bp, br). The hypotheses, the
    encounter set and the densities are not written.
 
 For a Claude session in the cloud: attach the repository with push access,
@@ -337,7 +337,8 @@ Pre-register N8's hypotheses so that a null is as reportable as a success.
    puts the intruder outside the field of regard or out of range.
 4. **The two baselines:** rule-based (a fixed turn-away at a fixed range) and
    most-likely-intent (plans against the IMM's most probable mode only,
-   the tactical analogue of CE).
+   the tactical analogue of CE). Plus the no-information agent (ruling br):
+   full without the intent information gain, a secondary comparison.
 5. **The upward link:** each encounter updates the region's Gamma(a, b)
    posterior, and the mission level adds the expected avoidance cost to
    every plan that crosses the region. **Consistency test** from the
