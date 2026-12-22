@@ -83,22 +83,26 @@ def test_the_report_matches_the_flight(flown):
 
 
 def test_the_charge_matches_the_bill():
-    """Rates drawn from the prior, costs with the prior's mean, regions crossed
-    over and over: what is charged on the way in averages what is then paid."""
+    """Rates, dodges and losses drawn from the prior, regions crossed over and
+    over: what is charged on the way in averages what is then paid."""
     cfg, rng, gap = Config(), np.random.default_rng(0), []
+    tc = cfg.tactical
+    price = 0.6 * (50.0 + tc.encounter_stake)
+    w = tc.encounter_prior_loss_n
     for _ in range(4000):
         b, x, y = TrafficBelief(60000.0, cfg), 10000.0, 50000.0
         lam = rng.gamma(cfg.tactical.encounter_prior_a) / cfg.tactical.encounter_prior_b
         r = int(b.region(x, y))
+        p = rng.beta(tc.encounter_prior_loss * w, (1 - tc.encounter_prior_loss) * w)
         for _ in range(6):
-            charge = b.a[r] / b.b[r] * 900.0 * cfg.tactical.encounter_prior_cost
+            charge = b.charge_rate()[r] * 900.0
             n = rng.poisson(lam * 900.0)
-            gap.append(charge - n * cfg.tactical.encounter_prior_cost)
+            lost = rng.binomial(n, p)
+            gap.append(charge - n * tc.encounter_prior_cost - lost * price)
             b.flew(x, y, 900.0)
-            for _ in range(n):
+            for k in range(n):
                 b.met(x, y)
-                b.paid(cfg.tactical.encounter_prior_cost)
-        assert b.cost == pytest.approx(cfg.tactical.encounter_prior_cost)
+                b.paid(tc.encounter_prior_cost, float(k < lost), tc.encounter_stake)
     g = np.array(gap).reshape(4000, 6).mean(1)
     assert abs(g.mean()) < 3 * g.std() / math.sqrt(len(g))
 
@@ -110,13 +114,13 @@ def test_the_cut_arm_learns_nothing(flown):
     b = tr.level.belief
     assert np.array_equal(b.a, prior.a) and np.array_equal(b.b, prior.b) and b.cost == prior.cost
     learned = flown[0].level.belief
-    assert learned.a.sum() == prior.a.sum() + 2 and learned.cost_n == 3.0
+    assert learned.a.sum() == prior.a.sum() + 2 and learned.n_met == 3.0
     assert learned.b.sum() - prior.b.sum() == pytest.approx(1500.0, abs=1.0)
 
 
 def test_no_traffic_and_nothing_charged_changes_nothing():
     cfg = quiet(Config())
-    cfg.tactical.encounter_prior_cost = 0.0
+    cfg.tactical.encounter_prior_cost = cfg.tactical.encounter_prior_loss = 0.0
     sc = generate(SEED, cfg)
     a = fly_mission(sc, "full", SEED, cfg, max_time=600.0)
     b = fly_mission(sc, "full", SEED, cfg, max_time=600.0, traffic=MissionTraffic(sc, cfg, SEED))
@@ -147,9 +151,11 @@ def test_learning_raises_the_charge_where_traffic_was_met():
     b.flew(50000.0, 50000.0, 900.0)
     for _ in range(3):
         b.met(30000.0, 30000.0)
-        b.paid(1.0)
+        b.paid(1.0, 0.15, 8.0)
     after = b.charge_rate()
-    assert after[4] == pytest.approx(4.0 / 4500.0) and after[8] < before[8] and after[0] == before[0]
+    each = 1.0 + (1.0 + 0.45) / 23.0 * 0.6 * 58.0
+    assert after[4] == pytest.approx(4.0 / 4500.0 * each) and after[8] < after[0]
+    assert b.a[0] / b.b[0] == 1.0 / 3600.0                  # its rate is untouched; a cost is learned for all
 
 
 def test_an_intruder_lost_and_found_is_one_encounter(flown):
@@ -206,3 +212,17 @@ def test_wind_reaches_the_plan():
     assert end[1] == pytest.approx(600.0, abs=60.0)
     assert blown["terms"]["deviation"][0] < 0.01
     assert blown["p_loss"][0] > still["p_loss"][0] + 0.05
+
+
+def test_one_loss_does_not_make_the_whole_map_worthless():
+    """Pilot mission 1010: a loss at the first encounter raised the expected
+    cost of every later one to 12.6 nats, and the aircraft went home."""
+    b = TrafficBelief(60000.0, Config())
+    before = b.cost
+    b.met(10000.0, 50000.0)
+    b.paid(0.2, 1.0, 8.0)
+    assert before < b.cost < 2.0 * before
+    for _ in range(5):                                  # but losses that keep coming do count
+        b.met(10000.0, 50000.0)
+        b.paid(0.2, 1.0, 8.0)
+    assert b.cost > 3.0 * before

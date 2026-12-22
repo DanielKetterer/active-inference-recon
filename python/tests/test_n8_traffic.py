@@ -141,12 +141,12 @@ def test_encounters_arrive_at_the_regions_rate_and_at_most_three_at_once():
             f = TrafficField(seed, 60000.0, CFG)
             r = int(np.flatnonzero(f.busy == busy)[0])
             xy = ((r % 3 + 0.5) * 20000.0, (r // 3 + 0.5) * 20000.0)
-            assert f.region(*xy) == r and f.busy.sum() == 3
+            assert f.region(*xy) == r and f.busy.sum() == CFG.encounters.busy_regions
             g, most = _fly_field(seed, lambda t: xy, hours / 6 * 3600.0)
             n += g.count
             assert most <= CFG.scenario.intruders[1]
-        mean = hours * (12.0 if busy else 1.0)
-        assert abs(n - mean) < 4 * math.sqrt(mean) + 0.05 * mean   # the cap blocks a few
+        mean = hours * (CFG.encounters.rate_busy if busy else 1.0)
+        assert abs(n - mean) < 4 * math.sqrt(mean) + 0.15 * mean   # the cap blocks a few
 
 
 def test_two_arms_meet_the_same_traffic_until_they_part():

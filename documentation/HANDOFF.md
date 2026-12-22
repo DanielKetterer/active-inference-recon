@@ -18,8 +18,8 @@ is waiting. N5 found that at mission scale the planners beat the lawnmower
 safely, but valuing information and pricing risk under the covariance did not
 measurably help. N8 is on branch `n8-tactical`. The shared cost table,
 the 3-DOF model with height, the simulated traffic, its tracker, the tactical planner, the four agents
-and the upward link are built. Rulings be to bz are made (bw a veto); ca to cf are accepted; cg and ch are
-proposed.
+and the upward link are built. Rulings be to bz are made (bw a veto); ca to ch are accepted; ci and
+cj are proposed.
 
 ## Start here
 
@@ -91,7 +91,7 @@ milestone is checked against the spec's own tests before it is called done.
 | N6 viewer and page | **done, released Dec 21** | three spec tests pass; N5 results on the page; rulings ay to bd accepted; `danielketterer.github.io/recon/` |
 | N6b play mode | **retired** | not in the spec; in the commit tagged `n6-exploratory` |
 | N7 6-DOF dynamics | **done, merged Dec 20 (PR #2)** | rulings an to ax; mission behaviour unchanged (same mission flown on both commits: identical) |
-| N8 tactical level | **under way** (branch `n8-tactical`) | Shared cost table, 3-DOF flight with height, traffic, tracker, tactical planner, agents and upward link built; the pilot is next |
+| N8 tactical level | **under way** (branch `n8-tactical`) | Shared cost table, 3-DOF flight with height, traffic, tracker, tactical planner, agents and upward link built; the pilot is under way, both gates failing |
 | N9 reflex level | not started | spec definition below |
 
 ## Spec acceptance checklist
@@ -341,14 +341,22 @@ Pre-register N8's hypotheses so that a null is as reportable as a success.
    took 105 and 161 s in the two arms, so 200 are about 8. Together about 6
    to 7 hours on 4 processes; ruling bn's limit is 14. The pilot times it on
    the laptop.
-5. **Done: the upward link** (`tactical/link.py`, `sim/traffic.py`; proposed
+5. **Done: the upward link** (`tactical/link.py`, `sim/traffic.py`; ruling
    cg), with the consistency test and the switch that cuts it
    (`MissionTraffic(..., link=False)`).
 6. **Done: the "keep it in view" fixture** (`experiments/n8_scene.py`;
    ruling cf). As asked for: an intruder whose intent
    is ambiguous, where the full tactical agent turns to keep it inside the
    field of regard until its intent resolves, and the baselines do not.
-7. **The comparison** (spec tests, pre-registered): losses of separation
+7. **The pilot: both gates fail so far** (`hypotheses.md`, "N8. Pilot log").
+   Most-likely-intent loses separation in 6% of encounters against the gate's
+   10%; what to do about it is Daniel's call. The link's gate needs a new
+   mission pilot under proposed ci and cj:
+   `python -m experiments.n8_pilot missions`, then `timing`.
+   The scored runs and their scoring are written and tested
+   (`experiments/n8_compare.py`; `run`, `status`, `score`). **Do not run it
+   before Daniel accepts the final hypotheses.**
+   As asked for: the comparison (spec tests, pre-registered): losses of separation
    below both baselines, paired by seed, with bootstrap intervals; and the
    upward-link ablation (cut the link) worsening a mission metric.
 8. **The replay:** fill the `tactical` stream (schema 1.0 already defines

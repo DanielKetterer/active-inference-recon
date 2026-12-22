@@ -472,7 +472,8 @@ was going to happen.
 
 **Traffic by region (by).** The area is 3 x 3 regions of 20 km. Three,
 drawn by seed, are busy: 12 encounters per hour flown there, against 1
-elsewhere, which is also the mission level's prior mean. Arrivals come from
+elsewhere, which is also the mission level's prior mean. (Proposed cj, after the
+first pilot: four regions at 24.) Arrivals come from
 the same generator, at most 3 intruders live at once.
 
 **What it gives** (`python -m demos.demo_n8_traffic`, 200 encounters, aircraft
@@ -707,9 +708,11 @@ the same event differently.
   time t is E[lambda] t c_avoid = (a + n)/(b + T) * t * c_avoid. The mission
   level adds this to C_time-like terms on every plan that crosses the
   region.
-  **As built (proposed cg; `tactical/link.py`, `sim/traffic.py`).** Regions are
-  those of sec. 5.3. c_avoid is the mean cost of the encounters met, with one
-  encounter of 1 nat as its prior. The term is `c_encounter`, in every plan
+  **As built (cg; `tactical/link.py`, `sim/traffic.py`).** Regions are
+  those of sec. 5.3. c_avoid is the mean deviation and fuel of the encounters
+  met (prior: one encounter of 1 nat) plus the chance that an encounter ends
+  in a loss of separation (Beta, prior 5% worth 20 encounters) times the
+  price of one (proposed ci). The term is `c_encounter`, in every plan
   and, as for threats (am), in the value of cells beyond the horizon.
   - *Down:* the path is the mission's current primitive flown ahead 60 s on the
     belief, with its wind estimate; also the stake and the fuel price of the
@@ -998,8 +1001,10 @@ graduate-research entry.
 | cc | I(mode; returns), 64 samples per mode | Up to 30 returns per plan is too many to score exactly | **Accepted Dec 22 2026.** Sec. 7, *Information* |
 | cd | nothing on near ties, or on the rule's range | The planner chattered between equal plans | **Accepted Dec 22 2026, as guesses.** Sec. 7, *Choice* |
 | cf | a "keep it in view" fixture | No scene given | **Accepted Dec 22 2026, with its limit stated.** `experiments/n8_scene.py`. Passes bu, but does not show the information term at work (`hypotheses.md`, H8.7) |
-| cg | the messages of sec. 9 | What counts as an encounter, what it cost, and when the tactical level takes over are not defined | **Proposed.** Sec. 9, *As built* |
-| ch | bt: the two arms must fly different tracks in half the pilot missions | Actions are sampled, so any change in G can part the tracks: they parted in a pilot mission whose linked arm met no traffic | **Proposed.** Replace it: in at least half the pilot missions, at some decision the plan level's most probable action differs from what it would be, on the same belief, with the prior's charge. And missions must meet enough traffic (`hypotheses.md`, H8.6) |
+| cg | the messages of sec. 9 | What counts as an encounter, what it cost, and when the tactical level takes over are not defined | **Accepted Dec 22 2026.** Sec. 9, *As built* |
+| ch | bt: the two arms must fly different tracks in half the pilot missions | Actions are sampled, so any change in G can part the tracks: they parted in a pilot mission whose linked arm met no traffic | **Accepted Dec 22 2026, tightened.** Replaces bt: in at least half the pilot missions, at some decision after at least one intruder has been met, the mission level's most probable action differs from what it would be, on the same belief, with the prior's charge. And missions must meet enough traffic (`hypotheses.md`, H8.6) |
+| ci | cg: c_avoid is the mean bill of the encounters met | One loss of separation bills 35 nats. In pilot mission 1010 it came first, the mean rose to 12.6 nats everywhere, and the aircraft went home after 11 minutes | **Proposed.** Learn the chance of a loss apart from the cost of dodging (sec. 9) |
+| cj | by: 3 busy regions at 12 per hour, the pilot to check | 7 of 20 pilot missions met no intruder; median 2.5 | **Proposed.** 4 busy regions at 24 per hour. Its pilot is not flown yet |
 
 Notes on be. S ran from 7.8 and 6.2 nats at takeoff to 0 before the return
 on two crossing missions (seeds 1001, 1002), so the price moves by about 15%

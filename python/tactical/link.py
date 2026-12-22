@@ -25,7 +25,11 @@ from tactical.planner import (CONTINUE, PathReference, TacticalPlanner, command,
 
 class TrafficBelief:
     """Encounters per second in each region ~ Gamma(a, b), conjugate to a
-    Poisson count: a + n after n encounters, b + T after T seconds there."""
+    Poisson count: a + n after n encounters, b + T after T seconds there. What
+    one costs, anywhere, has two parts learned apart (sec. 11 ci): the mean
+    deviation and fuel, and the chance of a loss of separation ~ Beta, priced
+    by the shared table. A loss is too rare and too dear to average into a
+    mean bill."""
 
     def __init__(self, area, cfg=None):
         self.cfg = cfg or Config()
@@ -33,7 +37,10 @@ class TrafficBelief:
         self.area, self.n = area, n
         self.a = np.full(n * n, tc.encounter_prior_a)
         self.b = np.full(n * n, tc.encounter_prior_b)
-        self.cost_sum, self.cost_n = tc.encounter_prior_cost, 1.0
+        self.dodge, self.n_met = tc.encounter_prior_cost, 1.0
+        self.losses = tc.encounter_prior_loss * tc.encounter_prior_loss_n
+        self.loss_n = tc.encounter_prior_loss_n
+        self.stake = tc.encounter_stake               # of the last engagement
 
     def region(self, x, y):
         """Region index of points (arrays or numbers), clamped to the area."""
@@ -45,15 +52,21 @@ class TrafficBelief:
 
     def met(self, x, y):
         self.a[self.region(x, y)] += 1.0
-        self.cost_n += 1.0
+        self.n_met += 1.0
+        self.loss_n += 1.0
 
-    def paid(self, cost):
-        self.cost_sum += cost
+    def paid(self, dodge, inside, stake):
+        """One engagement: its deviation and fuel (nats), the summed peak
+        probabilities of having lost separation, and the stake then."""
+        self.dodge += dodge
+        self.losses += inside
+        self.stake = stake
 
     @property
     def cost(self):
         """Expected nats per encounter."""
-        return self.cost_sum / self.cost_n
+        return self.dodge / self.n_met + self.losses / self.loss_n \
+            * hazard_price(self.cfg, "loss_of_separation", self.stake)
 
     def charge_rate(self):
         """Expected avoidance cost per second flown in each region."""
@@ -251,7 +264,7 @@ class MissionTactical:
         report["cost"] = report["deviation"] + report["fuel"] + report["loss"]
         self.log.append(report)
         if self.link:
-            self.belief.paid(report["cost"])
+            self.belief.paid(report["deviation"] + report["fuel"], sum(e["inside"].values()), e["stake"])
         self.path, self.now, self.prim = None, None, CONTINUE
 
     def finish(self, t, own):

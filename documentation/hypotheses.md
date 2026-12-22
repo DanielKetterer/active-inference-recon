@@ -1173,16 +1173,17 @@ fuel, interval excluding 0, is described as bought.
   encounter costs and keeps its prior.
 - **Traffic densities by region (bi, by):** 3 of 9 regions, drawn by
   seed, have 12 encounters per hour flown there; the others have 1.
-- **Gate (bt):** on pilot seeds, the two arms fly different tracks in at
-  least half the missions. The arms are identical until the link changes a
-  decision, so where the tracks never part the link did nothing and the
-  difference is 0 by construction. The pilot reports only whether tracks
-  part, never targets or any other outcome.
-- **Missions (proposed ch):** N5's base cell (20 km zone, 20 m/s, 20% dropout),
+- **Gate (ch, in place of bt):** on pilot seeds, in at least half the missions,
+  at some decision after at least one intruder has been met, the mission
+  level's most probable action differs from what it would be on the same
+  belief with the prior's charge. Both are scored inside one flight, so
+  chance in the choice of action plays no part. The pilot reports only this
+  and the number of intruders met, never targets or any other outcome.
+- **Missions (ch):** N5's base cell (20 km zone, 20 m/s, 20% dropout),
   about 70 minutes each.
 - **Two problems found while building the link, for the pilot to settle.** Gate
   bt is too easy: in pilot mission 1002 the tracks parted at 25 minutes
-  though the linked arm met no traffic (proposed ch replaces it). And that
+  though the linked arm met no traffic (ch replaces it). And that
   mission met 0 intruders in one arm and 1 in the other, against about 5
   expected on average at the rates of ruling by. If the pilot shows most
   missions meeting too few to learn from, the rates are raised before any
@@ -1287,3 +1288,36 @@ mission level charges must be what it expects to be billed.
   hold.
 
 **Result (Dec 22 2026): all four pass** (`python/tests/test_n8_link.py`).
+
+---
+
+## N8. Pilot log (seeds 1000 and up, never scored)
+
+Every change made to a set that failed a gate is recorded here (ruling bp).
+`python/experiments/n8_pilot.py`, rows in `documentation/results/n8_pilot.jsonl`.
+
+**Gate bp, encounter set (Dec 22 2026, 50 pilot seeds, baselines only). Fails.**
+
+| Encounter set | Rule-based loses | Most-likely-intent loses | Gate (10% each) |
+|---|---|---|---|
+| bx, as accepted (20 s before any loss) | 20% | **6%** | fails |
+| tried: 12 s before any loss, closest at 15 to 45 s | 34% | **4%** | fails |
+
+- Less warning made the rule worse and most-likely-intent no worse. Reading: an
+  agent that decides again every 1.5 s and clears an intruder by climbing in 9
+  s barely needs to doubt its likeliest guess. Its few losses leave the full
+  agent almost nothing to win: from 6% to 2% would be found in fewer than half
+  of studies at 200 seeds.
+- The set is back at bx. No third variant was tried: searching for a set on
+  which a baseline fails is a choice for Daniel, made before it is flown.
+
+**Gate ch, the link (20 pilot missions, traffic as in by). Fails.** The link
+changed the top choice after a meeting in 25% of missions (gate: 50%), 20 of
+593 decisions. Seven missions met no intruder. Two changes follow, both
+proposed: ci (how the cost of an encounter is learned) and cj (more traffic).
+Not flown again yet.
+
+**Seen by accident.** Tracing why mission 1010 went home early showed one loss
+of separation by the full agent in that mission. The pilot is not meant to
+show its losses. It is one event on an unscored seed and no choice above
+rests on how often it happens.

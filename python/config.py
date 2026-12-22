@@ -522,12 +522,12 @@ class Encounters:
     dwell_mean: float = _p(40.0, "s", assumed=(20.0, 120.0),
                            note="mean time in an intent: tactical.intent_dwell_min plus an "
                                 "exponential remainder")
-    closest_time: tuple = _p((25.0, 60.0), "s", setting="sec. 11 bx (proposed): when an "
+    closest_time: tuple = _p((25.0, 60.0), "s", setting="sec. 11 bx: when an "
                              "intruder that held straight would be closest")
     miss_max: float = _p(4000.0, "m", setting="sec. 11 bx (proposed): its largest miss distance")
     height_max: float = _p(300.0, "m", setting="sec. 11 bx (proposed): largest height "
                            "difference at the start")
-    first_loss_min: float = _p(20.0, "s", setting="sec. 11 bx (proposed): no intent loses "
+    first_loss_min: float = _p(20.0, "s", setting="sec. 11 bx: no intent loses "
                                "separation sooner than this")
     loss_share: tuple = _p((0.375, 0.625), "", setting="sec. 11 bx (proposed), for bk: share "
                            "of intents that would lose separation if the aircraft held "
@@ -535,10 +535,10 @@ class Encounters:
     window: float = _p(60.0, "s", setting="sec. 11 bx (proposed): how far ahead the shares look")
     duration: float = _p(120.0, "s", setting="sec. 11 bx (proposed): length of one encounter run")
     regions: int = _p(3, "", setting="sec. 11 by (proposed): regions per side of the area")
-    busy_regions: int = _p(3, "", setting="sec. 11 by (proposed)")
-    rate_busy: float = _p(12.0, "1/h", setting="sec. 11 by (proposed): encounters per hour "
-                          "flown in a busy region")
-    rate_quiet: float = _p(1.0, "1/h", setting="sec. 11 by (proposed): the mission level's prior mean")
+    busy_regions: int = _p(4, "", setting="sec. 11 cj (proposed); 3 in by")
+    rate_busy: float = _p(24.0, "1/h", setting="sec. 11 cj (proposed): encounters per hour "
+                          "flown in a busy region; 12 in by, too few in the first pilot")
+    rate_quiet: float = _p(1.0, "1/h", setting="sec. 11 by: the mission level's prior mean")
     despawn_range: float = _p(15000.0, "m", assumed=(12000.0, 20000.0))
     despawn_age: float = _p(300.0, "s", assumed=(180.0, 600.0))
 
@@ -559,8 +559,15 @@ class Tactical:
     encounter_prior_a: float = _p(1.0, "", assumed=(0.5, 2.0), note="Gamma shape")
     encounter_prior_b: float = _p(3600.0, "s", assumed=(1800.0, 7200.0), note="Gamma rate")
     encounter_prior_cost: float = _p(1.0, "nats", assumed=(0.3, 3.0),
-                                     note="expected cost of one encounter before any, held "
-                                          "with the weight of one encounter")
+                                     note="expected deviation and fuel of one encounter before "
+                                          "any, held with the weight of one encounter")
+    encounter_prior_loss: float = _p(0.05, "", assumed=(0.02, 0.15),
+                                     note="chance that an encounter ends in a loss of "
+                                          "separation, before any (sec. 11 ci)")
+    encounter_prior_loss_n: float = _p(20.0, "", assumed=(5.0, 50.0),
+                                       note="encounters that prior is worth. A loss is rare and "
+                                            "dear: with a weight of one, a single loss made "
+                                            "every region look not worth flying")
     encounter_returns: int = _p(3, "", setting="sec. 11 cg (proposed): returns before a track "
                                 "counts as an encounter")
     encounter_gap: float = _p(120.0, "s", assumed=(60.0, 300.0),
