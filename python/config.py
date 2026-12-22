@@ -559,6 +559,26 @@ class Tactical:
     encounter_prior_a: float = _p(1.0, "", assumed=(0.5, 2.0), note="Gamma shape")
     encounter_prior_b: float = _p(3600.0, "s", assumed=(1800.0, 7200.0), note="Gamma rate")
     intent_dwell_min: float = _p(20.0, "s", assumed=(10.0, 60.0))
+    plan_dt: float = _p(0.5, "s", setting="sec. 11 ca (proposed): the planner's flight "
+                        "step; within 25 m and 11 m of height of the 0.1 s step over 30 s")
+    speed_step: float = _p(12.0, "m/s", assumed=(5.0, 20.0), note="the slow and fast plans")
+    path_lookahead: float = _p(2000.0, "m", assumed=(1000.0, 4000.0),
+                               note="how gently 'continue' rejoins the path")
+    path_allowance: float = _p(1500.0, "m", assumed=(500.0, 4000.0),
+                               note="RMS distance off the path that costs 1 nat")
+    height_allowance: float = _p(400.0, "m", assumed=(200.0, 1000.0),
+                                 note="RMS height off the path that costs 1 nat")
+    fuel_price: float = _p(0.25, "nats/kg", assumed=(0.05, 1.0),
+                           note="for encounters flown without a mission level above")
+    encounter_stake: float = _p(8.0, "nats", assumed=(0.0, 20.0),
+                                note="S for the same; near the stake at the start of a mission")
+    commit_margin: float = _p(0.1, "nats", assumed=(0.0, 0.3),
+                              note="a plan that changes the primitive being flown must be "
+                                   "this much better. Small next to ln 4 = 1.39, the most "
+                                   "the information term can pay per track")
+    info_samples: int = _p(64, "", setting="model sec. 7: fixed samples per mode")
+    rule_range: float = _p(5000.0, "m", assumed=(3000.0, 8000.0),
+                           note="the rule-based agent turns away inside this range")
 
 
 @dataclass

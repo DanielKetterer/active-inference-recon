@@ -1099,6 +1099,11 @@ over all modes and the intent information gain. A win over
 most-likely-intent does not say which one earned it. (Settled the same day by
 ruling br, the no-information agent.)
 
+**Seen while building, before any scored comparison (Dec 22 2026).** The
+information term adds up what a plan learns and does not care when (model sec.
+7), and it kept nothing in view that no-information lost in 9 hand-made
+scenes. This favours Claude's side of the bet below. Neither bet was changed.
+
 **Which part does the work? Two bets, before any run.** Daniel: information.
 Claude: risk. The bet is scored on the information part minus the risk part,
 paired by seed, with the same interval. If that interval contains 0, nobody
@@ -1113,8 +1118,8 @@ term nothing to change.
 
 ## N8. Hypotheses H8.1 to H8.7 (DRAFT, Dec 22 2026, before any N8 comparison code or run)
 
-Wording from the rulings so far. Fixed once the last gap, marked **[GAP]**, is
-filled and Daniel accepts it, which must happen before any scored run. Intervals, verdicts, margins and the no-peeking rule
+Wording from the rulings so far. No gaps are left. Fixed once Daniel accepts it,
+which must happen before any scored encounter or mission run. Intervals, verdicts, margins and the no-peeking rule
 are those of "N8. Statistics".
 
 **Agents:** rule-based, most-likely-intent (MLI), no-information, full.
@@ -1140,7 +1145,7 @@ difference is written so that positive is the predicted direction.
   and the tracker's top intent averages only 0.76 after 30 s.
 - **What was seen before fixing it:** the aircraft holding course, which loses
   separation in 49% of encounters. No agent existed.
-- **Ordinary set (proposed bz), diagnostic:** seeds 0 to 99 of
+- **Ordinary set (bz), diagnostic:** seeds 0 to 99 of
   `encounter(seed, ordinary=True)`, all four agents. Reported with intervals:
   losses, path deviation and extra fuel, and deviation in the encounters
   where no intent would have lost separation. No verdict is drawn from it and
@@ -1166,7 +1171,7 @@ fuel, interval excluding 0, is described as bought.
 
 - Full agent in both arms. In the cut arm the mission level never receives
   encounter costs and keeps its prior.
-- **Traffic densities by region (bi, proposed by):** 3 of 9 regions, drawn by
+- **Traffic densities by region (bi, by):** 3 of 9 regions, drawn by
   seed, have 12 encounters per hour flown there; the others have 1.
 - **Gate (bt):** on pilot seeds, the two arms fly different tracks in at
   least half the missions. The arms are identical until the link changes a
@@ -1178,7 +1183,7 @@ fuel, interval excluding 0, is described as bought.
 
 ### Fixture "keep it in view" (H8.7)
 
-- One fixed scene **[GAP]**, 10 seeds changing only sensor noise and
+- One fixed scene (proposed cf; `experiments/n8_scene.py`), 10 seeds changing only sensor noise and
   turbulence, scored by count as in N4.
 - **Prediction (bu):** in at least 8 of 10, full keeps the intruder
   inside the field of regard until its intent resolves, meaning the first
@@ -1188,6 +1193,14 @@ fuel, interval excluding 0, is described as bought.
   intruder in view as often as full does, the scene does not show the
   information term at work, and the page must not say it does.
 - The scene is not tuned after a scored run (spec rule 8).
+- **Result (Dec 22 2026, seeds 0 to 9, scored once): passes.** Kept in view
+  until resolved: full 10/10, rule-based 0/10 (it lost sight first in all 10).
+  **No-information 10/10 and most-likely-intent 10/10 as well.** So the scene
+  shows a model-based agent against a blind rule. It does not show the
+  information term at work, and the page must not say it does.
+- How the scene was chosen: on noise seeds 100 to 102, from 11 candidates. In
+  none of the 9 tried with the final planner did full keep in view an intruder
+  that no-information lost. In one it was the other way round.
 
 ### What each outcome would mean
 

@@ -12,6 +12,7 @@ import sys
 COSTS = "tests/test_n8_costs.py"
 IMM = "tests/test_n8_imm.py"
 TRAFFIC = "tests/test_n8_traffic.py"
+TACTICAL = "tests/test_n8_tactical.py"
 MUTANTS = {
     # the shared cost table (rulings be, bm)
     "aircraft left out of the price": ("config.py",
@@ -78,6 +79,34 @@ MUTANTS = {
         "if t - self.last[i] > self.cfg.traffic.drop_after", "if False", TRAFFIC, "carried"),
     "heading doubt ignored": ("estimation/traffic_imm.py",
         "math.hypot(s.traffic_bearing_std, psi_std)", "s.traffic_bearing_std", TRAFFIC, "heading"),
+    # the tactical planner, agents and runner
+    "field of regard ignored by the information term": ("tactical/planner.py",
+        "& (off <= s.traffic_half_fov)", "& (off <= 4.0)", TACTICAL, "exactly_zero"),
+    "return noise ten times too small": ("tactical/planner.py",
+        "* (np.eye(3) - uu)) / looks[:, None, None]", "* (np.eye(3) - uu)) / (100 * looks[:, None, None])",
+        TACTICAL, "tracker_would_learn"),
+    "one look at the end of each stretch": ("tactical/planner.py",
+        "tau = np.where(half.any(1), long - 1 - np.argmax(half[:, ::-1], 1), np.argmax(share, 1))",
+        "tau = np.full(len(tr), long - 1)", TACTICAL, "tracker_would_learn"),
+    "futures never switch intent": ("tactical/planner.py",
+        "            if not likeliest_only:\n                mode", "            if False:\n                mode",
+        TACTICAL, "predicted_spread"),
+    "every agent plans on the likeliest intent": ("tactical/planner.py",
+        'self.futures(f, agent == "mli")', "self.futures(f, True)", TACTICAL, "blind_to"),
+    "loss needs only one of the two minima": ("tactical/planner.py",
+        "< tc.sep_horizontal ** 2) & (np.abs", "< tc.sep_horizontal ** 2) | (np.abs", TACTICAL, "by_counting"),
+    "saving fuel counts as a reason to leave the path": ("tactical/planner.py",
+        "np.maximum(fuel - base, 0.0)", "(fuel - base)", TACTICAL, "nothing_to_avoid"),
+    "stake left out of the tactical price": ("tactical/planner.py",
+        'hazard_price(cfg, "loss_of_separation", stake)', 'hazard_price(cfg, "loss_of_separation")',
+        TACTICAL, "differ_only"),
+    "climbs stack": ("tactical/planner.py",
+        "h = ref.h + tc.climb_step", "h = s.h + tc.climb_step", TACTICAL, "ladder"),
+    "rule turns toward the intruder": ("tactical/planner.py",
+        "side = turning or (-1 if near[1] >= 0 else 1)", "side = turning or (1 if near[1] >= 0 else -1)",
+        TACTICAL, "rule_turns"),
+    "sensor sees behind the aircraft": ("sensors/traffic.py",
+        "abs(brg) > self.s.traffic_half_fov", "abs(brg) > 4.0", TACTICAL, "unseen"),
 }
 
 

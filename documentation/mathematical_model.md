@@ -463,14 +463,14 @@ relative to an aircraft holding course at cruise. Kept if:
   leaves the +/-110 deg field of regard on the way, the encounter is forced.
   Even seeds are forced, odd seeds free.
 
-**The ordinary set (proposed bz, diagnostic).** The same generator without the
+**The ordinary set (bz, diagnostic).** The same generator without the
 loss-share rule: whatever starts in view with no loss in the first 20 s. In
 55% of its encounters no held intent would lose separation, and an aircraft
 holding course loses it in 18%, against 0% and 49% in the encounter set. So
 it asks what the encounter set cannot: how much an agent dodges when nothing
 was going to happen.
 
-**Traffic by region (proposed by).** The area is 3 x 3 regions of 20 km. Three,
+**Traffic by region (by).** The area is 3 x 3 regions of 20 km. Three,
 drawn by seed, are busy: 12 encounters per hour flown there, against 1
 elsewhere, which is also the mission level's prior mean. Arrivals come from
 the same generator, at most 3 intruders live at once.
@@ -593,13 +593,54 @@ return" outcome is then the same under every mode. That is the N8 test.
 
 The price of a loss of separation is the shared table's (sec. 9).
 
-**Ruled Dec 22 2026 (sec. 11 bl): the sensor also measures elevation, not
-built yet.** The spec's sensor does not measure height. Range and bearing say nothing
-direct about z, yet the IMM (sec. 5.3) tracks z and v_z, one of its four
-modes is climb or descend, and P_LOS has a vertical part. Without a height
-measurement that mode is close to unobservable and vertical separation rests
-on the prior. So the sensor adds an elevation angle with the bearing's 1 deg
-noise (about 52 m at 3 km, 175 m at 10 km).
+**Elevation (sec. 11 bl).** The sensor also measures elevation with the
+bearing's 1 deg noise. Range and bearing alone say nothing direct about z.
+
+**As built (`tactical/`, `sim/encounter.py`; rulings ca to cf proposed).**
+
+*Plans (ca).* Nine primitives, three segments, 729 plans less those the model
+of sec. 3.5 refuses. "Continue" flies the mission's path and rejoins it when
+off it. Each other primitive changes one thing: bank, height or speed. Climb
+and descend are fixed levels 200 m either side of mission altitude, so
+repeating one holds it and climbs cannot stack. Flight step 0.5 s.
+
+*Costs (cb).* Deviation is the mean over the horizon of (distance off the path
+/ 1,500 m)^2 + (height off it / 400 m)^2. Along-track distance is measured from
+where the path would have taken the aircraft from here, so past dodges are
+sunk. Fuel is drag work plus the path distance left to fly, never below that
+of `continue`. Two earlier versions had a free lunch: charging fuel burned
+made descending and slowing look cheap, and crediting speed made speeding up
+look cheap, because sec. 3.5 keeps N1's convention of not charging for it.
+
+*Risk.* 200 sampled futures per track, switching intent as the tracker believes
+they do; the most-likely-intent agent holds its likeliest intent instead, with
+the same uncertainty about position and speed. A sample already inside the
+separation counts the share of the horizon it stays there.
+
+*Information (cc).* Each intent is taken as held. The returns of a stretch are
+pooled into one look at the last second the intruder is likely in view: two
+looks in the first segment, one in each later one. Finding nothing is evidence
+too, where intents disagree about it. Checked against simulated returns run
+through one Kalman filter per intent, 48 plans in 6 states: correlation 0.93,
+mean error 0.12 nats, worst 0.37, and within 0.06 when the intruder stays in
+view. The first version took one look at the end of each segment and missed
+most of what a plan sees before losing sight (0.22 nats against 0.60).
+
+*Choice (cd).* The plan with the least G. A plan that changes the primitive
+being flown must be 0.1 nats better, or near ties swap at every decision. The
+rule-based agent turns away at standard bank inside 5 km while closing.
+
+**What the information term does not do.** It adds up what a plan learns in 30 s
+and does not care when. "Turn away now, look back later" earns nearly as much
+as watching (0.99 of a possible 1.37 nats in the case checked), and the next
+decision may put the look off again. Nothing in G says why knowing sooner
+helps, because the planner does not predict that its later choices will use
+what it learns.
+
+**The tracker's approximation hardly matters to the planner** (in place of bw;
+`tools/n8_belief_check.py`, 90 decisions, 30 pilot encounters). On a
+near-exact belief the first action differs in 11 of 90. Judged on that belief,
+the tracker's choice gives up 0.011 nats on average and 0.17 at worst.
 
 ---
 
@@ -930,8 +971,13 @@ graduate-research entry.
 | bv | IMM mode probabilities match a brute-force enumeration; ruling i: "uses a tolerance" | The tolerance was never given a number | Mean error at most 0.05, largest at most 0.15 (test setup in `hypotheses.md`, "N8. Tracker test"). A failure is reported, not loosened |
 | bw | bv's test covers 8 returns | 8 s hardly separates the intents, so the test is weak | **Vetoed Dec 22 2026:** the 30 s test does not join the spec test. It was proposed after its result was seen, and "worst of 1,550" is harsh. The result (mean 0.012, largest 0.21) stays as a diagnostic. Instead, N8's planner is to be run on the tracker's belief and on the near-exact one, counting how often the chosen plan differs |
 | bx | bk and bs: intent uncertainty large, half forced | Neither said how it is built | **Accepted Dec 22 2026.** The encounter set of sec. 5.3. The first version (loss share 0.25 to 0.75) was made harder: doing nothing lost only 28 to 32%, too little room below it. Changed before any agent existed |
-| by | bi: density differs by region | No values | **Proposed.** 3 x 3 regions, 3 busy at 12 encounters per hour flown, the rest at 1 |
-| bz | bx keeps only encounters that hang on intent | A win there says nothing about ordinary traffic, or about needless dodging | **Proposed.** A diagnostic set, seeds 0 to 99, without that rule: descriptive, no verdict, cannot change one |
+| by | bi: density differs by region | No values | **Accepted Dec 22 2026, as a guess** ("a stab in the dark ... reasonable on intuition"); the pilot checks it. 3 x 3 regions, 3 busy at 12 encounters per hour flown, the rest at 1 |
+| bz | bx keeps only encounters that hang on intent | A win there says nothing about ordinary traffic, or about needless dodging | **Accepted Dec 22 2026.** A diagnostic set, seeds 0 to 99, without that rule: descriptive, no verdict, cannot change one |
+| ca | nine kinds of segment, not defined further | Repeated climbs would stack; "continue" is undefined off the path | **Proposed.** Sec. 7, *Plans* |
+| cb | deviation with an allowance; extra fuel | No units, and a 30 s horizon rewards borrowing height or speed | **Proposed.** Sec. 7, *Costs*. The allowance is fixed for now; its link to fuel margin (sec. 9) comes with the upward link |
+| cc | I(mode; returns), 64 samples per mode | Up to 30 returns per plan is too many to score exactly | **Proposed.** Sec. 7, *Information* |
+| cd | nothing on near ties, or on the rule's range | The planner chattered between equal plans | **Proposed.** Sec. 7, *Choice* |
+| cf | a "keep it in view" fixture | No scene given | **Proposed.** `experiments/n8_scene.py`. Passes bu, but does not show the information term at work (`hypotheses.md`, H8.7) |
 
 Notes on be. S ran from 7.8 and 6.2 nats at takeoff to 0 before the return
 on two crossing missions (seeds 1001, 1002), so the price moves by about 15%
@@ -973,6 +1019,8 @@ Measurements behind be, bg and bh: `tools/n8_measurements.py`.
 | N8 spec test 1: IMM against enumeration, 8 returns (ruling bv). Also mixing moments, conversion, association, clear intents | `test_n8_imm.py`, `tools/n8_mutants.py` | passing (mean 0.0001, worst 0.004), but weak |
 | Diagnostic, not a test (bw vetoed): the IMM over 30 s | `PYTHONPATH=. python tests/test_n8_imm.py` | mean 0.012, worst 0.21 |
 | N8 traffic: dwell and flight of an intent; the outcome hangs on intent; forced labels against a flown turn and the sensor; rates by region; paired arms; tracks started, kept and dropped | `test_n8_traffic.py`, `tools/n8_mutants.py` | passing |
+| N8 spec test 2: information gain exactly 0 out of view or range. Also its bound and accuracy; risk by counting; no free lunch in fuel; agents differ only where they should; agents act on returns only | `test_n8_tactical.py`, `tools/n8_mutants.py` | passing |
+| N8 spec test 3: "keep it in view" (bu) | `experiments/n8_scene.py` | passing: full 10/10, rule-based 0/10. No-information and most-likely-intent also 10/10 |
 | N9 and the rest of N8 | per milestone | to come |
 | N6: recording changes nothing; round trip; stream rates; sparse map equals the agent's; terms make G; reader refuses unknown versions | `test_n6_replay.py` | passing |
 | N6: recorded scenes are the registered flights; every button's frame meets its predicate and nearby frames do not; size | `test_n6_scenes.py` | passing |

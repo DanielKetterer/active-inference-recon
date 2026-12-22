@@ -17,8 +17,8 @@ at https://danielketterer.github.io/recon/. Nothing is running and no branch
 is waiting. N5 found that at mission scale the planners beat the lawnmower
 safely, but valuing information and pricing risk under the covariance did not
 measurably help. N8 is on branch `n8-tactical`. The shared cost table,
-the 3-DOF model with height, the simulated traffic and its tracker are built. Rulings be to bx are made (bw a veto);
-by and bz are proposed.
+the 3-DOF model with height, the simulated traffic, its tracker, the tactical planner and the four agents
+are built. Rulings be to bz are made (bw a veto); ca to cf are proposed.
 
 ## Start here
 
@@ -42,7 +42,7 @@ by and bz are proposed.
 6. **Then pre-register N8's hypotheses** (H8.x) before any comparison run,
    and follow the build order in "Now: N8". The statistics section is at the
    end of `hypotheses.md` and is fixed (rulings bn to bp, br, bs). H8.1 to H8.7 are
-   drafted after it; the fixture scene is the one gap left.
+   drafted after it, with no gaps left; they wait for Daniel.
 
 For a Claude session in the cloud: attach the repository with push access,
 then clone. Branches and `main` push from there; tags do not (they went
@@ -90,7 +90,7 @@ milestone is checked against the spec's own tests before it is called done.
 | N6 viewer and page | **done, released Dec 21** | three spec tests pass; N5 results on the page; rulings ay to bd accepted; `danielketterer.github.io/recon/` |
 | N6b play mode | **retired** | not in the spec; in the commit tagged `n6-exploratory` |
 | N7 6-DOF dynamics | **done, merged Dec 20 (PR #2)** | rulings an to ax; mission behaviour unchanged (same mission flown on both commits: identical) |
-| N8 tactical level | **under way** (branch `n8-tactical`) | Shared cost table, 3-DOF flight with height, traffic and tracker built; the tactical planner is next |
+| N8 tactical level | **under way** (branch `n8-tactical`) | Shared cost table, 3-DOF flight with height, traffic, tracker, tactical planner and agents built; the upward link is next |
 | N9 reflex level | not started | spec definition below |
 
 ## Spec acceptance checklist
@@ -169,9 +169,9 @@ away (spec rule 8).
   probabilities match a brute-force mode-sequence enumeration on short
   synthetic tracks (rulings i, bv): mean 0.0001, worst 0.004. On 30 s tracks
   the mean passes (0.012) and the worst does not (0.21)
-- [open] Intent information gain is zero for plans that put the intruder
+- [pass] Intent information gain is zero for plans that put the intruder
   outside the field of regard
-- [open] Fixture "keep it in view": the full agent holds the intruder in
+- [pass, but no-information passes too] Fixture "keep it in view": the full agent holds the intruder in
   view until intent resolves; the rule-based agent turns away blind
 - [open] Separation losses are lower than both tactical baselines over the
   encounter set, with confidence intervals
@@ -326,30 +326,26 @@ Pre-register N8's hypotheses so that a null is as reportable as a success.
 ### Build order
 
 1. **Done: traffic truth, sensor elevation, encounter set, traffic by region**
-   (`world/traffic.py`, `sensors/traffic.py`; proposed rulings bx, by).
+   (`world/traffic.py`, `sensors/traffic.py`; rulings bx, by).
    `TrafficField` is not wired into `fly_mission` yet: that is step 5.
 2. **Done: one IMM per intruder** with association, starting and dropping
    (`estimation/traffic_imm.py`, `Tracks`). A straight intruder's intent
    almost never reaches 0.9 (model sec. 5.3), so the ruling bu scene needs a
    turning one.
-   Owed here in place of bw: how often the planner's choice changes between
-   the tracker's belief and the near-exact one (`_reference` in
-   `test_n8_imm.py`).
-3. **Tactical EFE** over 3-segment plans (model sec. 7): P(loss of
-   separation) from predictive samples with common random numbers, path
-   deviation against an allowance set by fuel margin (sec. 9), extra fuel,
-   and the intent information gain from 64 fixed samples per mode.
-   **Spec test:** the intent information gain is exactly 0 when a plan
-   puts the intruder outside the field of regard or out of range.
-4. **The two baselines:** rule-based (a fixed turn-away at a fixed range) and
-   most-likely-intent (plans against the IMM's most probable mode only,
-   the tactical analogue of CE). Plus the no-information agent (ruling br):
-   full without the intent information gain, a secondary comparison.
+3. **Done: tactical EFE** (`tactical/planner.py`; model sec. 7; proposed ca to
+   cd) and **the four agents** (`tactical/agent.py`), flown by
+   `sim/encounter.py`. The check owed in place of bw is done.
+4. **Speed, before the scored runs.** A decision takes 0.4 to 0.9 s on the
+   cloud machine. That makes the encounter runs about 17 core-hours and the
+   ablation about 37 (11 for the mission level, 26 for encounters), or 13 to 14
+   hours on 4 processes. Ruling bn's limit is 8. Half the time is the 819
+   flight rollouts in Python, the rest mostly the information term.
 5. **The upward link:** each encounter updates the region's Gamma(a, b)
    posterior, and the mission level adds the expected avoidance cost to
    every plan that crosses the region. **Consistency test** from the
    shared table.
-6. **The "keep it in view" fixture** (spec test): an intruder whose intent
+6. **Done: the "keep it in view" fixture** (`experiments/n8_scene.py`;
+   proposed cf). As asked for: an intruder whose intent
    is ambiguous, where the full tactical agent turns to keep it inside the
    field of regard until its intent resolves, and the baselines do not.
 7. **The comparison** (spec tests, pre-registered): losses of separation
@@ -469,6 +465,8 @@ python -m pytest -q -m "not slow"
 | N7 mutants | `python ../tools/n7_mutants.py` | about 1 min |
 | N8 tracker, all numbers | `PYTHONPATH=. python tests/test_n8_imm.py` | about 1 min |
 | N8 traffic figure and numbers | `python -m demos.demo_n8_traffic` | seconds |
+| N8 scene, scored once Dec 22 | `python -m experiments.n8_scene` | 8 min |
+| N8 tracker against near-exact, decisions | `python ../tools/n8_belief_check.py` | 3 min |
 | N8 seed counts | `python ../tools/n8_power.py` | seconds |
 | N8 mutants | `python ../tools/n8_mutants.py` | about 2 min |
 | N5 page results | `python -m experiments.n5_results` | seconds |
