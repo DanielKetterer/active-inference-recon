@@ -39,7 +39,9 @@ the 3-DOF model with height are built. Rulings be to bm are made.
    `aircraft/guidance_height.py`, `tests/test_n8_height.py` and model sec. 3.5
    for the comparison with the 6-DOF model at both masses.
 6. **Then pre-register N8's hypotheses** (H8.x) before any comparison run,
-   and follow the build order in "Now: N8".
+   and follow the build order in "Now: N8". The statistics section is drafted
+   at the end of `hypotheses.md`, for Daniel to rule on; the hypotheses, the
+   encounter set and the densities are not written.
 
 For a Claude session in the cloud: attach the repository with push access,
 then clone. Branches and `main` push from there; tags do not (they went
@@ -459,6 +461,7 @@ python -m pytest -q -m "not slow"
 | N7 demo figure | `python -m demos.demo_n7` | about 30 s |
 | N8 measurements | `python ../tools/n8_measurements.py climb` (or `stake`) | seconds (minutes) |
 | N7 mutants | `python ../tools/n7_mutants.py` | about 1 min |
+| N8 seed counts | `python ../tools/n8_power.py` | seconds |
 | N8 mutants | `python ../tools/n8_mutants.py` | about 2 min |
 | N5 page results | `python -m experiments.n5_results` | seconds |
 | N6 page | `python -m demos.demo_n6 --serve` (writes `out/n6/`) | seconds |

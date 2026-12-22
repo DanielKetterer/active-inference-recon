@@ -914,3 +914,124 @@ test file now follows the current planner: H4.5's prediction holds there
 (1/10), so its strict xfail was removed with this history in the
 docstring; H4.6 stays a strict xfail at 3/10.
 
+
+---
+
+## N8. Statistics (DRAFT, Dec 22 2026: proposed, not fixed until Daniel rules)
+
+How N8's comparisons will be scored. Written before any N8 comparison code or
+run exists. The hypotheses themselves (H8.x), the encounter set and the
+traffic densities are a separate section, still to be written, and must also
+be committed before any run. Seed counts and error rates below come from
+`tools/n8_power.py`, which simulates paired outcomes and flies nothing.
+
+### What changes from H5.9, and why
+
+| | H5.9 | N8, proposed | Why |
+|---|---|---|---|
+| Seeds, encounter comparison | 50 | **200** | At 50, halving a 20% loss rate is detected in 32% of studies; at 200, in 90% |
+| Seeds, upward-link ablation | (50) | **100** | Detects 0.21 targets per mission with 80% power, against a median of 2 |
+| No seed differs between agents | interval [0, 0] | **exact bound** | [0, 0] claims certainty the data do not have |
+| Verdicts | three | **four, with "null shown"** | A null needs its own test to be as reportable as a success |
+
+### Unit, pairing and outcome
+
+- **The unit is the seed.** All agents fly the same seeds. If a seed holds
+  several encounters they are reduced to one number per seed, and the
+  bootstrap resamples seeds, never encounters.
+- **Primary outcome, encounter comparison:** did the seed contain a loss of
+  separation (horizontal < 2 km and vertical < 150 m at the same instant),
+  yes or no, from the true states.
+- **Every seed counts.** A run that crashes is fixed and re-flown for all
+  agents. No seed is dropped after its outcome is known.
+
+### Interval and verdicts
+
+Paired differences by seed, mean, percentile bootstrap 95% interval, 10,000
+resamples, bootstrap seed 0 (`n5_sweep.boot_ci`, as in H5.9). The margin is
+the smallest difference worth caring about, fixed here: **10 percentage
+points** of loss rate, **0.25 targets** per mission.
+
+| Verdict | Rule |
+|---|---|
+| Supported | the interval excludes 0 in the predicted direction |
+| Not supported: opposite | the interval excludes 0 the other way |
+| Not supported: null shown | the interval contains 0 and lies inside +/- the margin |
+| Inconclusive | anything else |
+
+- A supported difference smaller than the margin is reported as supported
+  **and** as smaller than the margin.
+- H5.9 also called a result "not supported" when the point estimate had the
+  wrong sign. That is dropped: a true null has the wrong sign half the time.
+- **If no seed differs,** the bootstrap returns [0, 0]. Report instead the
+  exact 95% bound on the share of seeds that could differ, 1 - 0.025^(1/n):
+  7.1% at 50 seeds, 3.6% at 100, 1.8% at 200. "Null shown" then requires
+  that bound to be inside the margin.
+
+### Several comparisons
+
+- **The encounter test needs both baselines.** The spec asks for fewer losses
+  than rule-based and than most-likely-intent. The claim is supported only if
+  both comparisons are. Requiring both needs no correction. Each is also
+  reported on its own.
+- **The upward-link test gets one named metric.** The spec says cutting the
+  link must worsen "at least one mission metric". With five independent
+  metrics to choose from, a link that does nothing would pass about 12% of
+  the time. Proposed primary: **targets detected**. Fuel margin looks natural
+  but is a poor choice: agents spend fuel down to the reserve whatever
+  happens (median margin 0.6 kg in H5.9), so a cost shows up as less
+  searching. Every other metric is descriptive.
+- Per-density and per-geometry results are descriptive. The primary result
+  pools the whole encounter set.
+
+### Gate: is the question being asked at all?
+
+On pilot seeds (1000 and up, never scored), each baseline must lose
+separation in at least 10% of seeds. Below that there is too little to
+improve on. The pilot reports the baselines only. The full agent's losses are
+not looked at until the scored run, so the encounter set cannot be tuned
+toward it. A set that fails the gate may be changed, and each change is
+recorded here before the scored run.
+
+### No peeking
+
+Score once, when every seed is complete. No seeds are added because an
+interval came close. A run stopped for a defect is archived and not scored;
+the defect is described here, and the rerun is complete, on the same seeds.
+
+### Descriptive, always reported
+
+Medians and the worst decile, per agent, of: smallest separation in the seed,
+path deviation, extra fuel. For the ablation: confirmed cells (true and
+false), threat dwell, fuel margin, failures.
+
+### What this design can and cannot see
+
+Share of studies that come out "supported" when the true loss rates are:
+
+| Baseline, full | 50 seeds | 100 | 200 | 400 |
+|---|---|---|---|---|
+| 5%, 2% | 0.09 | 0.25 | 0.45 | 0.77 |
+| 10%, 5% | 0.18 | 0.32 | 0.59 | 0.90 |
+| 20%, 10% | 0.32 | 0.60 | 0.90 | 1.00 |
+| 20%, 15% | 0.11 | 0.16 | 0.33 | 0.60 |
+| 40%, 30% | 0.20 | 0.35 | 0.60 | 0.89 |
+
+- These are per baseline. Passing both is less likely than passing either.
+- They assume half of full's losses fall on seeds the baseline also loses.
+  More overlap raises the power, less lowers it.
+- With no true difference, false "supported" results stay near or below the
+  nominal 2.5% in every case simulated.
+- With no true difference, 200 seeds show the null at the 10-point margin in
+  98% of studies when the loss rate is 10%, and in 71% when it is 20%. At a
+  5-point margin those fall to 17% and 0%, which is why the margin is 10.
+- The ablation's figure uses the paired standard deviation of targets between
+  planners in H5.9 (median 0.76 over 12 cells). The ablation's own could
+  differ. At about 200 s a mission, 100 seeds and two arms are about 11
+  core-hours.
+
+### A consequence for H5.9a (reported, not re-scored)
+
+H5.9a's interval was [0.00, 0.00] because no CE mission failed at 0 or at
+25 m/s in 50 seeds. By the rule above, up to 7.1% of seeds could still differ.
+The verdict (not supported) stands. The interval overstates how sure it is.
