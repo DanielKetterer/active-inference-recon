@@ -201,9 +201,10 @@ Consequences to carry into N9, measured on this model:
 - Funnels depend on mass: a closure-mass funnel does not contain the MTOW
   break turn (test). N9 needs funnels on a mass (and speed) grid.
 
-### 3.5 3-DOF model with height (N8, ruling bg; not built yet)
+### 3.5 3-DOF model with height (N8, ruling bg)
 
-Proposed form, the standard point-mass model, still air for brevity:
+`aircraft/guidance_height.py` uses the point-mass equations below. Horizontal
+wind adds to x' and y' as in sec. 3.1.
 
     x' = V cos(gamma) cos(psi)      y' = V cos(gamma) sin(psi)
     h' = V sin(gamma)
@@ -212,10 +213,19 @@ Proposed form, the standard point-mass model, still air for brevity:
     psi'   = g n sin(phi) / (V cos(gamma))
 
 D is the sec. 3.2 polar at lift n m g; n is limited by the load factor and
-the stall margin, throttle to [0, 1]. At gamma = 0 and n = 1/cos(phi) it
-must reduce to sec. 3.1, so level flight and N1 to N6 do not change.
+the stall margin, throttle to [0, 1]. In level flight at mission altitude
+with the altitude loop at rest, the code calls sec. 3.1 directly, preserving
+its speed lag and fuel convention. Mission flight still uses N1 alone.
 
-What it has to reproduce, measured on the 6-DOF model at 20,000 ft from
+For a height change, the sec. 3.4 altitude PID uses gamma in place of pitch.
+The load increment above a level turn follows a first-order lag with time
+constant 2 zeta_pitch / wn_pitch + servo_tau. The speed loop requests
+level-turn thrust plus the sec. 3.1 speed correction. Actual lift sets drag,
+actual throttle sets fuel flow, and density and power vary with height.
+Carry the full `HeightState` between segments, including the integrated
+height error and load increment. The height command is absolute, in metres.
+
+Reference flights measured on the 6-DOF model at 20,000 ft from
 cruise (103 m/s), closure mass and MTOW:
 
 | Maneuver | Height after 10 s | Past 150 m at | Lowest airspeed in 30 s |
@@ -227,10 +237,19 @@ cruise (103 m/s), closure mass and MTOW:
 
 - The climb is a loan against airspeed: at constant airspeed the aircraft
   climbs only 3.4 or 2.3 m/s.
-- **Climbs do not stack.** Three in a row take the airspeed below the
-  model's minimum (67 or 74.5 m/s). A plan tree that treats segments as
-  independent would offer such plans. The model must refuse or shorten them,
-  and a test should check that no scored plan goes below v_min.
+- **Climbs do not stack.** `GuidanceWithHeight.step` raises `InfeasibleFlight`
+  before returning a state below the bank-, mass- and density-dependent
+  v_min or above v_max_tas. Discard that branch before scoring. For the
+  repeated climb it rejects the step at 24.3 s at closure mass and 17.4 s
+  at MTOW. The 6-DOF reference can cross the margin earlier.
+
+`tests/test_n8_height.py` flies both models at both masses. For single steps
+the test allows 6 m of height error and 1 m/s of speed error throughout
+30 s. The 200 m climbs cross 150 m at 8.5 and 9.0 s and the descents at
+8.9 s for both masses (0.3 s tolerance). The +150 m command approaches
+the threshold slowly and crosses at 16.2 and 16.6 s (1.5 s tolerance).
+The repeated-climb test allows 1.5 s between the models' margin crossings.
+These tolerances describe simulator agreement, not a safety guarantee.
 
 ---
 

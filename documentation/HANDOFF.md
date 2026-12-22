@@ -16,8 +16,8 @@ a ruling says otherwise.
 at https://danielketterer.github.io/recon/. Nothing is running and no branch
 is waiting. N5 found that at mission scale the planners beat the lawnmower
 safely, but valuing information and pricing risk under the covariance did not
-measurably help. N8 is on branch `n8-tactical`: the shared cost table is
-built, nothing else. Rulings be to bm are made.
+measurably help. N8 is on branch `n8-tactical`. The shared cost table and
+the 3-DOF model with height are built. Rulings be to bm are made.
 
 ## Start here
 
@@ -35,8 +35,9 @@ built, nothing else. Rulings be to bm are made.
    comparison through them.
 4. **Do not re-record the page's scenes.** They are release 1's record,
    stamped with the code that flew them.
-5. **Second: the 3-DOF model with height** (ruling bg), with its test against
-   the 6-DOF model. Targets are measured in model sec. 3.5.
+5. **Done: the 3-DOF model with height** (ruling bg). See
+   `aircraft/guidance_height.py`, `tests/test_n8_height.py` and model sec. 3.5
+   for the comparison with the 6-DOF model at both masses.
 6. **Then pre-register N8's hypotheses** (H8.x) before any comparison run,
    and follow the build order in "Now: N8".
 
@@ -86,7 +87,7 @@ milestone is checked against the spec's own tests before it is called done.
 | N6 viewer and page | **done, released Dec 21** | three spec tests pass; N5 results on the page; rulings ay to bd accepted; `danielketterer.github.io/recon/` |
 | N6b play mode | **retired** | not in the spec; in the commit tagged `n6-exploratory` |
 | N7 6-DOF dynamics | **done, merged Dec 20 (PR #2)** | rulings an to ax; mission behaviour unchanged (same mission flown on both commits: identical) |
-| N8 tactical level | **under way** (branch `n8-tactical`) | rulings be to bm made; shared cost table built; no tactical code yet |
+| N8 tactical level | **under way** (branch `n8-tactical`) | Shared cost table and 3-DOF flight with height built under rulings be to bm |
 | N9 reflex level | not started | spec definition below |
 
 ## Spec acceptance checklist
@@ -306,8 +307,8 @@ Pre-register N8's hypotheses so that a null is as reportable as a success.
   m/s: 30 s of plan plus 2 km of separation is about 8 km, against a 10 km
   sensor. The gate may turn out to be "has a track". Measure the cost per
   decision on the laptop first.
-- **Climbs do not stack.** Three 200 m climbs in a row fall below the minimum
-  airspeed (model sec. 3.5). The plan tree must not offer them.
+- **Climbs do not stack.** Carry `HeightState` across segments. Discard a
+  branch on `InfeasibleFlight` before scoring it (model sec. 3.5).
 
 ### Before the comparison
 
