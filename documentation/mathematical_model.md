@@ -112,6 +112,31 @@ honest options:
   reduces to about -w_h / V, and the scene becomes a sinking-air escape, not
   a shear escape.
 
+**The cell (N9, `world/microburst.py`).** With r from the axis, z above ground:
+
+    u_r = (lambda R^2 / 2r) (1 - e^{-(r/R)^2}) (e^{-z/z*} - e^{-z/eps})
+    w   = -lambda e^{-(r/R)^2} [ z* (1 - e^{-z/z*}) - eps (1 - e^{-z/eps}) ]
+
+z*/eps = 12.5 is the paper's own constant (ruling cq). It puts the strongest
+outflow at r = 1.121 R, z = 0.22 z*, with u_max = 0.2357 lambda R. Tests check
+those three figures and that the field conserves mass.
+
+**What a cell does to this aircraft (measured on the 6-DOF model, still air,
+closure mass, 1.3 stall speed, 3 degree path crossing the core at 80 m).** The
+table gives the lowest airspeed over stall speed; the stall margin is 1.2.
+
+| Strongest outflow | F over 1 km | No escape | 1500 m before the core | 1000 m | 500 m | 250 m |
+|---|---|---|---|---|---|---|
+| 15 m/s | 0.16 | 1.22 | 1.37 | 1.33 | 1.25 | 1.22 |
+| 20 m/s | 0.21 | **1.18** | 1.33 | 1.27 | **1.196** | **1.18** |
+| 25 m/s | 0.26 | **1.15** | 1.27 | 1.21 | **1.13** | **1.13** |
+
+The aircraft never reached the ground. At low altitude it has a lot of spare
+power (about 0.3 of its weight in thrust margin, against 0.03 at mission
+altitude), so what a cell takes is the stall margin, and that is the loss N9
+counts (ruling cr). An escape helps only if it starts before the core. In level
+flight with airspeed held, cells up to F = 0.2 did not use up the margin.
+
 ### 3.4 6-DOF model (N7, as built)
 
 This is the Beard-McLain rigid-body model with quaternion attitude, in NED
@@ -511,21 +536,74 @@ vertical speed near 0, and 1 deg of elevation noise cannot rule it out.
 
 ### 5.4 Hazard beliefs (N9)
 
-- **Conflict:**
+As built in N9, batch 1 (`reflex/conflict.py`, `reflex/shear.py`).
 
-      P_conf = sum_i sum_m mu_{i,m} P(CPA_i < sep within T_h | m)
+**Conflict.** For each maneuver a,
 
-  This is estimated from 200 predictive samples per mode, with common random
-  numbers across the maneuvers being compared, so maneuver differences are
-  not sampling noise. "Inside sep" means horizontal < 2 km **and** vertical
-  < 150 m.
-- **Shear:** a two-state belief (none, ahead). The evidence is the residual
-  between the predicted and measured rates of airspeed and specific energy.
-  The hazard index is the F-factor F = (dW_x/dt)/g - w_h/V, with W_x the
-  tailwind component (positive) and w_h the vertical wind (positive up),
-  computed from the belief's wind-rate and downdraft estimates. The alert
-  level is `microburst.f_factor_alert` (0.105, to be confirmed against a
-  public source in N9).
+    P_conf(a) = 1 - prod_i [ 1 - sum_m mu_{i,m} P(intruder i enters the reflex
+                volume within T_h | m now, a) ]
+
+"The reflex volume" is horizontal < 670 m (2,200 ft) **and** vertical < 137 m
+(450 ft), and T_h = 10 s (ruling cp). The tactical level keeps 2 km x 150 m.
+
+Why a smaller volume: the spec's detected trigger fires at 1.5 km, already
+inside the tactical 2 km, and no maneuver covers 2 km in 10 s. Time a maneuver
+needs, from the N7 funnels (mean less two standard deviations):
+
+| To get clear of | Climb, closure mass / MTOW | Descend | Sideways |
+|---|---|---|---|
+| near mid-air collision, 152 x 30 m | 3.25 / 3.75 s | 4.25 s | 6.0 / 6.25 s |
+| **reflex volume, 670 x 137 m** | 7.0 / 8.0 s | over 10 s | over 10 s |
+| tactical volume, 2,000 x 150 m | 7.25 / 8.25 s | over 10 s | over 10 s |
+
+A 1.5 km trigger leaves 8.3 s before the reflex volume at 100 m/s closing,
+5.5 s at 150 and 4.2 s at 200. Against near mid-air collision alone it leaves 6.7 s
+at 200 m/s, enough for a climb, and inferring early would buy nothing.
+
+- 200 futures per intent and track, drawn from the tracker's Gaussian for that
+  intent and moved by the tracker's own motion model, **switching included**
+  (ruling cs; this section first held the intent fixed for the ten seconds).
+- Common random numbers across maneuvers, and the same draws for the life of a
+  track, so P moves only when the belief or the aircraft does.
+- The aircraft's own path is its funnel, moved to its position and track.
+  Continue holds the present turn and climb rates.
+- Free energy lives in the tracker: F at the intent posterior is the surprise.
+
+**Shear.** Two states: no cell on this approach, or one. "One" is spread over a
+grid of cell centres (every 50 m), strengths (5 to 30 m/s) and radii (700, 1000,
+1400 m). The evidence is the two residuals of flight at the air-data rate:
+
+    airspeed   ground speed along the path - airspeed       = tailwind + constant
+    energy     hdot + V a / g - V (T - D) / (m g)           = updraft + constant
+
+Their rates are the spec's airspeed-rate and specific-energy-rate residuals. The
+levels carry the same information, with the constants (steady wind, airspeed
+scale error, drag-model error) unknown, and need no differencing of noise.
+
+Turbulence stays correlated for about ten seconds, so each channel is whitened by
+a Kalman filter on [constant, Dryden gust states]. Its gains are the same for
+every cell, so one filter serves the whole grid and the belief is exact for the
+model: it equals the joint Gaussian density of the full history (test), and F at
+the posterior is the surprise.
+
+    P_shear = sum of q over cells for which, within T_h, the next kilometre
+              averages F = (dW_x/dt)/g - w_h/V at or above 0.105
+
+W_x is the tailwind (positive), w_h the vertical wind (positive up). The 0.105
+level and the 1 km average are the public NASA and FAA figures (ruling cq).
+
+**Detected triggers** (`reflex/triggers.py`) hold no belief: an intruder measured
+inside 1.5 km and nearer than in the sweep before, or airspeed averaged over a
+second more than 3 m/s under the approach speed.
+
+**Detected against inferred, shear, on the belief's own model** (20 m/s cell, 20
+approaches, light turbulence): the belief crosses the engage level 714 m before
+the core (median; 10 to 90%: 222 to 1,297). The airspeed limit is crossed 142 m
+**after** it (63 to 217 m after).
+
+Left out, stated: cells off the path's centreline (a cell to one side looks like a
+weaker one), more than one cell, and any effect of turbulence strength being
+unknown.
 
 ---
 
@@ -1019,6 +1097,10 @@ graduate-research entry.
 | cm | bo: one metric for the upward link, targets detected | A loss does not end a mission, so a link that prevents losses by avoiding busy regions could find fewer targets and score as a failure | **Ruled Dec 22 2026, before any scored run.** Two named metrics, targets detected and losses of separation per mission, each with a 97.5% interval. Either can pass the spec test; one up and one down is reported as a trade (`hypotheses.md`, H8.6) |
 | cn | C_fuel is 50 nats x P(landing short of the reserve), the same however short | Once every plan is short, every plan pays 50, so Return has no advantage and any search gain beats it. All five traced fuel failures of N8 ended this way, with fuel to land (`hypotheses.md`, "A planner defect") | **Approved Dec 23 2026.** The 50 stays. Added: 50 x E[share of the reserve used on landing], from 0 at the line to 50 with the tank dry (`mission.cost_reserve_used`; 0 reproduces N4 to N8). Checks pass: the five traced missions land, 20 calm ones are unchanged |
 | co | al: before turning back to a near target, fly level until 2 turn radii away | Into a strong wind the turn drifts past and the run-out repeats; two missions circled the base for 9 minutes until dry | **Approved Dec 23 2026.** 2.5 turn radii, for Return only (`mission.return_runout`; 2 reproduces N4 to N8). Checks pass: with cn and co, 32 of 32 re-flown missions return |
+| cp | The reflex guards the tactical volume, 2 km x 150 m; T_h 5 s | The spec's 1.5 km trigger lies inside 2 km, and a climb needs 7 to 8 s to clear even 137 m. As written, no trigger could ever be in time | **Proposed Dec 23 2026.** The reflex guards the public well-clear volume for non-cooperative traffic, 2,200 x 450 ft (670 x 137 m), with T_h = 10 s, the spec's upper end. Near mid-air collisions (500 x 100 ft) are counted beside it |
+| cq | Surface layer 30 m with z* = 200 m; F alert 0.105 "to confirm" | The paper fixes z*/eps = 12.5, so 30 m was not its model. The alert level is defined on a 1 km average | **Proposed Dec 23 2026.** eps = z*/12.5 = 16 m. Alert at F averaged over 1 km >= 0.105, now with a public source |
+| cr | e: cells sit on the approach; no loss defined | At low altitude the aircraft has power to spare: cells take its stall margin, not its height | **Proposed Dec 23 2026.** 3 degree path, 1.3 stall speed, closure mass. A shear loss is airspeed below 1.2 stall speed (`limits.stall_margin`). Detected trigger at 3 m/s under approach speed: the usual 15 kt would fire after the loss, a baseline built to fail |
+| cs | Sec. 5.4: intents held fixed over T_h; chances summed over intruders; a two-state shear belief | A turn that starts within the ten seconds would count as impossible. Sums can pass 1. Where and how strong a cell is decides the hazard | **Proposed Dec 23 2026.** Switching inside T_h by the tracker's own chain; 1 - product over intruders; "a cell ahead" spread over place, strength and width |
 
 Notes on be. S ran from 7.8 and 6.2 nats at takeoff to 0 before the return
 on two crossing missions (seeds 1001, 1002), so the price moves by about 15%
@@ -1063,7 +1145,10 @@ Measurements behind be, bg and bh: `tools/n8_measurements.py`.
 | N8 spec test 2: information gain exactly 0 out of view or range. Also its bound and accuracy; risk by counting; no free lunch in fuel; agents differ only where they should; agents act on returns only | `test_n8_tactical.py`, `tools/n8_mutants.py` | passing |
 | N8 spec test 3: "keep it in view" (bu) | `experiments/n8_scene.py` | passing: full 10/10, rule-based 0/10. No-information and most-likely-intent also 10/10 |
 | N8 upward link: report against flight, charge against bill, the cut arm learns nothing, no traffic no change (rules set before the code) | `test_n8_link.py`, `tools/n8_mutants.py` | passing |
-| N9 and the rest of N8 | per milestone | to come |
+| N9 downbursts: mass conserved, peak where and as large as the paper says, still at the ground, sign and size of F | `test_n9_hazards.py`, `tools/n9_mutants.py` | passing |
+| N9 conflict belief: against a slow separate count; forecasts come true as often as they say; same futures for every maneuver; own path against the 6-DOF flight | `test_n9_hazards.py`, `tools/n9_mutants.py` | passing |
+| N9 spec test 6 (F = surprise): intent belief and shear belief. Shear also against the joint density of the whole history; calibration; fires before the airspeed limit | `test_n9_hazards.py`, `tools/n9_mutants.py` | passing |
+| N9 spec tests 1 to 5 | with the reflex controller (batches 2 to 4) | to come |
 | N6: recording changes nothing; round trip; stream rates; sparse map equals the agent's; terms make G; reader refuses unknown versions | `test_n6_replay.py` | passing |
 | N6: recorded scenes are the registered flights; every button's frame meets its predicate and nearby frames do not; size | `test_n6_scenes.py` | passing |
 | N6 spec tests: every number traces to a field at the frame on show; buttons land; phone width | `test_n6_page.py` (needs Playwright), `web/check_replay.py` | passing |

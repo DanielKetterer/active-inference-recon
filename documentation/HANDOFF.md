@@ -91,8 +91,8 @@ milestone is checked against the spec's own tests before it is called done.
 | N6 viewer and page | **done, released Dec 21** | three spec tests pass; N5 results on the page; rulings ay to bd accepted; `danielketterer.github.io/recon/` |
 | N6b play mode | **retired** | not in the spec; in the commit tagged `n6-exploratory` |
 | N7 6-DOF dynamics | **done, merged Dec 20 (PR #2)** | rulings an to ax; mission behaviour unchanged (same mission flown on both commits: identical) |
-| N8 tactical level | **under way** (branch `n8-tactical`) | Shared cost table, 3-DOF flight with height, traffic, tracker, tactical planner, agents and upward link built; the pilot passes both gates; hypotheses accepted Dec 22, scored Dec 23: the comparison and the link test are **not passed** (`hypotheses.md`, "N8. Results") |
-| N9 reflex level | not started | spec definition below |
+| N8 tactical level | **done, merged Dec 23 (PRs #3 to #5)** | Comparison scored once Dec 23: two of five spec tests **not passed** (`hypotheses.md`, "N8. Results"). Two planner defects it exposed are fixed (rulings cn, co) |
+| N9 reflex level | **under way** (branch `n9-reflex`) | Batch 1 built and tested (23 of 23 planted defects caught): downburst cells, conflict and shear beliefs, detected triggers. Rulings cp to cs proposed |
 
 ## Spec acceptance checklist
 
@@ -181,8 +181,13 @@ away (spec rule 8).
 - [**not met**] Cutting the upward link measurably worsens at least one mission
   metric. Targets: null shown. Losses of separation: inconclusive
 
-### N9 (open)
-All tests as listed in the spec.
+### N9 (under way)
+- [open] Precision trace engages and releases with no chatter
+- [open] Fixture "inferred dodge": full escapes, detection-only fires too late
+- [open] Onset sweep: full at least as good at every onset time, better at short ones
+- [open] Full's ROC curve dominates detection-only's over the operating range
+- [open] Cutting the downward link measurably worsens false activations or late triggers
+- [pass] Free-energy accounting holds for both hazard beliefs (F = surprise)
 
 ## N5: done (Dec 21)
 
@@ -403,6 +408,12 @@ repertoire on the 6-DOF model with funnel lookup (N7 built the funnels),
 detected versus inferred triggers, the detection-only and no-reflex
 baselines, the onset-time sweep, the ROC study, the "inferred dodge"
 fixture, and the downward-link ablation. Microburst cells belong here.
+
+Batches: (1) hazards and beliefs, **built**; (2) the controller: funnels on a mass
+and speed grid, arbitration with hysteresis, the two baselines, encounters on the
+6-DOF model; (3) downward and upward links, pilot, hypotheses for Daniel's
+approval; (4) scored runs, the replay's reflex stream, page scene 6, write-up.
+Aircraft models are used as they are.
 
 ## Open questions
 

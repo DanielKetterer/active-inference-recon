@@ -48,8 +48,13 @@ SOURCES = {
     "ob88": "Oseguera and Bowles, A simple, analytic 3-dimensional downburst "
             "model based on boundary layer stagnation flow, NASA TM-100632, "
             "1988 (public, US Gov work)",
-    "bowles-f": "Bowles F-factor, F = (dW_x/dt)/g - w_h/V, as used in NASA "
-                "wind-shear work (e.g. NASA TM-100632 follow-ons)",
+    "bowles-f": "Bowles F-factor, F = (dW_x/dt)/g - w_h/V; 1 km average and the "
+                "0.105 hazard level as in NASA and FAA wind-shear work (Proctor, "
+                "Hinton and Bowles, A windshear hazard index, 2000, and the NASA "
+                "wind-shear data sets)",
+    "do365": "RTCA DO-365B well-clear volume for non-cooperative traffic, 2,200 ft by "
+             "450 ft, and the near mid-air collision volume, 500 ft by 100 ft, as given "
+             "in public FAA and NASA papers",
     "isa": "International Standard Atmosphere, troposphere (ICAO Doc 7488)",
     "spec": "Spec: Active inference for GPS-denied reconnaissance, "
             "D. Ketterer, Dec 18 2026",
@@ -213,13 +218,15 @@ class Microburst:
                          "'aloft': downdraft cores at mission altitude")
     radius: float = _p(1000.0, "m", assumed=(600.0, 1500.0), note="downdraft radius R")
     outflow_depth: float = _p(200.0, "m", assumed=(100.0, 400.0), note="z*")
-    boundary_layer: float = _p(30.0, "m", assumed=(20.0, 50.0), note="epsilon")
+    depth_ratio: float = _p(12.5, "", src="ob88",
+                            note="z* / epsilon, fixed by the paper (ruling cq); 30 m was "
+                                 "assumed before N9, a ratio of 6.7 the model does not have")
     max_outflow: float = _p(15.0, "m/s", assumed=(8.0, 25.0),
                             note="sets the scale lambda")
-    f_factor_alert: float = _p(0.105, "", assumed=(0.08, 0.15),
-                               note="hazard level of the F-factor; commonly "
-                                    "cited alert value, to confirm against "
-                                    "a public source in N9")
+    f_factor_alert: float = _p(0.105, "", src="bowles-f",
+                               note="hazard level of F averaged over f_length; the public "
+                                    "NASA and FAA figure (ruling cq)")
+    f_length: float = _p(1000.0, "m", src="bowles-f", note="averaging length of the alert level")
 
 
 # ------------------------------------------------------------------- sensors
@@ -622,7 +629,26 @@ class Tactical:
 @dataclass
 class Reflex:
     rate: float = _p(50.0, "Hz", setting="spec, Reflex (50 to 100 Hz)")
-    T_h: float = _p(5.0, "s", setting="spec, Reflex (3 to 10 s)")
+    T_h: float = _p(10.0, "s", setting="spec, Reflex (3 to 10 s); sec. 11 cp: a climb "
+                    "needs 7 to 8 s to clear the reflex volume")
+    sep_horizontal: float = _p(2200 * FT, "m", src="do365", note="the volume the reflex "
+                               "protects (sec. 11 cp), inside the tactical 2 km x 150 m")
+    sep_vertical: float = _p(450 * FT, "m", src="do365")
+    nmac_horizontal: float = _p(500 * FT, "m", src="do365", note="near mid-air collision: "
+                                "reported beside breaches, not acted on")
+    nmac_vertical: float = _p(100 * FT, "m", src="do365")
+    samples: int = _p(200, "", setting="model sec. 5.4: futures per intent")
+    grid_dt: float = _p(0.25, "s", assumed=(0.1, 0.5), note="time step of sampled futures")
+    detect_range: float = _p(1500.0, "m", setting="spec, Reflex: a detected trigger is an "
+                             "intruder measured inside this and closing")
+    detect_speed_loss: float = _p(3.0, "m/s", assumed=(1.0, 8.0), note="measured airspeed "
+                                  "below the approach speed by this much (sec. 11 cr)")
+    shear_prior: float = _p(0.05, "", assumed=(0.005, 0.3), note="P(a cell on this "
+                            "approach); the region's prior replaces it in the downward link")
+    shear_strengths: tuple = _p((5.0, 10.0, 15.0, 20.0, 25.0, 30.0), "m/s",
+                                assumed=((4.0,), (35.0,)), note="cell strengths believed possible")
+    shear_radii: tuple = _p((700.0, 1000.0, 1400.0), "m", assumed=((500.0,), (2000.0,)))
+    shear_spacing: float = _p(50.0, "m", assumed=(25.0, 100.0), note="grid of cell centres")
     habit_continue: float = _p(3.0, "nats", assumed=(1.0, 6.0))
     pi_0: float = _p(0.0, "", assumed=(0.0, 0.0), note="reflex base precision")
     kappa: float = _p(1.0, "1/nat", assumed=(0.5, 4.0))
@@ -631,6 +657,16 @@ class Reflex:
                               note="release threshold = ratio * engage threshold")
     pi_mission: float = _p(1.0, "", assumed=(0.5, 2.0))
     pi_tactical: float = _p(2.0, "", assumed=(1.0, 4.0))
+
+
+@dataclass
+class Approach:
+    """N9: the low-altitude leg the wind-shear cells sit on (sec. 11 cr)."""
+    glide_slope: float = _p(3 * DEG, "rad", setting="sec. 11 cr: the usual 3 degree path")
+    speed_ratio: float = _p(1.3, "", setting="sec. 11 cr: approach speed over stall speed, "
+                            "the usual 1.3")
+    length: float = _p(5000.0, "m", assumed=(3000.0, 8000.0), note="flown distance")
+    end_height: float = _p(30.0, "m", assumed=(15.0, 60.0), note="the leg ends this high")
 
 
 # ------------------------------------------------------------- 6-DOF (N7)
@@ -778,6 +814,7 @@ class Config:
     encounters: Encounters = field(default_factory=Encounters)
     tactical: Tactical = field(default_factory=Tactical)
     reflex: Reflex = field(default_factory=Reflex)
+    approach: Approach = field(default_factory=Approach)
     sixdof: SixDOF = field(default_factory=SixDOF)
     sim: Sim = field(default_factory=Sim)
     sweep: Sweep = field(default_factory=Sweep)
