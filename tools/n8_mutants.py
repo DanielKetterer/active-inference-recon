@@ -19,9 +19,21 @@ TRAFFIC = "tests/test_n8_traffic.py"
 TACTICAL = "tests/test_n8_tactical.py"
 LINK = "tests/test_n8_link.py"
 SCORE = "tests/test_n8_compare.py"
+RESERVE = "tests/test_n8_reserve.py"
 REPLAY, PAGE = "tests/test_n8_replay.py", "tests/test_n6_page.py"
 REC, SCN, VIEW = "interface/replay_traffic.py", "experiments/n8_record.py", "../web/traffic.js"
 MUTANTS = {
+    # the fuel reserve (ruling cn)
+    "no charge for the reserve used": ("mission/planner.py", "c_short * last.fuel_eval + c_used * last.used\n",
+        "c_short * last.fuel_eval\n", RESERVE, "deeper"),
+    "best-guess agent left out of the fix": ("mission/planner.py", "c_short * last.fuel_eval_ce + c_used * last.used_ce",
+        "c_short * last.fuel_eval_ce", RESERVE, "gets_home and ce"),
+    "reserve used not capped at all of it": ("mission/planner.py", "(above(0.0) - above(reserve)) / reserve, 0.0), 1.0)",
+        "above(0.0) / reserve, 0.0), 9.0)", RESERVE, "simulation"),
+    "scored runs follow the new planner": ("config.py", """    cfg = Config()
+    cfg.mission.cost_reserve_used = 0.0
+    return cfg""", """    cfg = Config()
+    return cfg""", RESERVE, "recorded"),
     # the results the page shows
     "page's best guess and no-information swapped": ("experiments/n8_results.py", '"h2": "H8.2", "h3": "H8.3"', '"h2": "H8.3", "h3": "H8.2"',
         "tests/test_n8_results.py", "match"),

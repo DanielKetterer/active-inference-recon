@@ -8,7 +8,7 @@ GPS-denied reconnaissance" (Dec 18 2026), a private Claude doc of Daniel's:
 https://claude.ai/artifact/L7iPUaob11u8kBNdKZxzN1. It is not in this
 repository, so open it (or ask Daniel for it) before starting a milestone;
 its N8 tests are copied into the checklist below. Every accepted departure
-from it is a lettered ruling, a to cm, in
+from it is a lettered ruling, a to cn, in
 [mathematical_model.md](mathematical_model.md) sec. 11. The spec wins unless
 a ruling says otherwise.
 
@@ -18,7 +18,7 @@ is waiting. N5 found that at mission scale the planners beat the lawnmower
 safely, but valuing information and pricing risk under the covariance did not
 measurably help. N8 is on branch `n8-tactical`. The shared cost table,
 the 3-DOF model with height, the simulated traffic, its tracker, the tactical planner, the four agents
-and the upward link are built. Rulings be to bz are made (bw a veto); ca to cm are accepted.
+and the upward link are built. Rulings be to bz are made (bw a veto); ca to cn are accepted; co is proposed.
 
 ## Start here
 
@@ -374,10 +374,13 @@ Pre-register N8's hypotheses so that a null is as reportable as a success.
    answered: three pass (tracker, information zero out of view, keep it in
    view), two do not (fewer losses than both baselines; the upward link).
    **Waits for Daniel:** the merge to `main`, then publishing the page.
-10. **Open, needs a ruling before N9: the fuel defect.** Below the reserve line
-   the mission planner charges every plan the same, so it never turns home
-   ("A planner defect the missions exposed"). Start with a test that fails
-   on today's planner: `tools/n8_fuel_trace.py` has four cases.
+10. **Done, on branch `fuel-reserve`: the fuel defect** (ruling cn;
+   `tests/test_n8_reserve.py`, `tools/fuel_fix_check.py`). The five traced
+   missions land and 20 calm ones are unchanged. Runners of recorded results
+   stay on the old planner (`config.release1_config`, `config.n8_config`).
+   H8.6 has not been flown again on the fixed planner.
+11. **Open, needs a ruling before N9: Return can circle the base** in strong wind
+   until dry (proposed co, `hypotheses.md`, "A second defect").
 
 ### Guards carried from N5 to N7
 

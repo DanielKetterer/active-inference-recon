@@ -1517,3 +1517,34 @@ about the agent, and the scored N8 results are not touched.
    not expected: the last turn for home is where the charge acts.
 4. **Reported for every flight:** the fuel left on landing, so that a planner
    which lands on fumes is not called fixed.
+
+### Results of the fuel-fix checks (Dec 23 2026; rows in `results/fuel_fix.jsonl`)
+
+*Changed after the code existed, before any mission flew:* the first test asked
+for Return as the very next action. The fixed planner instead flew home by
+transits toward base, for the same fuel, searching on the way. The test now
+follows the planner's choices until it lands, which is what matters: N8's
+planner never lands, the fixed one lands having spent at most a tenth of the
+reserve on the way.
+
+1. **Traced failures: passes, 5 of 5.** They land with 56% to 101% of the reserve.
+2. **N5's 7 planner fuel failures: 6 had this cause and all 6 now return**, with
+   49% to 97% of the reserve. The seventh (z15_w20_d0, full, seed 7) runs dry
+   with and without the fix. Traced below.
+3. **Calm missions: passes.** All 20 are identical with and without the charge,
+   to the same flight time and targets. One of them, seed 1015, runs dry in
+   both, for the seventh's reason.
+
+**A second defect: Return can circle the base in strong wind.** In both cases
+the planner chose Return in good time, 3 km out with 17 kg left, and the
+aircraft then circled for nine minutes without coming within the 400 m that
+counts as arriving. Ruling al's run-out flies level to 2 turn radii before
+turning back. Heading into a strong wind that is a little short: the turn is
+blown past the target and the run-out starts over. On the steering alone
+(1,500 random starts 0.5 to 5 km out, steady wind), returns taking over 5
+minutes: 0% up to 15 m/s, 0.2% at 20, 2.3% at 25. With a run-out of 2.5 radii:
+0.1% at 20 and 0.3% at 25; 3 radii is worse again. Flown with 2.5 as a trial,
+both missions land with 13 kg left.
+
+Not changed: it is steering, not cn. **Proposed co:** Return runs out to 2.5
+turn radii.
