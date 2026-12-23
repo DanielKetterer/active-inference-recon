@@ -428,6 +428,12 @@ class Mission:
     arrive_radius: float = _p(400.0, "m", assumed=(200.0, 800.0),
                               note="a fly-to-point primitive ends this close to its "
                                    "target, by the belief mean")
+    return_runout: float = _p(2.5, "turn radii", assumed=(2.0, 3.0),
+                              note="sec. 11 co (ruled Dec 23 2026): when the base is inside a "
+                                   "turning circle, Return flies level until this far from it "
+                                   "before turning back. At ruling al's 2, which every other "
+                                   "primitive keeps and which reproduces N4 to N8, a strong wind "
+                                   "could carry the turn past the base again and again")
     sweep_lane_offset: float = _p(1100.0, "m", assumed=(900.0, 1300.0),
                                   note="outer lanes sit this far either side of the cell "
                                        "centre (N1 demo geometry, 219 s per cell)")
@@ -822,19 +828,21 @@ def hazard_price(cfg, hazard, stake=0.0):
 
 def release1_config():
     """The configuration N4 to N6 were flown with (release 1): flat hazard
-    prices, no charge for reserve used (cn). Their experiment runners append to, re-fly or check recorded results,
-    so they must not follow the default when it moves."""
+    prices, no charge for reserve used (cn), Return's run-out at 2 radii (co).
+    Their experiment runners append to, re-fly or check recorded results, so they must not follow the default when it moves."""
     cfg = Config()
     cfg.hazards.pricing = "flat"
     cfg.mission.cost_reserve_used = 0.0
+    cfg.mission.return_runout = 2.0
     return cfg
 
 
 def n8_config():
     """The configuration N8's pilot and scored missions were flown with: before
-    ruling cn. Their rows are resumable and re-flown, so they stay on it."""
+    rulings cn and co. Their rows are resumable and re-flown, so they stay on it."""
     cfg = Config()
     cfg.mission.cost_reserve_used = 0.0
+    cfg.mission.return_runout = 2.0
     return cfg
 
 

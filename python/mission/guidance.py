@@ -43,6 +43,12 @@ def goto_radius(cfg):
     return cfg.airframe.v_cruise ** 2 / (G0 * math.tan(cfg.mission.goto_bank))
 
 
+def run_out(cfg, kind):
+    """How far to fly wings level before turning back to a target that started
+    inside a turning circle: 2 turn radii (ruling al), more for Return (co)."""
+    return (cfg.mission.return_runout if kind == RETURN else 2.0) * goto_radius(cfg)
+
+
 def _hold(psi, want, cap, gain=1.5):
     e = wrap(want - psi)
     return max(-cap, min(cap, gain * e))
@@ -136,7 +142,7 @@ class Primitive:
         self.terminal = kind == RETURN
         self.turned = 0.0
         self.prev_psi = psi
-        self.extend = False                 # ruling al: running out to 2R
+        self.extend = False                 # ruling al: running out
         self.pursue = False                 # ruling al: committed to pursuit
         if kind in TRANSIT:
             c, r = ctx.cell_of(x, y)
@@ -219,7 +225,7 @@ class Primitive:
         self.turned += wrap(psi - self.prev_psi)    # signed: estimate jitter cancels
         self.prev_psi = psi
         if self.extend:
-            if dist <= 2.0 * R:
+            if dist <= run_out(self.ctx.cfg, k):
                 return 0.0, False, False
             self.extend, self.pursue, self.turned = False, True, 0.0
         elif not self.pursue:
@@ -395,7 +401,7 @@ def plan_path_fast(kind, st, ctx, wind, V_hat, b_hat, g3, mass0):
                     s.landmark_range, s.flow_max_bank, m.primitive_timeout, m.arrive_radius,
                     m.goto_bank, m.orbit_bank, G0, g3.rho, g3.S, g3.cdp, g3.k_ind, g3.p_avail,
                     cfg.propulsion.eta_prop, cfg.propulsion.bsfc, mass0,
-                    m.covariance_max_turn, 2.0 * goto_radius(cfg), goto_radius(cfg)], float)
+                    m.covariance_max_turn, run_out(cfg, kind), goto_radius(cfg)], float)
     stv = np.array([st.x, st.y, st.psi, st.phi, st.fuel], float)
     tgt = np.array(prim.target if prim.target is not None else (0.0, 0.0), float)
     lanes = np.array(prim.lanes if kind == SWEEP else [(0, 0, 0)] * 3, float).ravel()

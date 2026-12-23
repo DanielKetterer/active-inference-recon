@@ -3,6 +3,10 @@
     cd python && python ../tools/fuel_fix_check.py run 2     # resumable
     cd python && python ../tools/fuel_fix_check.py report
 
+Version "co" flies with both fixes, cn and co; it is not in the default set:
+
+    cd python && python ../tools/fuel_fix_check.py run 2 co
+
 Every flight of parts "n5" and "calm" is flown twice, with the added charge
 ("cn") and without it ("old"). Part "traced" is flown with it only: without it
 these missions are N8's own rows.
@@ -29,7 +33,9 @@ def n5_failures():
                 if r["agent"] != "lawnmower" and r["outcome"] == "fuel_exhausted"]
 
 
-def jobs():
+def jobs(version="cn"):
+    if version == "co":
+        return [j[:3] + ("co",) for j in jobs() if j[3] == "cn"]
     return [("traced", s, arm, "cn") for s, arm in TRACED] \
         + [("n5", s, f"{cell}|{agent}", v) for cell, agent, s, *_ in n5_failures() for v in ("old", "cn")] \
         + [("calm", s, "full", v) for s in CALM for v in ("old", "cn")]
@@ -44,7 +50,8 @@ def fly(job):
     from world.scenario import generate_crossing
     part, seed, what, version = job
     cfg = release1_config() if part == "n5" else Config()
-    cfg.mission.cost_reserve_used = 50.0 if version == "cn" else 0.0
+    cfg.mission.cost_reserve_used = 0.0 if version == "old" else 50.0
+    cfg.mission.return_runout = 2.5 if version == "co" else 2.0
     traffic, mode = None, "full"
     if part == "n5":
         cell, mode = what.split("|")
@@ -70,10 +77,10 @@ def rows():
         return [json.loads(line) for line in fh]
 
 
-def run(procs):
+def run(procs, version="cn"):
     done = {(r["part"], r["seed"], r["what"], r["version"]) for r in rows()}
-    todo = [j for j in jobs() if j not in done]
-    print(len(todo), "of", len(jobs()), "to fly", flush=True)
+    todo = [j for j in jobs(version) if j not in done]
+    print(len(todo), "of", len(jobs(version)), "to fly", flush=True)
     with ProcessPoolExecutor(procs) as ex:
         for f in as_completed([ex.submit(fly, j) for j in todo]):
             with open(OUT, "a") as fh:
@@ -82,7 +89,7 @@ def run(procs):
 
 def report():
     R = {(r["part"], r["seed"], r["what"], r["version"]): r for r in rows()}
-    print(len(R), "of", len(jobs()), "flown. Fuel on landing is a share of the 10% reserve (1 = all of it).")
+    print(len(R), "of", len(jobs()) + len(jobs("co")), "flown. Fuel on landing is a share of the 10% reserve (1 = all of it).")
     for part in ("traced", "n5"):
         for (p, s, w, v), r in sorted(R.items()):
             if p == part:
@@ -100,6 +107,17 @@ def report():
         same = sum(R["calm", s, "full", "cn"]["t_end"] == R["calm", s, "full", "old"]["t_end"] for s in both)
         print("  calm, targets cn - old by seed:", d, "; flights of identical length:", same)
 
+    co = [r for r in R.values() if r["version"] == "co"]
+    if co:
+        print(f"  both fixes: {sum(r['outcome'] == 'returned' for r in co)} of {len(co)} returned (of {len(jobs('co'))}); "
+              f"lands with {min(r['landed_with'] for r in co):.2f} at least")
+        for r in co:
+            if r["part"] == "calm" and r["seed"] in both:
+                c = R["calm", r["seed"], "full", "cn"]
+                if r["t_end"] != c["t_end"]:
+                    print(f"    calm {r['seed']}: {c['outcome']} -> {r['outcome']}, {r['t_end'] - c['t_end']:+.0f} s, "
+                          f"targets {r['targets'] - c['targets']:+d}, lands with {c['landed_with']:.2f} -> {r['landed_with']:.2f}")
+
 
 if __name__ == "__main__":
-    report() if sys.argv[1] == "report" else run(int(sys.argv[2]) if len(sys.argv) > 2 else None)
+    report() if sys.argv[1] == "report" else run(*[int(a) if a.isdigit() else a for a in sys.argv[2:]])

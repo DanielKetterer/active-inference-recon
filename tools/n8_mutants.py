@@ -19,10 +19,16 @@ TRAFFIC = "tests/test_n8_traffic.py"
 TACTICAL = "tests/test_n8_tactical.py"
 LINK = "tests/test_n8_link.py"
 SCORE = "tests/test_n8_compare.py"
-RESERVE = "tests/test_n8_reserve.py"
+RESERVE, RETURNS = "tests/test_n8_reserve.py", "tests/test_n8_return.py"
 REPLAY, PAGE = "tests/test_n8_replay.py", "tests/test_n6_page.py"
 REC, SCN, VIEW = "interface/replay_traffic.py", "experiments/n8_record.py", "../web/traffic.js"
 MUTANTS = {
+    # Return's run-out (ruling co)
+    "run-out back at 2 radii": ("config.py", 'return_runout: float = _p(2.5,', 'return_runout: float = _p(2.0,', RETURNS, "circle"),
+    "every fly-to-point runs out farther": ("mission/guidance.py", "(cfg.mission.return_runout if kind == RETURN else 2.0)",
+        "cfg.mission.return_runout", RETURNS, "only_return"),
+    "planner expects the old run-out": ("mission/guidance.py", "m.covariance_max_turn, run_out(cfg, kind), goto_radius(cfg)]",
+        "m.covariance_max_turn, 2.0 * goto_radius(cfg), goto_radius(cfg)]", RETURNS, "only_return"),
     # the fuel reserve (ruling cn)
     "no charge for the reserve used": ("mission/planner.py", "c_short * last.fuel_eval + c_used * last.used\n",
         "c_short * last.fuel_eval\n", RESERVE, "deeper"),
