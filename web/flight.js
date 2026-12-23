@@ -5,9 +5,10 @@
 // web/check_replay.py can compare each one with the file. The canvases draw
 // no digits.
 const viewer = (() => {
-  const SCHEMA = '1.0', AGENTS = ['full', 'ce'];
-  const who = {full: 'Full agent', ce: 'Best-guess agent', goal_only: 'Goal-only'};
-  const color = {full: '#009068', ce: '#8651bf'};
+  const SCHEMA = '1.0';
+  let AGENTS = ['full', 'ce'], traffic = null;     // traffic: the tactical view, while an encounter plays
+  const who = {full: 'Full agent', ce: 'Best-guess agent', goal_only: 'Goal-only', rule: 'Rule-based agent'};
+  const color = {full: '#009068', ce: '#8651bf', rule: '#a5620a'};
   const family = {
     ig_nav: ['learn', 'Learn wind and sensor errors'], ig_search: ['learn', 'Learn where targets are'],
     u_confirm: ['gain', 'Confirm a target'], u_detect: ['gain', 'Detect a target'],
@@ -21,10 +22,10 @@ const viewer = (() => {
   const $ = id => document.getElementById(id);
   const cache = {};
   let doc = null, id = '', time = 0, end = 0, agent = 'full', row = null, raf = 0, last = 0;
-  let view = {}, box = null, panelKey = '', current = '', n5 = null;
+  let view = {}, box = null, panelKey = '', current = '', n5 = null, n8 = null;
 
   // ---------------------------------------------------------------- numbers
-  const path = p => p.match(/[^.[\]]+/g).reduce((o, k) => o == null ? o : o[k], p.startsWith('n5.') ? {n5} : doc);
+  const path = p => p.match(/[^.[\]]+/g).reduce((o, k) => o == null ? o : o[k], /^n[58]\./.test(p) ? {n5, n8} : doc);
   const plain = s => /^-0(\.0+)?$/.test(s) ? s.slice(1) : s;
   const two = v => String(v).padStart(2, '0');
   const show = {
@@ -70,7 +71,7 @@ const viewer = (() => {
     while (a < b) { const m = (a + b) >> 1; if (ts[m] <= t + 1e-6) a = m + 1; else b = m; }
     return Math.max(a - 1, 0);
   }
-  const decisionTimes = a => view[a].dt;
+  const decisionTimes = a => traffic ? traffic.times(a) : view[a].dt;
   const decisionIndex = (a, t) => at(view[a].dt, t);
 
   // --------------------------------------------------------------- drawing
@@ -83,11 +84,11 @@ const viewer = (() => {
     g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
     return [g, w, h];
   }
-  function plane(g, x, y, a, s) {
+  function plane(g, x, y, a, s, fill = '#fff') {
     g.save(); g.translate(x, y); g.rotate(-a); g.scale(s, s); g.beginPath(); g.moveTo(18, 0);
     for (const p of [[6, -2.8], [1, -20], [-3, -20], [-2, -3], [-12, -1.8], [-15, -7], [-17, -7], [-16, 0],
       [-17, 7], [-15, 7], [-12, 1.8], [-2, 3], [-3, 20], [1, 20], [6, 2.8]]) g.lineTo(...p);
-    g.closePath(); g.lineWidth = 2; g.strokeStyle = '#0a2332'; g.stroke(); g.fillStyle = '#fff'; g.fill(); g.restore();
+    g.closePath(); g.lineWidth = 2; g.strokeStyle = '#0a2332'; g.stroke(); g.fillStyle = fill; g.fill(); g.restore();
   }
   function track(g, xs, ys, n, X, Y) {
     const step = Math.max(1, Math.floor(n / 2500));
@@ -180,6 +181,7 @@ const viewer = (() => {
   const X = (t, w) => 6 + t / end * (w - 12);
   function cached(c, key, paint) {                // the static part, drawn once per size
     const [g, w, h] = canvas(c), k = [key, w, h].join();
+    if (w < 40 || h < 40) return;                 // mid-resize: the next paint draws it
     if (c._key !== k) {
       const o = document.createElement('canvas'); o.width = c.width; o.height = c.height;
       const q = o.getContext('2d'); q.scale(c.width / w, c.height / h); paint(q, w, h);
@@ -214,7 +216,7 @@ const viewer = (() => {
     cached($('prec'), id + agent, (q, w, h) => {
       const run = doc.runs[agent], y = k => 22 + k * (h - 28) / 2, stop = run.truth.t.at(-1);
       q.font = '12px system-ui,sans-serif'; q.textBaseline = 'middle';
-      ['Mission', 'Tactical, not built yet', 'Reflex, not built yet'].forEach((s, k) => {
+      ['Mission', 'Tactical, no other traffic in this flight', 'Reflex, not built yet'].forEach((s, k) => {
         q.fillStyle = k ? '#7b8f92' : '#162f36'; q.textAlign = 'left'; q.fillText(s, 6, y(k) - 11);
         if (k) { q.setLineDash([2, 5]); q.strokeStyle = '#a9b9b8'; q.lineWidth = 1; } else { q.strokeStyle = color[agent]; q.lineWidth = 2.5; }
         q.beginPath(); q.moveTo(X(0, w), y(k)); q.lineTo(X(k ? end : stop, w), y(k)); q.stroke(); q.setLineDash([]);
@@ -314,8 +316,8 @@ const viewer = (() => {
   // ------------------------------------------------------------ whole frame
   function paint() {
     if (!doc) return;
-    for (const a of AGENTS) { drawMap(a); pane(a); }
-    drawStrips(); readouts(); panel();
+    if (traffic) traffic.paint();
+    else { for (const a of AGENTS) { drawMap(a); pane(a); } drawStrips(); readouts(); panel(); }
     $('clock').value = time;
     const long = AGENTS.find(a => doc.runs[a].truth.t.at(-1) === end), t = doc.runs[long].truth.t;
     $('timer').innerHTML = `${num(`runs.${long}.truth.t[${at(t, time)}]`, 'clock')}<span> of ${num(`runs.${long}.truth.t[${t.length - 1}]`, 'clock')}</span>`;
@@ -328,7 +330,7 @@ const viewer = (() => {
   function pause() { cancelAnimationFrame(raf); raf = 0; icon(); }
   function seek(t) { pause(); time = Math.max(0, Math.min(t, end)); paint(); }
   function tick(now) {
-    time = Math.min(end, time + Math.min(.1, (now - last) / 1000) * +$('rate').value); last = now;
+    time = Math.min(end, time + Math.min(.1, (now - last) / 1000) * +$('rate').value * (traffic ? .05 : 1)); last = now;
     if (time >= end) { seek(end); return; }
     paint(); raf = requestAnimationFrame(tick);
   }
@@ -382,6 +384,22 @@ const viewer = (() => {
     }
     if (current !== name) return;                  // another scene was chosen meanwhile
     doc = cache[name]; id = name; row = null; panelKey = ''; agent = 'full'; view = {};
+    AGENTS = Object.keys(doc.runs);
+    traffic = doc.runs.full.meta.kind === 'encounter' ? encounter : null;
+    for (const e of document.querySelectorAll('.mission')) e.hidden = !!traffic;
+    for (const e of document.querySelectorAll('.traffic')) e.hidden = !traffic;
+    for (const k of ['cellKey', 'ringKey', 'sigmaRead', 'feRead', 'precRead', 'tsureRead', 'triskRead']) $(k).innerHTML = '';   // nothing of the last scene stays
+    end = Math.max(...AGENTS.map(a => doc.runs[a].truth.t.at(-1)));
+    $('clock').max = end;
+    if (traffic) traffic.open(); else openMission();
+    $('ticks').innerHTML = AGENTS.flatMap(a => decisionTimes(a).map(t => `<i class="${a}" style="left:${100 * t / end}%;--who:${color[a]}"></i>`)).join('');
+    document.querySelectorAll('[data-later]').forEach(e => { const [q, f] = e.dataset.later.split('|'); e.innerHTML = num(q, f); });
+    const v = 'runs.full.meta.provenance';
+    $('prov').innerHTML = `This scene: ${traffic ? 'encounter' : 'map'} <code>${num('scene.fixture', 'str')}</code>, seed ${num('scene.seed', 'str')}, replay schema ${num('schema', 'str')}, simulation commit <code>${num(v + '.commit', 'hash')}</code>.`;
+    story(); seek(0);
+    $('viewer').setAttribute('aria-busy', false);
+  }
+  function openMission() {
     const xs = [], ys = [];
     for (const a of AGENTS) {
       const r = doc.runs[a], b = r.mission.belief, f = r.free_energy;
@@ -393,18 +411,10 @@ const viewer = (() => {
     }
     const c = doc.runs.full.meta.cell;
     box = {x0: Math.min(...xs) - 1.2 * c, x1: Math.max(...xs) + 1.2 * c, y0: Math.min(...ys) - c, y1: Math.max(...ys) + c};
-    end = Math.max(...AGENTS.map(a => doc.runs[a].truth.t.at(-1)));
-    $('clock').max = end;
-    $('ticks').innerHTML = AGENTS.flatMap(a => view[a].dt.map(t => `<i class="${a}" style="left:${100 * t / end}%;--who:${color[a]}"></i>`)).join('');
     $('maps').innerHTML = AGENTS.map(a => `<div class="pane" style="--who:${color[a]}"><header id="head-${a}"></header>
       <canvas class="map" id="map-${a}" role="img" aria-label="Map of the ${who[a].toLowerCase()}'s flight"></canvas>
       <div class="under"><canvas id="zoom-${a}" role="img" aria-label="Zoom on the believed position"></canvas><canvas id="wind-${a}" role="img" aria-label="Wind compass"></canvas><dl id="stats-${a}"></dl></div></div>`).join('');
     $('cellKey').innerHTML = `Grid cells are ${num('runs.full.meta.cell', 'km')} km across`;
-    document.querySelectorAll('[data-later]').forEach(e => { const [q, f] = e.dataset.later.split('|'); e.innerHTML = num(q, f); });
-    const v = 'runs.full.meta.provenance';
-    $('prov').innerHTML = `This scene: map <code>${num('scene.fixture', 'str')}</code>, seed ${num('scene.seed', 'str')}, replay schema ${num('schema', 'str')}, simulation commit <code>${num(v + '.commit', 'hash')}</code>.`;
-    story(); seek(0);
-    $('viewer').setAttribute('aria-busy', false);
   }
   function results() {                            // the N5 sweeps, from replays/n5_results.json
     const R = RESULTS, H = 'n5.hypotheses.', A = 'n5.agents.';
@@ -418,13 +428,38 @@ const viewer = (() => {
       ${R.questions.map(([id, q, m]) => `<tr><td>${q}</td><td>${m}</td><td>${ci(H + id)}</td><td>${num(H + id + '.verdict', 'str')}</td></tr>`).join('')}</tbody></table>
       ${R.end.map(t => `<p>${fill(t)}</p>`).join('')}`;
   }
+  function trafficResults() {                     // H8.1 to H8.6, from replays/n8_results.json
+    const R = TRAFFIC, H = 'n8.hypotheses.', A = 'n8.agents.';
+    const ci = (q, f) => `${num(q + '.mean', f)} <small>[${num(q + '.lo', f)}, ${num(q + '.hi', f)}]</small>`;
+    const ask = (rows, f, level, unit) => `<table class="questions"><thead><tr><th>Question</th><th>Measured as</th><th>${unit} [${num(level, level.includes('link') ? 'pct1' : 'pct0')} interval]</th><th>Result</th></tr></thead><tbody>
+      ${rows.map(([id, q, m]) => `<tr><td>${q}</td><td>${m}</td><td>${ci(H + id, f)}</td><td>${num(H + id + '.verdict', 'str')}</td></tr>`).join('')}</tbody></table>`;
+    $('traffic-results').innerHTML = `<h2>${fill(R.title)}</h2>${R.intro.map(t => `<p>${fill(t)}</p>`).join('')}
+      <table class="agents"><thead><tr><th></th><th>Got too close</th><th>Strayed from its path, typically (m)</th></tr></thead><tbody>
+      ${R.agents.map(([a, name]) => `<tr><td>${name}</td><td>${num(A + a + '.losses', 'f0')} of ${num('n8.n_encounters', 'f0')}</td><td>${num(A + a + '.deviation', 'f0')}</td></tr>`).join('')}</tbody></table>
+      ${R.middle.map(t => `<p>${fill(t)}</p>`).join('')}
+      <h3>The questions written down before the encounters flew</h3>
+      ${ask(R.questions, 's1', 'n8.interval', 'Difference in points')}
+      ${ask(R.link, 's2', 'n8.link_interval', 'Difference')}
+      ${R.end.map(t => `<p>${fill(t)}</p>`).join('')}
+      <p>"Null shown" means any difference is smaller than the size set in advance as worth caring about. "Inconclusive" means these flights cannot tell.</p>`;
+  }
+  const encounter = trafficView({$, num, at, canvas, plane, who, color, cached, X, doc: () => doc, id: () => id,
+    agents: () => AGENTS, time: () => time, end: () => end, agent: () => agent, row: () => row});
   function init() {
     if (window.IntersectionObserver)                // the playback bar steps aside for the results
-      new IntersectionObserver(([e]) => $('transport').classList.toggle('away', e.isIntersecting))
-        .observe($('results'));
+    {
+      const on = new Set(), watch = new IntersectionObserver(es => {
+        for (const e of es) on[e.isIntersecting ? 'add' : 'delete'](e.target);
+        $('transport').classList.toggle('away', on.size > 0);
+      }, {rootMargin: '0px 0px -50% 0px'});
+      for (const e of document.querySelectorAll('.findings')) watch.observe(e);
+    }
     fetch('replays/n5_results.json').then(r => { if (!r.ok) throw Error(); return r.json(); })
       .then(d => { n5 = d; results(); },
             () => { $('results').innerHTML = '<p class="error">The comparison results could not be loaded. Reload the page to try again.</p>'; });
+    fetch('replays/n8_results.json').then(r => { if (!r.ok) throw Error(); return r.json(); })
+      .then(d => { n8 = d; trafficResults(); },
+            () => { $('traffic-results').innerHTML = '<p class="error">The traffic results could not be loaded. Reload the page to try again.</p>'; });
     $('scenes').innerHTML = Object.entries(SCENES).map(([k, s]) => `<button data-scene="${k}" class="${s.moments ? '' : 'later'}">${s.name}</button>`).join('');
     $('scenes').onclick = e => { const b = e.target.closest('button'); if (b) { history.replaceState(null, '', '#' + b.dataset.scene); open(b.dataset.scene); } };
     $('story').onclick = e => {
@@ -436,7 +471,7 @@ const viewer = (() => {
       if (a) { agent = a.dataset.agent; row = null; paint(); $('plan').querySelector(`[data-agent=${agent}]`).focus(); }
       if (r) { row = r.dataset.row; paint(); $('plan').querySelector(`[data-row="${row}"]`)?.focus(); }
     };
-    for (const c of ['sigma', 'fe', 'prec']) $(c).onclick = e => seek((e.offsetX - 6) / (e.target.clientWidth - 12) * end);
+    for (const c of ['sigma', 'fe', 'prec', 'tsure', 'trisk', 'tview']) $(c).onclick = e => seek((e.offsetX - 6) / (e.target.clientWidth - 12) * end);
     $('clock').oninput = e => seek(+e.target.value);
     $('go').onclick = play; $('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
     $('truth').onchange = $('heat').onchange = paint;

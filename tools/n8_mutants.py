@@ -19,7 +19,41 @@ TRAFFIC = "tests/test_n8_traffic.py"
 TACTICAL = "tests/test_n8_tactical.py"
 LINK = "tests/test_n8_link.py"
 SCORE = "tests/test_n8_compare.py"
+REPLAY, PAGE = "tests/test_n8_replay.py", "tests/test_n6_page.py"
+REC, SCN, VIEW = "interface/replay_traffic.py", "experiments/n8_record.py", "../web/traffic.js"
 MUTANTS = {
+    # the results the page shows
+    "page's best guess and no-information swapped": ("experiments/n8_results.py", '"h2": "H8.2", "h3": "H8.3"', '"h2": "H8.3", "h3": "H8.2"',
+        "tests/test_n8_results.py", "match"),
+    "touching zero counted as a win": ("experiments/n8_compare.py", "    if lo > 0:\n        return dict(out, verdict=\"supported\"",
+        "    if lo >= 0:\n        return dict(out, verdict=\"supported\"", "tests/test_n8_results.py", "scores_are"),
+    "traffic result typed in": ("../web/scenes.js", "{{n8.hypotheses.h3.deviation.mean|f0}} m more", "449 m more",
+        "tests/test_n6_page.py", "results"),
+    # the replay's tactical stream and the page's scene 5
+    "recorder moves the agent's tracks": (REC, "        if self.k % self.per == 0:\n",
+        "        agent.tracks.predict(t + 0.5)\n        if self.k % self.per == 0:\n", REPLAY, "does_not_change"),
+    "decisions logged one late": (REC, "        if t + 1e-9 >= due:", "        if t + 1e-9 >= due + 0.5:", REPLAY, "every_decision"),
+    "information left out of the logged terms": (REC, 'TERMS = ("loss", "deviation", "fuel", "information")',
+        'TERMS = ("loss", "deviation", "fuel")', REPLAY, "every_decision"),
+    "no-information pick keeps the information": (REC, 'information=np.zeros(len(full["G"]))', 'information=full["terms"]["information"]',
+        REPLAY, "every_decision"),
+    "rule's pick asked from the wrong side": (REC, '{"action": int(rule_based(s, ref, live, self.cfg, turning)[0])}',
+        '{"action": int(rule_based(s, ref, live, self.cfg, 1)[0])}', REPLAY, "picks_are"),
+    "fan labels left as right": (REC, 'INTENTS = ("straight", "left", "right", "vertical")',
+        'INTENTS = ("straight", "right", "left", "vertical")', REPLAY, "fan_shows"),
+    "in view judged from the start heading": (REC, "in_view(cfg, v[0], v[1], v[2], r[1].psi)", "in_view(cfg, v[0], v[1], v[2], 0.0)",
+        REPLAY, "follows_the_nose"),
+    "sure at half": (SCN, "if mu and max(mu[0]) >= RESOLVED", "if mu and max(mu[0]) >= 0.5", REPLAY, "scored_flight or moment"),
+    "reader accepts a track without its intent": (REC, 'if any(len(a) != len(b) for a, b in zip(tac["tracks"], tac["intent"])):',
+        "if False:", REPLAY, "refuses"),
+    "traffic view one sweep behind": (VIEW, "const sweep = (a, t) => at(TAC(a).t, t)", "const sweep = (a, t) => Math.max(at(TAC(a).t, t) - 1, 0)",
+        PAGE, "traces and scene5"),
+    "traffic panel never updates": (VIEW, "if (key === panelKey) return;", "if (panelKey) return;", PAGE, "traces and scene5"),
+    "ring size typed in": (VIEW, "inside ${num(m + '.sep_horizontal', 'km')} km", "inside 2 km", PAGE, "traces and scene5"),
+    "text credits the learning term": ("../web/scenes.js", "['scene.report.held.no_info', 10]", "['scene.report.held.no_info', 0]",
+        PAGE, "lands and scene5"),
+    "traffic view too wide for a phone": ("../web/lab.css", " .picks.four{grid-template-columns:1fr 1fr}", " .picks.four{grid-template-columns:repeat(4,160px)}",
+        PAGE, "phone"),
     # the scoring of H8.6 (ruling cm)
     "link losses scored the wrong way round": ("experiments/n8_compare.py",
         'diff("mission", "cut", "link", "lost", ms)', 'diff("mission", "link", "cut", "lost", ms)',

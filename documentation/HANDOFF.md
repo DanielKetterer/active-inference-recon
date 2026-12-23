@@ -91,7 +91,7 @@ milestone is checked against the spec's own tests before it is called done.
 | N6 viewer and page | **done, released Dec 21** | three spec tests pass; N5 results on the page; rulings ay to bd accepted; `danielketterer.github.io/recon/` |
 | N6b play mode | **retired** | not in the spec; in the commit tagged `n6-exploratory` |
 | N7 6-DOF dynamics | **done, merged Dec 20 (PR #2)** | rulings an to ax; mission behaviour unchanged (same mission flown on both commits: identical) |
-| N8 tactical level | **under way** (branch `n8-tactical`) | Shared cost table, 3-DOF flight with height, traffic, tracker, tactical planner, agents and upward link built; the pilot passes both gates; hypotheses accepted Dec 22; the scored runs come next, on the laptop |
+| N8 tactical level | **under way** (branch `n8-tactical`) | Shared cost table, 3-DOF flight with height, traffic, tracker, tactical planner, agents and upward link built; the pilot passes both gates; hypotheses accepted Dec 22, scored Dec 23: the comparison and the link test are **not passed** (`hypotheses.md`, "N8. Results") |
 | N9 reflex level | not started | spec definition below |
 
 ## Spec acceptance checklist
@@ -165,7 +165,7 @@ away (spec rule 8).
   on the stall margin; at closure mass it holds
 - Each test catches a deliberate defect: `tools/n7_mutants.py` (11 of 11)
 
-### N8 (next; the spec's wording)
+### N8 (scored Dec 23; the spec's wording)
 - [pass; weak at 8 returns, see the 30 s diagnostic] IMM mode
   probabilities match a brute-force mode-sequence enumeration on short
   synthetic tracks (rulings i, bv): mean 0.0001, worst 0.004. On 30 s tracks
@@ -174,10 +174,12 @@ away (spec rule 8).
   outside the field of regard
 - [pass, but no-information passes too] Fixture "keep it in view": the full agent holds the intruder in
   view until intent resolves; the rule-based agent turns away blind
-- [open] Separation losses are lower than both tactical baselines over the
-  encounter set, with confidence intervals
-- [open] Cutting the upward link measurably worsens at least one mission
-  metric
+- [**not met**] Separation losses are lower than both tactical baselines over the
+  encounter set, with confidence intervals. Lower than rule-based (+20.5
+  points [13.0, 28.0]); unresolved against most-likely-intent (+5.0 [0.0,
+  10.0])
+- [**not met**] Cutting the upward link measurably worsens at least one mission
+  metric. Targets: null shown. Losses of separation: inconclusive
 
 ### N9 (open)
 All tests as listed in the spec.
@@ -339,7 +341,8 @@ Pre-register N8's hypotheses so that a null is as reportable as a success.
 4. **Speed.** Measured on the cloud machine: a tactical decision takes 0.4 to
    0.9 s, on one intruder. On the final set and traffic, the pilot's timing gives
    about 42 core-hours for the scored runs, 10.4 hours on 4 processes;
-   ruling bn's limit is 14. The laptop itself is not timed yet.
+   ruling bn's limit is 14. The laptop flew the 1,200 encounter runs in 24 core-hours; missions
+   are not timed in the rows.
 5. **Done: the upward link** (`tactical/link.py`, `sim/traffic.py`; ruling
    cg), with the consistency test and the switch that cuts it
    (`MissionTraffic(..., link=False)`).
@@ -349,18 +352,32 @@ Pre-register N8's hypotheses so that a null is as reportable as a success.
    field of regard until its intent resolves, and the baselines do not.
 7. **Done: the pilot passes both gates** (`hypotheses.md`, "N8. Pilot log"),
    on two or three intruders at once (ck) and busier regions (cj).
-   The scored runs and their scoring are written and tested
-   (`experiments/n8_compare.py`; `run`, `status`, `score`). Daniel accepted
-   the final hypotheses, so the scored runs may fly, on his laptop, from the
-   frozen branch `n8-tactical`. Other work goes on `n8-replay` until every
-   run is in, so that a resumed run never mixes two versions of the code.
+   The scored runs flew on Daniel's laptop from the frozen branch
+   `n8-tactical`, commit `401f1c4` (`experiments/n8_compare.py`; `run`,
+   `status`, `score`).
    As asked for: the comparison (spec tests, pre-registered): losses of separation
    below both baselines, paired by seed, with bootstrap intervals; and the
    upward-link ablation (cut the link) worsening a mission metric.
-8. **The replay:** fill the `tactical` stream (schema 1.0 already defines
-   it, empty, with `built: False`), the page's tactical inset, and a scene
-   for the fixture. Same rules as N6: every number traces to a field, and
-   each test gets a mutant.
+8. **Done, on branch `n8-replay`: the replay.** `interface/replay_traffic.py`
+   fills the `tactical` stream and adds `traffic` (the true intruders); the
+   four mission recordings are untouched. Scene 5, "Keep it in view", is the
+   scored fixture's seed 0, written down in `hypotheses.md` ("N8 scene 5")
+   and recorded by `experiments/n8_record.py`. The page's view of it is
+   `web/traffic.js`. Its text says the scene does not show the information
+   term at work. `python -m demos.demo_n6 --serve` shows the page.
+   Not built: a mission recording with traffic in it (the spec's inset during a
+   mission; the page has no scene that needs one), and free energy for the
+   traffic belief.
+9. **Done Dec 23: scored and written up** (`hypotheses.md`, "N8. Results"; the
+   page's second results section, from `experiments/n8_results.py`).
+   `n8-tactical` is merged into `n8-replay`. All five spec tests are
+   answered: three pass (tracker, information zero out of view, keep it in
+   view), two do not (fewer losses than both baselines; the upward link).
+   **Waits for Daniel:** the merge to `main`, then publishing the page.
+10. **Open, needs a ruling before N9: the fuel defect.** Below the reserve line
+   the mission planner charges every plan the same, so it never turns home
+   ("A planner defect the missions exposed"). Start with a test that fails
+   on today's planner: `tools/n8_fuel_trace.py` has four cases.
 
 ### Guards carried from N5 to N7
 

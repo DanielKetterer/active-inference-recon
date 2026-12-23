@@ -1374,3 +1374,122 @@ is not measured.
 **Labels in ck's set, counted before any scored run.** 98 of the 100 seeds whose
 first intruder is free contain a forced companion. H8.5 is withdrawn for it
 (cl).
+
+---
+
+## N8 scene 5, "Keep it in view" (written Dec 22 2026, before it is recorded)
+
+The page's fifth scene. It is H8.7's fixture, already scored, flown again
+with a recorder: **seed 0**, the first of the ten, by the full agent and the
+rule-based one (the spec's pair). Code: `python/experiments/n8_record.py`.
+The recording must reproduce the scored flight's numbers exactly, or it is
+not written.
+
+**What is already known.** Everything but the pictures. In the scored run,
+seed 0's full agent was sure of the intent at 19 s with the intruder in view
+throughout, and the rule-based agent lost sight of it before 11 s. So this
+scene tests nothing. It illustrates H8.7, and the page gives the ten-seed
+counts for **all four** agents: no-information and most-likely-intent also
+kept it in view in 10 of 10, so the page says the scene does not show the
+information term at work.
+
+- **Button frame (`resolved`, full):** the first sensor sweep at which one
+  intent's probability in its own tracker reaches 0.9, with the intruder in
+  view at every sample until then. Fallback: the last frame.
+- `turns_away` (rule): its first maneuver, to the side away from the intruder.
+- `loses_sight` (rule): the first truth sample (2 Hz) with the intruder
+  outside the field of regard, before any intent has reached 0.9. The scored
+  run looked once a second, so this may be up to a second earlier.
+- **Reported either way:** seconds out of view and the nearest distance for both
+  agents, whether either lost separation, and in how many of the full
+  agent's decisions the information term changed its pick.
+- One frame is one flight. How often is the ten-seed count.
+
+**Recorded Dec 22 2026: it happened as written.** The full agent is sure at 19 s
+with the intruder in view throughout; the rule turns away at 3 s and loses
+sight at 10.5 s, its best guess then 41% and wrong. Neither lost separation,
+and **the rule gave more room**, 3.3 km at the nearest against 2.7 km. After
+it was sure, the full agent also let the intruder out of view, for 4.5 s. The
+information term changed its pick in 4 of 27 decisions. The page says
+all of this except the 4 of 27, which is in the file.
+
+Recorded twice. The first recording gave the rule a plan risk of 0 where it
+had nothing tracked, instead of none. A field-by-field comparison of the two
+files shows only that and the commit differ.
+
+---
+
+## N8. Results (scored once, Dec 23 2026)
+
+1,400 runs, flown on Daniel's laptop from commit `401f1c4`, pushed as `fda0529`.
+Rows in `documentation/results/n8_compare.jsonl`, scores in `n8_scores.json`.
+Rescoring the rows on another machine gives the same scores, and 20 encounters
+flown again there (seeds 115, 123, 135, 178, 185, all four agents) match the
+laptop's rows.
+
+| Agent | Lost separation, of 200 | Ordinary set, of 100 | Median deviation (m) |
+|---|---|---|---|
+| full | 27 (13.5%) | 1 | 522 |
+| no-information | 25 (12.5%) | 1 | 570 |
+| most-likely-intent | 37 (18.5%) | 3 | 220 |
+| rule-based | 68 (34%) | 6 | 3,501 |
+
+| # | Difference | Mean [interval] | Verdict |
+|---|---|---|---|
+| H8.1 | loss, rule-based - full | +20.5 points [+13.0, +28.0] | **supported**, and with 2.8 km less deviation |
+| H8.2 | loss, MLI - full | +5.0 [0.0, +10.0] | **inconclusive** |
+| H8.3 | loss, MLI - no-information | +6.0 [+1.0, +11.0] | **supported, bought**: 449 m more deviation [359, 544], and more fuel |
+| H8.4 | loss, no-information - full | -1.0 [-3.5, +1.5] | **null shown** |
+| H8.6 | targets, link on - cut (97.5%) | -0.05 [-0.22, +0.12] | **null shown** |
+| H8.6 | losses per mission, cut - link on (97.5%) | +0.14 [-0.06, +0.34] | **inconclusive** |
+| Bet | H8.4's difference - H8.3's | -7.0 points [-13.0, -1.0] | Claude (risk) |
+
+**The spec's two comparison tests are not passed.** "Fewer losses than both
+baselines" needs H8.1 and H8.2, and H8.2 is unresolved. "Cutting the link
+worsens a mission metric" needs either half of H8.6, and neither is
+supported.
+
+- **What may be claimed:** a model-based agent beats a fixed rule, clearly and
+  at less cost. Against the agent that trusts its likeliest guess the
+  difference is unresolved, never "no effect" and never "nearly".
+- **The information term adds nothing worth having here** (H8.4), as in N5 at
+  mission scale. Its effect lies between 3.5 points worse and 1.5 better.
+- **Doubting the likeliest guess does help** (H8.3), at the price of longer
+  detours. H8.3 is supported and H8.2 is not because the full agent lost
+  separation in two more encounters than no-information did, which is within
+  chance (H8.4).
+- **H8.2 sits exactly on the line.** Its lower end is 0.0, and the rule needs it
+  above 0. It is 0.0 under each of 100 other bootstrap seeds, so the verdict
+  does not hang on the resampling. A 5-point difference was never likely to
+  be found at 200 seeds ("What H8.2 can find", written before).
+- **Exploratory, not registered:** with the link the aircraft met fewer
+  intruders, 6.8 against 7.5 per mission (difference -0.77 [-1.43, -0.14]).
+  So the link does steer around traffic. Whether that is safer is what H8.6's
+  second half leaves open.
+
+### A planner defect the missions exposed (not registered)
+
+**38 of the 200 ablation missions failed** (21 linked, 17 cut): 35 ran out of
+fuel and 3 stayed under threat past the limit. The full agent failed 0 of 50
+in the same cell with no traffic (H5.9). Failures rise with the traffic met:
+0 of 8 missions that met none, 57% of the 14 that met 15 or more.
+
+**Cause, in all five fuel failures traced** (28, 43 and 95 linked, 29 and 46 cut;
+`tools/n8_fuel_trace.py`, rows in `results/n8_fuel_traces.jsonl` for the last
+four). `c_fuel` is 50 nats x P(fuel left < fuel home + 10% reserve). Once
+that probability is 1 for every plan, every plan pays the same 50, so Return
+has no advantage left and any search gain beats it. In the four, fuel left at
+that moment was 3 to 11 times what flying home needed. None of the 16
+decisions after it was to return. Mission 28 passed 2 km from base with fuel
+to land, and kept sweeping.
+
+- It is the mission planner's defect, from N4 and N5, not the tactical level's.
+  Dodging uses fuel the planner had not counted, which takes it past the
+  line far more often. N5's 7 planner failures were also all fuel; whether by
+  this route is not checked.
+- **The verdicts stand as scored.** Both arms fly the same planner, and no run
+  is dropped. But H8.6 was measured with about a fifth of its missions ending
+  this way, so it is the link's worth on a flawed planner.
+- **Not fixed here.** A fix changes the planner that N4 to N8 measured. It
+  needs a ruling, a test that fails on today's planner, and new seeds for
+  any comparison flown again.
