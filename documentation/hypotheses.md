@@ -1562,3 +1562,21 @@ fly-to-a-point primitive keeps ruling al's 2. Recorded runners stay at 2.
    1015) return with fuel left. Pass: 2 of 2.
 3. **Nothing that worked is broken.** The 5 traced missions, N5's other 6 and
    the other 19 calm ones, flown with both fixes: all 30 return.
+
+**Results (Dec 23 2026; rows marked `co` in `results/fuel_fix.jsonl`): all three
+pass.**
+
+1. **Steering passes** at all four winds. On N8's steering the start that
+   circled fails its test, and at 25 m/s more than 1.5% of the 3,000 take over
+   5 minutes.
+2. **Both missions that circled return,** with 83% (N5's seed 7) and 81% (calm
+   seed 1015) of the reserve.
+3. **All 32 missions return with both fixes,** the lowest landing with 49% of the
+   reserve. Of the 20 calm ones, 16 are the same length to the tick. Two take 20
+   and 26 s longer over the wider run-out. One, seed 1018, gets home 123 s
+   sooner: it had been circling briefly too. Targets found are the same in
+   all 20.
+
+**What this does not show.** 32 missions, most of them chosen because they had
+failed. How often the repaired planner fails in general, with traffic, is not
+measured; the H8.6 missions have not been flown again.
