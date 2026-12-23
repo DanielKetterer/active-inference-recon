@@ -20,11 +20,11 @@ OUT = os.path.join(ROOT, "documentation", "results", "n8_fuel_traces.jsonl")
 
 
 def trace(seed, arm):
-    from config import Config
+    from config import n8_config
     from experiments.n8_pilot import mission_scenario
     from sim.mission import fly_mission
     from sim.traffic import MissionTraffic
-    cfg = Config()
+    cfg = n8_config()
     sc = mission_scenario(seed, cfg)
     tr = MissionTraffic(sc, cfg, seed, link=arm == "link")
     r = fly_mission(sc, "full", seed, cfg, traffic=tr, max_time=8 * 3600.0)

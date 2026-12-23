@@ -1493,3 +1493,90 @@ to land, and kept sweeping.
 - **Not fixed here.** A fix changes the planner that N4 to N8 measured. It
   needs a ruling, a test that fails on today's planner, and new seeds for
   any comparison flown again.
+
+---
+
+## The fuel fix (ruling cn): what must hold (written Dec 23 2026, before the fix is flown)
+
+`python/tests/test_n8_reserve.py` was run on the planner that flew N8 first: 12
+of its 13 tests fail there. Near base, with fuel to land and 90%, 50% or 20%
+of the reserve left, all three agents pick a transit and the fuel charge
+differs between plans by exactly 0. The checks below re-fly missions
+(`tools/fuel_fix_check.py`). They are checks of a repair, not hypotheses
+about the agent, and the scored N8 results are not touched.
+
+1. **The traced failures.** Missions 28, 43, 95 (linked) and 29, 46 (cut), same
+   seeds: all five return with fuel left. Pass: 5 of 5.
+2. **N5's 7 planner fuel failures**, same seeds, agents and prices, no traffic.
+   Whether they had this cause is unknown. Reported: how many now return.
+   No pass mark, but any that still runs dry is traced.
+3. **Without traffic, healthy missions stay healthy.** N5's base cell, full
+   agent, seeds 1000 to 1019 (not scored anywhere), flown with and without the
+   added charge. Pass: no failure with it where there was none without it.
+   Targets and time are reported as paired differences. Identical flights are
+   not expected: the last turn for home is where the charge acts.
+4. **Reported for every flight:** the fuel left on landing, so that a planner
+   which lands on fumes is not called fixed.
+
+### Results of the fuel-fix checks (Dec 23 2026; rows in `results/fuel_fix.jsonl`)
+
+*Changed after the code existed, before any mission flew:* the first test asked
+for Return as the very next action. The fixed planner instead flew home by
+transits toward base, for the same fuel, searching on the way. The test now
+follows the planner's choices until it lands, which is what matters: N8's
+planner never lands, the fixed one lands having spent at most a tenth of the
+reserve on the way.
+
+1. **Traced failures: passes, 5 of 5.** They land with 56% to 101% of the reserve.
+2. **N5's 7 planner fuel failures: 6 had this cause and all 6 now return**, with
+   49% to 97% of the reserve. The seventh (z15_w20_d0, full, seed 7) runs dry
+   with and without the fix. Traced below.
+3. **Calm missions: passes.** All 20 are identical with and without the charge,
+   to the same flight time and targets. One of them, seed 1015, runs dry in
+   both, for the seventh's reason.
+
+**A second defect: Return can circle the base in strong wind.** In both cases
+the planner chose Return in good time, 3 km out with 17 kg left, and the
+aircraft then circled for nine minutes without coming within the 400 m that
+counts as arriving. Ruling al's run-out flies level to 2 turn radii before
+turning back. Heading into a strong wind that is a little short: the turn is
+blown past the target and the run-out starts over. On the steering alone
+(1,500 random starts 0.5 to 5 km out, steady wind), returns taking over 5
+minutes: 0% up to 15 m/s, 0.2% at 20, 2.3% at 25. With a run-out of 2.5 radii:
+0.1% at 20 and 0.3% at 25; 3 radii is worse again. Flown with 2.5 as a trial,
+both missions land with 13 kg left.
+
+Not changed: it is steering, not cn. **Proposed co:** Return runs out to 2.5
+turn radii.
+
+### The return fix (ruling co, approved Dec 23 2026): what must hold (written before it is built)
+
+Return runs out to 2.5 turn radii (`mission.return_runout`); every other
+fly-to-a-point primitive keeps ruling al's 2. Recorded runners stay at 2.
+
+1. **Steering** (`python/tests/test_n8_return.py`), on 3,000 new random starts 0.5 to 5
+   km out, not the ones 2.5 was chosen on: at 0, 10, 20 and 25 m/s at most
+   0.5% take over 5 minutes, none takes 15, and the average return is under
+   12 s longer than before.
+2. **The two missions that circled** (N5's z15_w20_d0 full seed 7, and calm seed
+   1015) return with fuel left. Pass: 2 of 2.
+3. **Nothing that worked is broken.** The 5 traced missions, N5's other 6 and
+   the other 19 calm ones, flown with both fixes: all 30 return.
+
+**Results (Dec 23 2026; rows marked `co` in `results/fuel_fix.jsonl`): all three
+pass.**
+
+1. **Steering passes** at all four winds. On N8's steering the start that
+   circled fails its test, and at 25 m/s more than 1.5% of the 3,000 take over
+   5 minutes.
+2. **Both missions that circled return,** with 83% (N5's seed 7) and 81% (calm
+   seed 1015) of the reserve.
+3. **All 32 missions return with both fixes,** the lowest landing with 49% of the
+   reserve. Of the 20 calm ones, 16 are the same length to the tick. Two take 20
+   and 26 s longer over the wider run-out. One, seed 1018, gets home 123 s
+   sooner: it had been circling briefly too. Targets found are the same in
+   all 20.
+
+**What this does not show.** 32 missions, most of them chosen because they had
+failed. How often the repaired planner fails in general, with traffic, is not
+measured; the H8.6 missions have not been flown again.

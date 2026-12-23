@@ -8,7 +8,7 @@ import math
 import numpy as np
 import pytest
 
-from config import Config, HAZARDS, hazard_price, release1_config
+from config import Config, HAZARDS, hazard_price, n8_config, release1_config
 from mission.agent import MissionAgent
 from mission.planner import MODES, G_of
 from world.scenario import generate_crossing
@@ -136,7 +136,8 @@ def test_flat_prices_ignore_the_stake(flat):
 
 
 def test_with_no_fuel_for_a_sweep_the_two_tables_score_alike():
-    a = _evaluate(Config(), fuel_share=0.85)[3]
+    # the price tables alone: both without the later charge for reserve used (cn)
+    a = _evaluate(n8_config(), fuel_share=0.85)[3]
     b = _evaluate(release1_config(), fuel_share=0.85)[3]
     assert a["rates"]["full"]["stake"] == 0.0
     assert a["plans"] == b["plans"]

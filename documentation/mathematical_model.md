@@ -550,7 +550,7 @@ For a sequence pi of 3 primitives, rolled forward on the **belief**:
 | IG_search | sum over touched cells of I(cell state; all of the plan's looks on that cell), Monte Carlo with common random numbers (sec. 11 s) |
 | U_confirm | pref_confirm * E[# cells whose p' crosses 0.95], from the same samples (sec. 11 s) |
 | C_threat | threat price at the agent's own stake (sec. 9) * integral of P(inside any threat zone) dt; P from 256 fixed scrambled-Sobol normal points on N(m_t, P_xy,t) (sec. 11 x) |
-| C_fuel | fuel-shortfall price (sec. 9) * P(fuel needed to return + reserve > fuel left); the need is computed per wind sigma point, with ground speed V_g = w.u + sqrt(V^2 - (w x u)^2) along the return track |
+| C_fuel | fuel-shortfall price (sec. 9) * P(fuel needed to return + reserve > fuel left); the need is computed per wind sigma point, with ground speed V_g = w.u + sqrt(V^2 - (w x u)^2) along the return track. Plus (cn) the reserve price * E[clip((need + reserve - left) / reserve, 0, 1)], over the same Gaussian need |
 | V_togo | best one-cell sweep value reachable past the horizon with fuel to return, minus the straight trip at the decision's time-cost rate; 0 after Return (sec. 11 v). A terminal value, not EFE |
 | C_shadow | lambda * fuel burned by the plan's non-Return primitives. lambda = v_ceil(n) / (cell_sweep_time * ff): the value rate of the marginal sweep the remaining fuel affords, per kg (sec. 11 z) |
 | C_timely | (ln 2 / tau) * S * duration of the non-Return primitives, S = v_1 + ... + v_floor(n) + frac(n) v_ceil(n) (sec. 11 z). A stated preference; tau = 2 h |
@@ -692,6 +692,7 @@ the same event differently.
 | a minute inside a threat zone | 0.04 (A + S) | 2 | mission (C_threat, cell values) |
 | a loss of separation | 0.6 (A + S) | 30 | tactical (N8, not built yet) |
 | landing short of the reserve | A | 50 | mission (C_fuel) |
+| the reserve used up on landing (cn) | A x share used | 50 x share | mission (C_fuel) |
 
 - Fuel shortfall carries no stake: S is what the remaining fuel can still
   buy, and in that event it buys nothing.
@@ -1016,6 +1017,8 @@ graduate-research entry.
 | ck | bx: one intruder per encounter; the spec allows 0 to 3 | Most-likely-intent loses only 6% on bx, under gate bp's 10% | **Ruled Dec 22 2026 (Daniel chose it over scoring without this comparison).** Two or three intruders at once (sec. 5.3). One try: if a baseline still loses under 10%, the scored set goes back to bx, H8.1 is scored, and H8.2 to H8.5 and the bet are reported as not testable here. **Passes: rule-based 32%, most-likely-intent 14%** |
 | cl | H8.5: information pays in the forced half and not in the free half | In ck's set 98 of 100 free seeds contain a forced companion | **Accepted Dec 22 2026.** H8.5 withdrawn before any scored run; the split by the first intruder's label is printed as a description. H8.4 still asks whether information pays |
 | cm | bo: one metric for the upward link, targets detected | A loss does not end a mission, so a link that prevents losses by avoiding busy regions could find fewer targets and score as a failure | **Ruled Dec 22 2026, before any scored run.** Two named metrics, targets detected and losses of separation per mission, each with a 97.5% interval. Either can pass the spec test; one up and one down is reported as a trade (`hypotheses.md`, H8.6) |
+| cn | C_fuel is 50 nats x P(landing short of the reserve), the same however short | Once every plan is short, every plan pays 50, so Return has no advantage and any search gain beats it. All five traced fuel failures of N8 ended this way, with fuel to land (`hypotheses.md`, "A planner defect") | **Approved Dec 23 2026.** The 50 stays. Added: 50 x E[share of the reserve used on landing], from 0 at the line to 50 with the tank dry (`mission.cost_reserve_used`; 0 reproduces N4 to N8). Checks pass: the five traced missions land, 20 calm ones are unchanged |
+| co | al: before turning back to a near target, fly level until 2 turn radii away | Into a strong wind the turn drifts past and the run-out repeats; two missions circled the base for 9 minutes until dry | **Approved Dec 23 2026.** 2.5 turn radii, for Return only (`mission.return_runout`; 2 reproduces N4 to N8). Checks pass: with cn and co, 32 of 32 re-flown missions return |
 
 Notes on be. S ran from 7.8 and 6.2 nats at takeoff to 0 before the return
 on two crossing missions (seeds 1001, 1002), so the price moves by about 15%
