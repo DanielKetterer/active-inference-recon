@@ -1493,3 +1493,27 @@ to land, and kept sweeping.
 - **Not fixed here.** A fix changes the planner that N4 to N8 measured. It
   needs a ruling, a test that fails on today's planner, and new seeds for
   any comparison flown again.
+
+---
+
+## The fuel fix (ruling cn): what must hold (written Dec 23 2026, before the fix is flown)
+
+`python/tests/test_n8_reserve.py` was run on the planner that flew N8 first: 12
+of its 13 tests fail there. Near base, with fuel to land and 90%, 50% or 20%
+of the reserve left, all three agents pick a transit and the fuel charge
+differs between plans by exactly 0. The checks below re-fly missions
+(`tools/fuel_fix_check.py`). They are checks of a repair, not hypotheses
+about the agent, and the scored N8 results are not touched.
+
+1. **The traced failures.** Missions 28, 43, 95 (linked) and 29, 46 (cut), same
+   seeds: all five return with fuel left. Pass: 5 of 5.
+2. **N5's 7 planner fuel failures**, same seeds, agents and prices, no traffic.
+   Whether they had this cause is unknown. Reported: how many now return.
+   No pass mark, but any that still runs dry is traced.
+3. **Without traffic, healthy missions stay healthy.** N5's base cell, full
+   agent, seeds 1000 to 1019 (not scored anywhere), flown with and without the
+   added charge. Pass: no failure with it where there was none without it.
+   Targets and time are reported as paired differences. Identical flights are
+   not expected: the last turn for home is where the charge acts.
+4. **Reported for every flight:** the fuel left on landing, so that a planner
+   which lands on fumes is not called fixed.
