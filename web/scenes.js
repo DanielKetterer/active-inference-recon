@@ -82,7 +82,7 @@ const RESULTS = {
   end: [
     'None of the questions came out as predicted. In the conditions chosen to test them, weighing risk with the uncertainty did not clearly cut time under threat, and giving learning a value did not find more targets. The planners failed {{n5.planner_failures|f0}} missions between them, every one by running out of fuel. None of those were in the {{n5.n_wind_cells|f0}} conditions that vary only the wind, so there was no rise with wind to find.',
     'Over all the conditions together, the full agent found slightly more than the best-guess agent ({{n5.full_targets.ce.mean|s2}} targets per map, interval {{n5.full_targets.ce.lo|s2}} to {{n5.full_targets.ce.hi|s2}}) and spent longer inside threat zones than either other planner ({{n5.full_dwell.ce.mean|s1}} s per mission against the best-guess agent, interval {{n5.full_dwell.ce.lo|s1}} to {{n5.full_dwell.ce.hi|s1}}). The longest any planner stayed was {{n5.planner_dwell_max|f0}} s, just inside the {{n5.dwell_limit|f0}} s limit. Neither comparison was among the questions written down in advance, so both are a description, not a finding.',
-    'The likely reason is scale. Over a map tens of kilometres across, the agent rarely knows its position badly enough for the difference to matter. Another aircraft whose intentions are uncertain, a few hundred metres away, is a different matter, and that is what the tactical level is built to test.'],
+    'The likely reason is scale. Over a map tens of kilometres across, the agent rarely knows its position badly enough for the difference to matter. Another aircraft whose intentions are uncertain, a few hundred metres away, is a different matter. That was tested next, below.'],
   claims: [['n5.check_passed', true], ['n5.full_beats_lawnmower_cells', 12], ['n5.n_cells', 12],
     ['n5.hypotheses.a.verdict', 'not supported'], ['n5.hypotheses.b.verdict', 'inconclusive'],
     ['n5.hypotheses.b_did.verdict', 'not supported'], ['n5.hypotheses.c.verdict', 'not supported'],
@@ -90,4 +90,30 @@ const RESULTS = {
     ['n5.full_dwell.ce.excludes_zero', true], ['n5.full_dwell.goal_only.excludes_zero', true],
     ['n5.planner_failures', 7], ['n5.planner_failures_fuel', 7], ['n5.planner_failures_wind_cells', 0],
     ['n5.agents.full.failures', 2], ['n5.agents.goal_only.failures', 3], ['n5.agents.ce.failures', 2]]
+};
+
+const TRAFFIC = {
+  title: 'What {{n8.n_encounters|f0}} encounters with other aircraft showed',
+  intro: [
+    'Here two or three other aircraft come close at once, and the agent has to guess what each will do. Too close means the same as in the scene above. Four agents flew the same {{n8.n_encounters|f0}} encounters. The full agent weighs everything the others might do and values finding out. The second gives finding out no value. The third plans as if its likeliest guess were true. The fourth follows a fixed rule: turn away. The questions were written down before any of the scored flights.'],
+  agents: [['full', 'Full agent'], ['no_info', 'Without the learning term'], ['mli', 'Trusting its best guess'], ['rule', 'Rule-based agent']],
+  middle: [
+    'The full agent got too close far less often than the rule, and strayed far less from its path to do it. Against the agent that trusts its best guess the gap is smaller, and its interval reaches down to zero. The test set in advance was to beat both, <b>so it was not passed</b>.',
+    'On {{n8.n_ordinary|f0}} encounters like ordinary traffic, with one aircraft at a time, the counts were {{n8.agents.full.ordinary_losses|f0}}, {{n8.agents.no_info.ordinary_losses|f0}}, {{n8.agents.mli.ordinary_losses|f0}} and {{n8.agents.rule.ordinary_losses|f0}}, in the same order.'],
+  questions: [
+    ['h1', 'Does the full agent get too close less often than the rule?', 'share of encounters, rule minus full'],
+    ['h2', 'Less often than an agent that trusts its best guess?', 'share of encounters, best guess minus full'],
+    ['h3', 'Does weighing every possibility help?', 'best guess minus the agent without the learning term'],
+    ['h4', 'Does valuing what it learns help?', 'without the learning term minus full']],
+  link: [
+    ['targets', 'Does telling the mission planner what dodging costs find more targets?', 'targets per mission, told minus not told'],
+    ['losses', 'Does it avoid getting too close?', 'aircraft it got too close to per mission, not told minus told']],
+  end: [
+    'Weighing every possibility did help, but it was paid for: {{n8.hypotheses.h3.deviation.mean|f0}} m more straying per encounter. Valuing what it learns did not help. Any gain or loss from it is smaller than the {{n8.margin|f0}} points set in advance as worth caring about. That is the same answer the missions above gave.',
+    'The last two questions come from {{n8.n_missions|f0}} full missions flown through traffic, each flown twice. Being told what dodging costs did not find more targets, and whether it keeps the aircraft safer is unresolved.',
+    'Those missions also showed a weakness nobody had asked about. Of the {{n8.missions.link.n|f0}} flown with the planner told, {{n8.missions.link.failures|f0}} failed, and of those not told, {{n8.missions.cut.failures|f0}}. All but {{n8.missions.failed_with_fuel|f0}} of these ran out of fuel. In the same conditions with no other traffic, none of {{n8.no_traffic.n|f0}} failed. Dodging uses fuel, and the failures traced since show what happens then. Once the fuel dips into its reserve, the mission planner rates every plan as equally bad, so it goes on searching when it could still fly home. That is a flaw in the planner, not a cost of traffic, and it is not fixed yet.'],
+  claims: [['n8.beats_both', false], ['n8.link_helps', false], ['n8.hypotheses.h1.verdict', 'supported'],
+    ['n8.hypotheses.h2.verdict', 'inconclusive'], ['n8.hypotheses.h2.lo', 0], ['n8.hypotheses.h3.verdict', 'supported'], ['n8.hypotheses.h3.bought', true],
+    ['n8.hypotheses.h4.verdict', 'null shown'], ['n8.hypotheses.targets.verdict', 'null shown'],
+    ['n8.hypotheses.losses.verdict', 'inconclusive'], ['n8.hypotheses.h1.bought', false], ['n8.no_traffic.failures', 0]]
 };

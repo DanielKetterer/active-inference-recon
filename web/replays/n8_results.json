@@ -1,0 +1,158 @@
+{
+ "source": "documentation/results/n8_compare.jsonl",
+ "source_sha256": "b683ddb5d3f2693d7a63e70d5cb9bab5b6188ba2d25c8cb12d8664507e847375",
+ "interval": 0.95,
+ "link_interval": 0.975,
+ "margin": 10.0,
+ "n_encounters": 200,
+ "n_ordinary": 100,
+ "n_missions": 100,
+ "agents": {
+  "full": {
+   "losses": 27,
+   "ordinary_losses": 1,
+   "deviation": 522.3,
+   "extra_fuel": 0.341
+  },
+  "no_info": {
+   "losses": 25,
+   "ordinary_losses": 1,
+   "deviation": 570.1,
+   "extra_fuel": 0.363
+  },
+  "mli": {
+   "losses": 37,
+   "ordinary_losses": 3,
+   "deviation": 220.4,
+   "extra_fuel": 0.135
+  },
+  "rule": {
+   "losses": 68,
+   "ordinary_losses": 6,
+   "deviation": 3500.8,
+   "extra_fuel": 1.506
+  }
+ },
+ "hypotheses": {
+  "h1": {
+   "mean": 20.5,
+   "lo": 13.0,
+   "hi": 28.0,
+   "verdict": "supported",
+   "deviation": {
+    "mean": -2803.3,
+    "lo": -3000.9,
+    "hi": -2613.5
+   },
+   "extra_fuel": {
+    "mean": -1.253,
+    "lo": -1.406,
+    "hi": -1.105
+   },
+   "bought": false
+  },
+  "h2": {
+   "mean": 5.0,
+   "lo": 0.0,
+   "hi": 10.0,
+   "verdict": "inconclusive",
+   "deviation": {
+    "mean": 369.9,
+    "lo": 289.8,
+    "hi": 452.3
+   },
+   "extra_fuel": {
+    "mean": 0.266,
+    "lo": 0.195,
+    "hi": 0.342
+   },
+   "bought": false
+  },
+  "h3": {
+   "mean": 6.0,
+   "lo": 1.0,
+   "hi": 11.0,
+   "verdict": "supported",
+   "deviation": {
+    "mean": 448.8,
+    "lo": 358.7,
+    "hi": 544.4
+   },
+   "extra_fuel": {
+    "mean": 0.314,
+    "lo": 0.239,
+    "hi": 0.394
+   },
+   "bought": true
+  },
+  "h4": {
+   "mean": -1.0,
+   "lo": -3.5,
+   "hi": 1.5,
+   "verdict": "null shown",
+   "deviation": {
+    "mean": -78.9,
+    "lo": -135.9,
+    "hi": -30.6
+   },
+   "extra_fuel": {
+    "mean": -0.048,
+    "lo": -0.108,
+    "hi": 0.006
+   },
+   "bought": false
+  },
+  "targets": {
+   "mean": -0.05,
+   "lo": -0.22,
+   "hi": 0.12,
+   "verdict": "null shown"
+  },
+  "losses": {
+   "mean": 0.14,
+   "lo": -0.06,
+   "hi": 0.34,
+   "verdict": "inconclusive"
+  }
+ },
+ "beats_both": false,
+ "link_helps": false,
+ "bet": {
+  "mean": -7.0,
+  "lo": -13.0,
+  "hi": -1.0,
+  "winner": "Claude (risk)"
+ },
+ "missions": {
+  "link": {
+   "targets": 1.85,
+   "lost": 0.41,
+   "met": 6.76,
+   "n": 100,
+   "failures": 21
+  },
+  "cut": {
+   "targets": 1.9,
+   "lost": 0.55,
+   "met": 7.53,
+   "n": 100,
+   "failures": 17
+  },
+  "failed_with_fuel": 3
+ },
+ "no_traffic": {
+  "n": 50,
+  "failures": 0
+ },
+ "met_difference": {
+  "mean": -0.77,
+  "lo": -1.43,
+  "hi": -0.14
+ },
+ "held_in_view": {
+  "full": 10,
+  "no_info": 10,
+  "mli": 10,
+  "rule": 0
+ }
+}

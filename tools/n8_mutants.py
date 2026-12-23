@@ -22,6 +22,13 @@ SCORE = "tests/test_n8_compare.py"
 REPLAY, PAGE = "tests/test_n8_replay.py", "tests/test_n6_page.py"
 REC, SCN, VIEW = "interface/replay_traffic.py", "experiments/n8_record.py", "../web/traffic.js"
 MUTANTS = {
+    # the results the page shows
+    "page's best guess and no-information swapped": ("experiments/n8_results.py", '"h2": "H8.2", "h3": "H8.3"', '"h2": "H8.3", "h3": "H8.2"',
+        "tests/test_n8_results.py", "match"),
+    "touching zero counted as a win": ("experiments/n8_compare.py", "    if lo > 0:\n        return dict(out, verdict=\"supported\"",
+        "    if lo >= 0:\n        return dict(out, verdict=\"supported\"", "tests/test_n8_results.py", "scores_are"),
+    "traffic result typed in": ("../web/scenes.js", "{{n8.hypotheses.h3.deviation.mean|f0}} m more", "449 m more",
+        "tests/test_n6_page.py", "results"),
     # the replay's tactical stream and the page's scene 5
     "recorder moves the agent's tracks": (REC, "        if self.k % self.per == 0:\n",
         "        agent.tracks.predict(t + 0.5)\n        if self.k % self.per == 0:\n", REPLAY, "does_not_change"),

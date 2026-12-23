@@ -22,10 +22,10 @@ const viewer = (() => {
   const $ = id => document.getElementById(id);
   const cache = {};
   let doc = null, id = '', time = 0, end = 0, agent = 'full', row = null, raf = 0, last = 0;
-  let view = {}, box = null, panelKey = '', current = '', n5 = null;
+  let view = {}, box = null, panelKey = '', current = '', n5 = null, n8 = null;
 
   // ---------------------------------------------------------------- numbers
-  const path = p => p.match(/[^.[\]]+/g).reduce((o, k) => o == null ? o : o[k], p.startsWith('n5.') ? {n5} : doc);
+  const path = p => p.match(/[^.[\]]+/g).reduce((o, k) => o == null ? o : o[k], /^n[58]\./.test(p) ? {n5, n8} : doc);
   const plain = s => /^-0(\.0+)?$/.test(s) ? s.slice(1) : s;
   const two = v => String(v).padStart(2, '0');
   const show = {
@@ -428,15 +428,38 @@ const viewer = (() => {
       ${R.questions.map(([id, q, m]) => `<tr><td>${q}</td><td>${m}</td><td>${ci(H + id)}</td><td>${num(H + id + '.verdict', 'str')}</td></tr>`).join('')}</tbody></table>
       ${R.end.map(t => `<p>${fill(t)}</p>`).join('')}`;
   }
+  function trafficResults() {                     // H8.1 to H8.6, from replays/n8_results.json
+    const R = TRAFFIC, H = 'n8.hypotheses.', A = 'n8.agents.';
+    const ci = (q, f) => `${num(q + '.mean', f)} <small>[${num(q + '.lo', f)}, ${num(q + '.hi', f)}]</small>`;
+    const ask = (rows, f, level, unit) => `<table class="questions"><thead><tr><th>Question</th><th>Measured as</th><th>${unit} [${num(level, level.includes('link') ? 'pct1' : 'pct0')} interval]</th><th>Result</th></tr></thead><tbody>
+      ${rows.map(([id, q, m]) => `<tr><td>${q}</td><td>${m}</td><td>${ci(H + id, f)}</td><td>${num(H + id + '.verdict', 'str')}</td></tr>`).join('')}</tbody></table>`;
+    $('traffic-results').innerHTML = `<h2>${fill(R.title)}</h2>${R.intro.map(t => `<p>${fill(t)}</p>`).join('')}
+      <table class="agents"><thead><tr><th></th><th>Got too close</th><th>Strayed from its path, typically (m)</th></tr></thead><tbody>
+      ${R.agents.map(([a, name]) => `<tr><td>${name}</td><td>${num(A + a + '.losses', 'f0')} of ${num('n8.n_encounters', 'f0')}</td><td>${num(A + a + '.deviation', 'f0')}</td></tr>`).join('')}</tbody></table>
+      ${R.middle.map(t => `<p>${fill(t)}</p>`).join('')}
+      <h3>The questions written down before the encounters flew</h3>
+      ${ask(R.questions, 's1', 'n8.interval', 'Difference in points')}
+      ${ask(R.link, 's2', 'n8.link_interval', 'Difference')}
+      ${R.end.map(t => `<p>${fill(t)}</p>`).join('')}
+      <p>"Null shown" means any difference is smaller than the size set in advance as worth caring about. "Inconclusive" means these flights cannot tell.</p>`;
+  }
   const encounter = trafficView({$, num, at, canvas, plane, who, color, cached, X, doc: () => doc, id: () => id,
     agents: () => AGENTS, time: () => time, end: () => end, agent: () => agent, row: () => row});
   function init() {
     if (window.IntersectionObserver)                // the playback bar steps aside for the results
-      new IntersectionObserver(([e]) => $('transport').classList.toggle('away', e.isIntersecting), {rootMargin: '0px 0px -50% 0px'})
-        .observe($('results'));
+    {
+      const on = new Set(), watch = new IntersectionObserver(es => {
+        for (const e of es) on[e.isIntersecting ? 'add' : 'delete'](e.target);
+        $('transport').classList.toggle('away', on.size > 0);
+      }, {rootMargin: '0px 0px -50% 0px'});
+      for (const e of document.querySelectorAll('.findings')) watch.observe(e);
+    }
     fetch('replays/n5_results.json').then(r => { if (!r.ok) throw Error(); return r.json(); })
       .then(d => { n5 = d; results(); },
             () => { $('results').innerHTML = '<p class="error">The comparison results could not be loaded. Reload the page to try again.</p>'; });
+    fetch('replays/n8_results.json').then(r => { if (!r.ok) throw Error(); return r.json(); })
+      .then(d => { n8 = d; trafficResults(); },
+            () => { $('traffic-results').innerHTML = '<p class="error">The traffic results could not be loaded. Reload the page to try again.</p>'; });
     $('scenes').innerHTML = Object.entries(SCENES).map(([k, s]) => `<button data-scene="${k}" class="${s.moments ? '' : 'later'}">${s.name}</button>`).join('');
     $('scenes').onclick = e => { const b = e.target.closest('button'); if (b) { history.replaceState(null, '', '#' + b.dataset.scene); open(b.dataset.scene); } };
     $('story').onclick = e => {
