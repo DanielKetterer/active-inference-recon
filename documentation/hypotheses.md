@@ -1548,3 +1548,17 @@ both missions land with 13 kg left.
 
 Not changed: it is steering, not cn. **Proposed co:** Return runs out to 2.5
 turn radii.
+
+### The return fix (ruling co, approved Dec 23 2026): what must hold (written before it is built)
+
+Return runs out to 2.5 turn radii (`mission.return_runout`); every other
+fly-to-a-point primitive keeps ruling al's 2. Recorded runners stay at 2.
+
+1. **Steering** (`python/tests/test_n8_return.py`), on 3,000 new random starts 0.5 to 5
+   km out, not the ones 2.5 was chosen on: at 0, 10, 20 and 25 m/s at most
+   0.5% take over 5 minutes, none takes 15, and the average return is under
+   12 s longer than before.
+2. **The two missions that circled** (N5's z15_w20_d0 full seed 7, and calm seed
+   1015) return with fuel left. Pass: 2 of 2.
+3. **Nothing that worked is broken.** The 5 traced missions, N5's other 6 and
+   the other 19 calm ones, flown with both fixes: all 30 return.
