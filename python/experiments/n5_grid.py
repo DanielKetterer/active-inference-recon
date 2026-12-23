@@ -15,7 +15,7 @@ from multiprocessing import Pool
 
 import numpy as np
 
-from config import Config
+from config import release1_config
 from mission.lawnmower import LawnmowerAgent
 from sim.mission import fly_mission
 from world.scenario import generate
@@ -29,7 +29,7 @@ AGENTS = ("lawnmower", "full", "goal_only", "ce")
 
 def run_case(args):
     agent_name, seed = args
-    cfg = Config()
+    cfg = release1_config()
     sc = generate(seed, cfg)
     t0 = time.time()
     if agent_name == "lawnmower":

@@ -201,9 +201,10 @@ Consequences to carry into N9, measured on this model:
 - Funnels depend on mass: a closure-mass funnel does not contain the MTOW
   break turn (test). N9 needs funnels on a mass (and speed) grid.
 
-### 3.5 3-DOF model with height (N8, ruling bg; not built yet)
+### 3.5 3-DOF model with height (N8, ruling bg)
 
-Proposed form, the standard point-mass model, still air for brevity:
+`aircraft/guidance_height.py` uses the point-mass equations below. Horizontal
+wind adds to x' and y' as in sec. 3.1.
 
     x' = V cos(gamma) cos(psi)      y' = V cos(gamma) sin(psi)
     h' = V sin(gamma)
@@ -212,10 +213,19 @@ Proposed form, the standard point-mass model, still air for brevity:
     psi'   = g n sin(phi) / (V cos(gamma))
 
 D is the sec. 3.2 polar at lift n m g; n is limited by the load factor and
-the stall margin, throttle to [0, 1]. At gamma = 0 and n = 1/cos(phi) it
-must reduce to sec. 3.1, so level flight and N1 to N6 do not change.
+the stall margin, throttle to [0, 1]. In level flight at mission altitude
+with the altitude loop at rest, the code calls sec. 3.1 directly, preserving
+its speed lag and fuel convention. Mission flight still uses N1 alone.
 
-What it has to reproduce, measured on the 6-DOF model at 20,000 ft from
+For a height change, the sec. 3.4 altitude PID uses gamma in place of pitch.
+The load increment above a level turn follows a first-order lag with time
+constant 2 zeta_pitch / wn_pitch + servo_tau. The speed loop requests
+level-turn thrust plus the sec. 3.1 speed correction. Actual lift sets drag,
+actual throttle sets fuel flow, and density and power vary with height.
+Carry the full `HeightState` between segments, including the integrated
+height error and load increment. The height command is absolute, in metres.
+
+Reference flights measured on the 6-DOF model at 20,000 ft from
 cruise (103 m/s), closure mass and MTOW:
 
 | Maneuver | Height after 10 s | Past 150 m at | Lowest airspeed in 30 s |
@@ -227,10 +237,19 @@ cruise (103 m/s), closure mass and MTOW:
 
 - The climb is a loan against airspeed: at constant airspeed the aircraft
   climbs only 3.4 or 2.3 m/s.
-- **Climbs do not stack.** Three in a row take the airspeed below the
-  model's minimum (67 or 74.5 m/s). A plan tree that treats segments as
-  independent would offer such plans. The model must refuse or shorten them,
-  and a test should check that no scored plan goes below v_min.
+- **Climbs do not stack.** `GuidanceWithHeight.step` raises `InfeasibleFlight`
+  before returning a state below the bank-, mass- and density-dependent
+  v_min or above v_max_tas. Discard that branch before scoring. For the
+  repeated climb it rejects the step at 24.3 s at closure mass and 17.4 s
+  at MTOW. The 6-DOF reference can cross the margin earlier.
+
+`tests/test_n8_height.py` flies both models at both masses. For single steps
+the test allows 6 m of height error and 1 m/s of speed error throughout
+30 s. The 200 m climbs cross 150 m at 8.5 and 9.0 s and the descents at
+8.9 s for both masses (0.3 s tolerance). The +150 m command approaches
+the threshold slowly and crosses at 16.2 and 16.6 s (1.5 s tolerance).
+The repeated-climb test allows 1.5 s between the models' margin crossings.
+These tolerances describe simulator agreement, not a safety guarantee.
 
 ---
 
@@ -407,7 +426,7 @@ information. The expected information of a planned look is the mutual
 information I(o; cells). It equals the KL averaged over both outcomes, to
 1e-9 in the tests, and it is the IG_search term of sec. 6.
 
-### 5.3 Traffic IMM (N8)
+### 5.3 Traffic and its IMM (N8, as built)
 
 Each intruder has state [x, y, z, v_x, v_y, v_z]. There are four modes:
 constant velocity, coordinated turn left at +omega_0, coordinated turn
@@ -415,6 +434,80 @@ right at -omega_0, and a climb or descent mode with v_z driven. The truth
 switches modes as a Markov chain with a minimum dwell. The IMM's transition
 matrix is the one-step equivalent of that chain, with the dwell
 approximated by the expected sojourn. Association is gated nearest-neighbor.
+
+**As built (`estimation/traffic_imm.py`, parameters in `config.Traffic`).** A
+return (range, bearing, elevation) becomes a position with its linearized
+covariance, so each mode is linear and Gaussian and the IMM's only
+approximation is its merging. Vertical speed is a first-order Gauss-Markov
+process in every mode, 0.5 m/s wide in the level modes and 8 m/s in the
+climb-or-descend mode, which covers both signs. The agent's heading
+uncertainty is added to the bearing's. Its position uncertainty is not: it
+moves the aircraft and every track together, and separation keeps none of it.
+An unclaimed return starts a track (the sensor has no false alarms); a track
+with no return for 20 s is dropped, and is carried on prediction until then.
+
+**Traffic truth (`world/traffic.py`, `config.Encounters`).** An intruder holds
+an intent for 20 s plus an exponential remainder (mean 40 s in all), then
+switches to another at random. Turns are 3 deg/s, climbs and descents 10 m/s
+with a 3 s lag. Wind on traffic is left out.
+
+**The encounter set (bx).** One intruder per seed, drawn by rejection
+relative to an aircraft holding course at cruise. Kept if:
+
+- it starts in view, and no intent loses separation in the first 20 s;
+- between 0.375 and 0.625 of the intents, held for 60 s, would lose
+  separation (climb and descend count half each): as near a coin flip on
+  intent as five futures allow (bk);
+- **forced or free (bs):** the aircraft turns away from the intruder's side at
+  standard bank for 30 s while the intruder flies straight. If the intruder
+  leaves the +/-110 deg field of regard on the way, the encounter is forced.
+  Even seeds are forced, odd seeds free.
+
+**Several intruders at once (ck).** The scored encounter set keeps bx's intruder
+as the first of each seed, with its forced or free label, and adds one or two
+more (even odds), each drawn by the same rules with either label. Each alone
+hangs on its own intent. Dodging one may lead into another, which one intruder
+cannot test. In 98 of the 100 seeds labelled free a companion is forced, so the
+label no longer splits the set by whether looking away is a choice (cl). Separation is lost if it is lost with any of them.
+
+**The ordinary set (bz, diagnostic).** The same generator without the
+loss-share rule: whatever starts in view with no loss in the first 20 s. In
+55% of its encounters no held intent would lose separation, and an aircraft
+holding course loses it in 18%, against 0% and 49% in the encounter set. So
+it asks what the encounter set cannot: how much an agent dodges when nothing
+was going to happen.
+
+**Traffic by region (by, cj).** The area is 3 x 3 regions of 20 km. Four,
+drawn by seed, are busy: 24 encounters per hour flown there, against 1
+elsewhere, which is also the mission level's prior mean. (Three at 12 until
+the first pilot.) Arrivals come from
+the same generator, at most 3 intruders live at once.
+
+**What it gives** (`python -m demos.demo_n8_traffic`, 200 encounters, aircraft
+holding course):
+
+- Separation is lost in 49% (forced 55%, free 43%). With ck's two or three
+  intruders at once, 82%.
+- Tracker on this traffic, whose dwell and climb lag its model lacks: median
+  position error 40 m, mean normalized square 3.17 against 3 for an exact
+  model, a single track 98% of the time.
+- The top intent's probability averages 0.40 at 10 s, 0.74 at 20 s and 0.76 at
+  30 s; it is at least 0.9 in 24% of encounters at 30 s.
+- Free encounters start within about 20 deg of the nose, forced ones mostly
+  off to a side. So the halves differ in geometry as well as in the label.
+
+**How fast intent settles** (`tools/n8_measurements.py intent`: one held
+intent, still observer, 100 seeds; share whose probability reaches 0.9
+within 30 s):
+
+| True intent | 2 km | 4 km | 8 km | Median time |
+|---|---|---|---|---|
+| left or right turn | 100% | 99 to 100% | 96 to 97% | 13 to 18 s |
+| climb or descend, 10 m/s | 78% | 40% | 7% | 15 s, 56 s, over 60 s |
+| straight | 4% | 0% | 0% | over 60 s |
+
+A straight intruder almost never settles: the climb mode also allows a
+vertical speed near 0, and 1 deg of elevation noise cannot rule it out.
 
 ### 5.4 Hazard beliefs (N9)
 
@@ -456,8 +549,8 @@ For a sequence pi of 3 primitives, rolled forward on the **belief**:
 | IG_nav | (1/2) ln det P_cal,start / P_cal,end over the plan, on the calibration block (w', b, k) only (sec. 11 r, amended) |
 | IG_search | sum over touched cells of I(cell state; all of the plan's looks on that cell), Monte Carlo with common random numbers (sec. 11 s) |
 | U_confirm | pref_confirm * E[# cells whose p' crosses 0.95], from the same samples (sec. 11 s) |
-| C_threat | cost_threat_per_min * integral of P(inside any threat zone) dt; P from 256 fixed scrambled-Sobol normal points on N(m_t, P_xy,t) (sec. 11 x) |
-| C_fuel | cost_fuel_short * P(fuel needed to return + reserve > fuel left); the need is computed per wind sigma point, with ground speed V_g = w.u + sqrt(V^2 - (w x u)^2) along the return track |
+| C_threat | threat price at the agent's own stake (sec. 9) * integral of P(inside any threat zone) dt; P from 256 fixed scrambled-Sobol normal points on N(m_t, P_xy,t) (sec. 11 x) |
+| C_fuel | fuel-shortfall price (sec. 9) * P(fuel needed to return + reserve > fuel left); the need is computed per wind sigma point, with ground speed V_g = w.u + sqrt(V^2 - (w x u)^2) along the return track |
 | V_togo | best one-cell sweep value reachable past the horizon with fuel to return, minus the straight trip at the decision's time-cost rate; 0 after Return (sec. 11 v). A terminal value, not EFE |
 | C_shadow | lambda * fuel burned by the plan's non-Return primitives. lambda = v_ceil(n) / (cell_sweep_time * ff): the value rate of the marginal sweep the remaining fuel affords, per kg (sec. 11 z) |
 | C_timely | (ln 2 / tau) * S * duration of the non-Return primitives, S = v_1 + ... + v_floor(n) + frac(n) v_ceil(n) (sec. 11 z). A stated preference; tau = 2 h |
@@ -498,7 +591,7 @@ nodes, so 2,379 primitive rollouts per decision instead of 6,591.
 Plans are 3 segments of about 10 s, drawn from {continue, left/right at
 standard or steep bank, climb/descend 200 m (ruling bh), slow/fast}.
 
-    G = cost_los * P_LOS + deviation(cross-track, along-track; allowance)
+    G = 0.6 (A + S) * P_LOS + deviation(cross-track, along-track; allowance)
         + fuel_extra - I(mode; next returns)
 
 The intent information gain is the mutual information between the mode and
@@ -507,12 +600,56 @@ mode (common random numbers). It is **exactly 0** when the plan puts the
 intruder outside the field of regard or out of range, because the "no
 return" outcome is then the same under every mode. That is the N8 test.
 
-**Open: the sensor does not measure height.** Range and bearing say nothing
-direct about z, yet the IMM (sec. 5.3) tracks z and v_z, one of its four
-modes is climb or descend, and P_LOS has a vertical part. Without a height
-measurement that mode is close to unobservable and vertical separation rests
-on the prior. Proposed, for Daniel to rule: add an elevation angle with the
-bearing's 1 deg noise (about 52 m at 3 km, 175 m at 10 km).
+The price of a loss of separation is the shared table's (sec. 9).
+
+**Elevation (sec. 11 bl).** The sensor also measures elevation with the
+bearing's 1 deg noise. Range and bearing alone say nothing direct about z.
+
+**As built (`tactical/`, `sim/encounter.py`; rulings ca to cf).**
+
+*Plans (ca).* Nine primitives, three segments, 729 plans less those the model
+of sec. 3.5 refuses. "Continue" flies the mission's path and rejoins it when
+off it. Each other primitive changes one thing: bank, height or speed. Climb
+and descend are fixed levels 200 m either side of mission altitude, so
+repeating one holds it and climbs cannot stack. Flight step 0.5 s.
+
+*Costs (cb).* Deviation is the mean over the horizon of (distance off the path
+/ 1,500 m)^2 + (height off it / 400 m)^2. Along-track distance is measured from
+where the path would have taken the aircraft from here, so past dodges are
+sunk. Fuel is drag work plus the path distance left to fly, never below that
+of `continue`. Two earlier versions had a free lunch: charging fuel burned
+made descending and slowing look cheap, and crediting speed made speeding up
+look cheap, because sec. 3.5 keeps N1's convention of not charging for it.
+
+*Risk.* 200 sampled futures per track, switching intent as the tracker believes
+they do; the most-likely-intent agent holds its likeliest intent instead, with
+the same uncertainty about position and speed. A sample already inside the
+separation counts the share of the horizon it stays there.
+
+*Information (cc).* Each intent is taken as held. The returns of a stretch are
+pooled into one look at the last second the intruder is likely in view: two
+looks in the first segment, one in each later one. Finding nothing is evidence
+too, where intents disagree about it. Checked against simulated returns run
+through one Kalman filter per intent, 48 plans in 6 states: correlation 0.93,
+mean error 0.12 nats, worst 0.37, and within 0.06 when the intruder stays in
+view. The first version took one look at the end of each segment and missed
+most of what a plan sees before losing sight (0.22 nats against 0.60).
+
+*Choice (cd).* The plan with the least G. A plan that changes the primitive
+being flown must be 0.1 nats better, or near ties swap at every decision. The
+rule-based agent turns away at standard bank inside 5 km while closing.
+
+**What the information term does not do.** It adds up what a plan learns in 30 s
+and does not care when. "Turn away now, look back later" earns nearly as much
+as watching (0.99 of a possible 1.37 nats in the case checked), and the next
+decision may put the look off again. Nothing in G says why knowing sooner
+helps, because the planner does not predict that its later choices will use
+what it learns.
+
+**The tracker's approximation hardly matters to the planner** (in place of bw;
+`tools/n8_belief_check.py`, 90 decisions, 30 pilot encounters). On a
+near-exact belief the first action differs in 11 of 90. Judged on that belief,
+the tracker's choice gives up 0.011 nats on average and 0.17 at worst.
 
 ---
 
@@ -544,17 +681,68 @@ later ablation.
 
 ## 9. Coupling
 
+**The shared cost table (sec. 11 be, bm; `config.Hazards`, `hazard_price`).**
+Every level prices a hazard as P(loss) x (A + S). A = 50 nats is the aircraft.
+S is the planner's stake (sec. 6), the value of the sweeps its fuel still
+affords. One function turns the table into nats, so two levels cannot price
+the same event differently.
+
+| Hazard | Price (nats) | At S = 0 | Used by |
+|---|---|---|---|
+| a minute inside a threat zone | 0.04 (A + S) | 2 | mission (C_threat, cell values) |
+| a loss of separation | 0.6 (A + S) | 30 | tactical (N8, not built yet) |
+| landing short of the reserve | A | 50 | mission (C_fuel) |
+
+- Fuel shortfall carries no stake: S is what the remaining fuel can still
+  buy, and in that event it buys nothing.
+- **S is computed once (bm).** S sets the threat price, and the threat price
+  lowers the cell values S is made of, so strictly S solves a fixed point.
+  Instead S comes from cells charged at S = 0, and that S then prices
+  threats everywhere: in plans, in V_togo and in the shadow price. Against
+  the fixed point, over 20 maps, 3 fuel levels and 3 agents (180 cases), S is
+  too high by at most 0.14 nats or 0.9%, which moves the threat price by
+  under 0.006 nats/min.
+- Each agent uses its own S (ruling bq), as it already does for time. Full's
+  is the largest, since it also values information, so full pays slightly
+  more per minute of threat than goal-only.
+- `hazards.pricing = "flat"` restores the prices N4 to N6 flew with. The
+  recorded experiments ask for it by name (`config.release1_config`).
+
+**Messages between levels:**
+
 - **Encounter cost per region:** Gamma(a, b) over the encounter rate
   lambda. After n encounters in exposure time T, the posterior is
   Gamma(a + n, b + T). The expected avoidance cost for crossing a region for
   time t is E[lambda] t c_avoid = (a + n)/(b + T) * t * c_avoid. The mission
   level adds this to C_time-like terms on every plan that crosses the
   region.
+  **As built (cg; `tactical/link.py`, `sim/traffic.py`).** Regions are
+  those of sec. 5.3. c_avoid is the mean deviation and fuel of the encounters
+  met (prior: one encounter of 1 nat) plus the chance that an encounter ends
+  in a loss of separation (Beta, prior 5% worth 20 encounters) times the
+  price of one (ci). The term is `c_encounter`, in every plan
+  and, as for threats (am), in the value of cells beyond the horizon.
+  - *Down:* the path is the mission's current primitive flown ahead 60 s on the
+    belief, with its wind estimate; also the stake and the fuel price of the
+    last decision. It is frozen while the tactical level is engaged.
+  - *Engaging:* the tactical planner runs only when keeping to the path risks
+    at least 1% chance of losing separation. The mission level flies again
+    once that risk is gone and the aircraft is back within 300 m of the path.
+  - *Up:* an encounter counts at a track's third return. Tracks within 120 s of
+    each other are one meeting, which counts its largest number of tracks at
+    once, so an intruder lost and found is not counted twice (23 met, 24
+    counted in a 6.5 h pilot flight). Its bill is the deviation and fuel flown,
+    priced as the planner prices them, plus the price of a loss of separation
+    times the agent's own peak probability of being in one.
+  - *Left out:* jumps of the position estimate do not move the tracks with it,
+    and the bill has no price for lost time.
 - **Activation report:** location, cause, fuel used, and the navigation
   covariance after the dodge. These raise that region's Gamma posterior and
   lower its theta.
 - **Deviation allowance:** a function of fuel margin, tight below
-  `mission.fuel_reserve` * 2 and loose above.
+  `mission.fuel_reserve` * 2 and loose above. As built: all of it while the
+  fuel left after flying home is at least twice the reserve, shrinking in
+  proportion below that, to a quarter at least.
 
 ---
 
@@ -797,6 +985,38 @@ graduate-research entry.
 | bj | the tactical level decides every 1 to 2 s | 343 plans per decision over a 90-minute mission is far past N5's compute | It wakes only when an intruder is inside a range gate |
 | bk | separation losses over "the encounter set" | N5's lesson: a belief is worth little when its uncertainty is small next to the hazard | The encounter set is built where intent uncertainty is large next to the separation; the reason is stated in the pre-registration |
 
+### Ruled Dec 22 2026, on starting N8
+
+| # | Spec or model says | Problem | Ruling |
+|---|---|---|---|
+| bl | a traffic sensor of range and bearing | It measures no height, yet the tracker needs it: one of four intent modes is climb or descend, and separation has a vertical part | Add an elevation angle with the bearing's 1 deg noise. Not built yet |
+| bm | be: threats cost P(loss) x (A + S); am: cells inside a threat zone are charged the threat price | S is made of cell values that the price made from S lowers | Compute S once from cells charged at S = 0, then use it for every threat price (sec. 9, with the measured error). A root-finding version was built and dropped: it changed S by at most 0.9% |
+| bn | at least 50 seeds per primary cell | At 50, halving a 20% loss rate is detected in 32% of studies | 200 seeds for the encounter comparison (90%), 100 for the upward-link ablation (0.21 targets at 80% power). Reopened only if pilot timing puts the scored runs above 14 h on the laptop (8 h at first; raised by Daniel Dec 22 2026) (`hypotheses.md`, "N8. Statistics") |
+| bo | cutting the upward link must worsen "at least one mission metric" | Choosing among five independent metrics afterwards passes a useless link about 12% of the time | One primary metric, named now: targets detected. The rest are descriptive |
+| bp | nothing on whether the encounter set is hard enough | A set the baselines already survive tests nothing | Each baseline must lose separation in at least 10% of pilot seeds. The pilot never looks at the full agent |
+| bq | be: S is "the planner's stake" | Each agent has its own S, or all share one | Each agent's own, as time is already priced. The tactical agents fly under one mission planner and so share its S; between mission agents, full pays slightly more per minute of threat than goal-only |
+| br | tactical agents: full, rule-based, most-likely-intent | Full differs from most-likely-intent in two things, risk over all modes and the information gain, so a win cannot be credited to either | A fourth agent, no-information: full without the intent information gain, N5's goal-only one level down. Secondary; the spec tests are unchanged |
+| bs | nothing on how often keeping sight and turning away conflict | The information term can only matter where they do, so the encounter mix alone could decide whether it pays | Half the encounters force that choice, by generated geometry, fixed before any run; the two halves are also reported separately |
+| bt | cutting the upward link must worsen a mission metric | A link that never changes a decision gives a difference of 0 by construction, which would read as a link that does not help | On pilot seeds the two arms must fly different tracks in at least half the missions, or the test is reported as open. The pilot sees only whether tracks part |
+| bu | the full agent holds the intruder in view "until intent resolves" | No number for "resolves", nor for how often | Resolved: one mode's probability first reaches 0.9. Full keeps sight until then in at least 8 of 10 seeds; rule-based loses it before then in at least 8 of 10 |
+| bv | IMM mode probabilities match a brute-force enumeration; ruling i: "uses a tolerance" | The tolerance was never given a number | Mean error at most 0.05, largest at most 0.15 (test setup in `hypotheses.md`, "N8. Tracker test"). A failure is reported, not loosened |
+| bw | bv's test covers 8 returns | 8 s hardly separates the intents, so the test is weak | **Vetoed Dec 22 2026:** the 30 s test does not join the spec test. It was proposed after its result was seen, and "worst of 1,550" is harsh. The result (mean 0.012, largest 0.21) stays as a diagnostic. Instead, N8's planner is to be run on the tracker's belief and on the near-exact one, counting how often the chosen plan differs |
+| bx | bk and bs: intent uncertainty large, half forced | Neither said how it is built | **Accepted Dec 22 2026.** The encounter set of sec. 5.3. The first version (loss share 0.25 to 0.75) was made harder: doing nothing lost only 28 to 32%, too little room below it. Changed before any agent existed |
+| by | bi: density differs by region | No values | **Accepted Dec 22 2026, as a guess** ("a stab in the dark ... reasonable on intuition"); the pilot checks it. 3 x 3 regions, 3 busy at 12 encounters per hour flown, the rest at 1 |
+| bz | bx keeps only encounters that hang on intent | A win there says nothing about ordinary traffic, or about needless dodging | **Accepted Dec 22 2026.** A diagnostic set, seeds 0 to 99, without that rule: descriptive, no verdict, cannot change one |
+| ca | nine kinds of segment, not defined further | Repeated climbs would stack; "continue" is undefined off the path | **Accepted Dec 22 2026.** Sec. 7, *Plans* |
+| cb | deviation with an allowance; extra fuel | No units, and a 30 s horizon rewards borrowing height or speed | **Accepted Dec 22 2026.** Sec. 7, *Costs*. The allowance is fixed for now; its link to fuel margin (sec. 9) comes with the upward link |
+| cc | I(mode; returns), 64 samples per mode | Up to 30 returns per plan is too many to score exactly | **Accepted Dec 22 2026.** Sec. 7, *Information* |
+| cd | nothing on near ties, or on the rule's range | The planner chattered between equal plans | **Accepted Dec 22 2026, as guesses.** Sec. 7, *Choice* |
+| cf | a "keep it in view" fixture | No scene given | **Accepted Dec 22 2026, with its limit stated.** `experiments/n8_scene.py`. Passes bu, but does not show the information term at work (`hypotheses.md`, H8.7) |
+| cg | the messages of sec. 9 | What counts as an encounter, what it cost, and when the tactical level takes over are not defined | **Accepted Dec 22 2026.** Sec. 9, *As built* |
+| ch | bt: the two arms must fly different tracks in half the pilot missions | Actions are sampled, so any change in G can part the tracks: they parted in a pilot mission whose linked arm met no traffic | **Accepted Dec 22 2026, tightened.** Replaces bt: in at least half the pilot missions, at some decision after at least one intruder has been met, the mission level's most probable action differs from what it would be, on the same belief, with the prior's charge. And missions must meet enough traffic (`hypotheses.md`, H8.6) |
+| ci | cg: c_avoid is the mean bill of the encounters met | One loss of separation bills 35 nats. In pilot mission 1010 it came first, the mean rose to 12.6 nats everywhere, and the aircraft went home after 11 minutes | **Accepted Dec 22 2026.** Learn the chance of a loss apart from the cost of dodging (sec. 9) |
+| cj | by: 3 busy regions at 12 per hour, the pilot to check | 7 of 20 pilot missions met no intruder; median 2.5 | **Accepted Dec 22 2026.** 4 busy regions at 24 per hour. Pilot: a median of 10 met, 2 of 20 missions met none, gate ch passes at 85% |
+| ck | bx: one intruder per encounter; the spec allows 0 to 3 | Most-likely-intent loses only 6% on bx, under gate bp's 10% | **Ruled Dec 22 2026 (Daniel chose it over scoring without this comparison).** Two or three intruders at once (sec. 5.3). One try: if a baseline still loses under 10%, the scored set goes back to bx, H8.1 is scored, and H8.2 to H8.5 and the bet are reported as not testable here. **Passes: rule-based 32%, most-likely-intent 14%** |
+| cl | H8.5: information pays in the forced half and not in the free half | In ck's set 98 of 100 free seeds contain a forced companion | **Accepted Dec 22 2026.** H8.5 withdrawn before any scored run; the split by the first intruder's label is printed as a description. H8.4 still asks whether information pays |
+| cm | bo: one metric for the upward link, targets detected | A loss does not end a mission, so a link that prevents losses by avoiding busy regions could find fewer targets and score as a failure | **Ruled Dec 22 2026, before any scored run.** Two named metrics, targets detected and losses of separation per mission, each with a 97.5% interval. Either can pass the spec test; one up and one down is reported as a trade (`hypotheses.md`, H8.6) |
+
 Notes on be. S ran from 7.8 and 6.2 nats at takeoff to 0 before the return
 on two crossing missions (seeds 1001, 1002), so the price moves by about 15%
 over a mission; the level matters more than the scaling. Pricing on S alone
@@ -833,7 +1053,14 @@ Measurements behind be, bg and bh: `tools/n8_measurements.py`.
 | N4 scenes H4.1 to H4.6 | `test_n4_scenes.py` (scene), `experiments/n4_scenes.py` | see `milestone_notes.md` |
 | N5 sweeps: crossing family geometry, budget, cells, bootstrap (ruling ak) | `test_n5_sweep.py` | passing |
 | Goto guidance reaches a target inside its turning circle in still air, C equal to Python (ruling al) | `test_n4_planner.py` | passing |
-| N5, N8, N9 | per milestone | to come |
+| N8: scaled prices equal the flat ones at S = 0; each agent pays its own stake's price; one stake prices plans, V_togo and the shadow price; one-pass stake within 2% of the self-consistent one (rulings be, bm) | `test_n8_costs.py`, `tools/n8_mutants.py` | passing |
+| N8 spec test 1: IMM against enumeration, 8 returns (ruling bv). Also mixing moments, conversion, association, clear intents | `test_n8_imm.py`, `tools/n8_mutants.py` | passing (mean 0.0001, worst 0.004), but weak |
+| Diagnostic, not a test (bw vetoed): the IMM over 30 s | `PYTHONPATH=. python tests/test_n8_imm.py` | mean 0.012, worst 0.21 |
+| N8 traffic: dwell and flight of an intent; the outcome hangs on intent; forced labels against a flown turn and the sensor; rates by region; paired arms; tracks started, kept and dropped | `test_n8_traffic.py`, `tools/n8_mutants.py` | passing |
+| N8 spec test 2: information gain exactly 0 out of view or range. Also its bound and accuracy; risk by counting; no free lunch in fuel; agents differ only where they should; agents act on returns only | `test_n8_tactical.py`, `tools/n8_mutants.py` | passing |
+| N8 spec test 3: "keep it in view" (bu) | `experiments/n8_scene.py` | passing: full 10/10, rule-based 0/10. No-information and most-likely-intent also 10/10 |
+| N8 upward link: report against flight, charge against bill, the cut arm learns nothing, no traffic no change (rules set before the code) | `test_n8_link.py`, `tools/n8_mutants.py` | passing |
+| N9 and the rest of N8 | per milestone | to come |
 | N6: recording changes nothing; round trip; stream rates; sparse map equals the agent's; terms make G; reader refuses unknown versions | `test_n6_replay.py` | passing |
 | N6: recorded scenes are the registered flights; every button's frame meets its predicate and nearby frames do not; size | `test_n6_scenes.py` | passing |
 | N6 spec tests: every number traces to a field at the frame on show; buttons land; phone width | `test_n6_page.py` (needs Playwright), `web/check_replay.py` | passing |

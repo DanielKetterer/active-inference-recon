@@ -24,6 +24,7 @@ class Truth:
     psi_dot: float = 0.0
     V_dot: float = 0.0
     intruders: list = field(default_factory=list)   # [(id, pos3, vel3)] from N8
+    h: float = 0.0           # true height, on the intruders' datum (read by traffic only)
 
     @property
     def position(self):

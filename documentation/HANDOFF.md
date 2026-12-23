@@ -1,4 +1,4 @@
-# Handoff: start N8, the tactical level (Dec 21 2026)
+# Handoff: N8, the tactical level, under way (Dec 22 2026)
 
 Written so that a new conversation can start here. Earlier handoffs are in
 git history (`b546d11`, `039b6fd`, `e93104f`).
@@ -8,7 +8,7 @@ GPS-denied reconnaissance" (Dec 18 2026), a private Claude doc of Daniel's:
 https://claude.ai/artifact/L7iPUaob11u8kBNdKZxzN1. It is not in this
 repository, so open it (or ask Daniel for it) before starting a milestone;
 its N8 tests are copied into the checklist below. Every accepted departure
-from it is a lettered ruling, a to bk, in
+from it is a lettered ruling, a to cm, in
 [mathematical_model.md](mathematical_model.md) sec. 11. The spec wins unless
 a ruling says otherwise.
 
@@ -16,30 +16,34 @@ a ruling says otherwise.
 at https://danielketterer.github.io/recon/. Nothing is running and no branch
 is waiting. N5 found that at mission scale the planners beat the lawnmower
 safely, but valuing information and pricing risk under the covariance did not
-measurably help. No N8 code exists. Daniel has ruled on every N8 question
-put to him (rulings be to bk); one new one is open.
+measurably help. N8 is on branch `n8-tactical`. The shared cost table,
+the 3-DOF model with height, the simulated traffic, its tracker, the tactical planner, the four agents
+and the upward link are built. Rulings be to bz are made (bw a veto); ca to cm are accepted.
 
 ## Start here
 
-1. **Ask Daniel one question.** The spec's traffic sensor measures range and
-   bearing only, not height, but N8 tracks each intruder's height and one of
-   its four intent modes is climb or descend. Proposed: add an elevation
-   angle with 1 deg noise (about 52 m at 3 km). Details: model sec. 7. It
-   blocks steps 1 and 2 of the build order, nothing before them.
-2. **Branch `n8-tactical` from `main`.** Merge only when N8's five spec
+1. **Done: ruling bl, Dec 22.** The traffic sensor also measures an elevation
+   angle with 1 deg noise (model sec. 7). Not built yet; it belongs to step
+   1 of the build order.
+2. **Done: branch `n8-tactical` from `main`.** Merge only when N8's five spec
    tests are answered.
-3. **First commit: the shared cost table** (ruling be), in `config.py` and
-   model sec. 9, with its switch. Set `tactical.climb_step` to 200 m (ruling
-   bh; config still says 150). With the switch on "flat",
-   `tools/same_mission.py` against `main` must report IDENTICAL; extend the
-   tool to set it. The default becomes the scaled price, so default missions
-   will differ from N5's, and that is expected.
+3. **Done: the shared cost table** (rulings be, bm), in `config.py` and model
+   sec. 9, with its switch; `tactical.climb_step` is 200 m (bh). With the
+   switch on "flat", `tools/same_mission.py --prices flat` against `main`
+   reports IDENTICAL for all three agents. The default is the scaled price,
+   so default missions differ from N5's, as expected. The recorded N4 to N6
+   runners are pinned to flat (`config.release1_config`). Do not run a new
+   comparison through them.
 4. **Do not re-record the page's scenes.** They are release 1's record,
    stamped with the code that flew them.
-5. **Second: the 3-DOF model with height** (ruling bg), with its test against
-   the 6-DOF model. Targets are measured in model sec. 3.5.
+5. **Done: the 3-DOF model with height** (ruling bg). See
+   `aircraft/guidance_height.py`, `tests/test_n8_height.py` and model sec. 3.5
+   for the comparison with the 6-DOF model at both masses.
 6. **Then pre-register N8's hypotheses** (H8.x) before any comparison run,
-   and follow the build order in "Now: N8".
+   and follow the build order in "Now: N8". The statistics section is at the
+   end of `hypotheses.md` and is fixed (rulings bn to bp, br, bs). H8.1 to H8.7 are
+   after it, **accepted by Daniel on Dec 22 2026** and fixed (H8.5
+   withdrawn, cl; H8.6 on two metrics, cm).
 
 For a Claude session in the cloud: attach the repository with push access,
 then clone. Branches and `main` push from there; tags do not (they went
@@ -87,7 +91,7 @@ milestone is checked against the spec's own tests before it is called done.
 | N6 viewer and page | **done, released Dec 21** | three spec tests pass; N5 results on the page; rulings ay to bd accepted; `danielketterer.github.io/recon/` |
 | N6b play mode | **retired** | not in the spec; in the commit tagged `n6-exploratory` |
 | N7 6-DOF dynamics | **done, merged Dec 20 (PR #2)** | rulings an to ax; mission behaviour unchanged (same mission flown on both commits: identical) |
-| N8 tactical level | **next** | rulings be to bk made; no code yet; one question open (sensor height) |
+| N8 tactical level | **under way** (branch `n8-tactical`) | Shared cost table, 3-DOF flight with height, traffic, tracker, tactical planner, agents and upward link built; the pilot passes both gates; hypotheses accepted Dec 22; the scored runs come next, on the laptop |
 | N9 reflex level | not started | spec definition below |
 
 ## Spec acceptance checklist
@@ -162,11 +166,13 @@ away (spec rule 8).
 - Each test catches a deliberate defect: `tools/n7_mutants.py` (11 of 11)
 
 ### N8 (next; the spec's wording)
-- [open] IMM mode probabilities match a brute-force mode-sequence
-  enumeration on short synthetic tracks (tolerance: ruling i)
-- [open] Intent information gain is zero for plans that put the intruder
+- [pass; weak at 8 returns, see the 30 s diagnostic] IMM mode
+  probabilities match a brute-force mode-sequence enumeration on short
+  synthetic tracks (rulings i, bv): mean 0.0001, worst 0.004. On 30 s tracks
+  the mean passes (0.012) and the worst does not (0.21)
+- [pass] Intent information gain is zero for plans that put the intruder
   outside the field of regard
-- [open] Fixture "keep it in view": the full agent holds the intruder in
+- [pass, but no-information passes too] Fixture "keep it in view": the full agent holds the intruder in
   view until intent resolves; the rule-based agent turns away blind
 - [open] Separation losses are lower than both tactical baselines over the
   encounter set, with confidence intervals
@@ -300,15 +306,14 @@ Pre-register N8's hypotheses so that a null is as reportable as a success.
 
 ### To settle while building (mine to propose, Daniel's to rule)
 
-- **Whose stake S?** Each agent has its own (sec. 6), so full would price
-  hazards a little higher than goal-only. Either keep that, as time already
-  works, or give all agents one S so that comparisons isolate the belief.
+- **Whose stake S? Ruled (bq):** each agent's own. The tactical agents share
+  one mission planner, so N8's encounter comparison is not affected.
 - **The range gate.** Head on at cruise, two aircraft close at about 206
   m/s: 30 s of plan plus 2 km of separation is about 8 km, against a 10 km
   sensor. The gate may turn out to be "has a track". Measure the cost per
   decision on the laptop first.
-- **Climbs do not stack.** Three 200 m climbs in a row fall below the minimum
-  airspeed (model sec. 3.5). The plan tree must not offer them.
+- **Climbs do not stack.** Carry `HeightState` across segments. Discard a
+  branch on `InfeasibleFlight` before scoring it (model sec. 3.5).
 
 ### Before the comparison
 
@@ -321,30 +326,35 @@ Pre-register N8's hypotheses so that a null is as reportable as a success.
 
 ### Build order
 
-1. **Traffic truth:** intruders with Markov intent over four modes
-   (constant velocity, turn left, turn right, climb or descend), with a
-   minimum dwell (model sec. 5.3), 0 to 3 of them. The traffic sensor of
-   ruling bf.
-2. **One IMM per intruder**, gated nearest-neighbour association.
-   **Spec test:** the IMM against brute-force enumeration of mode
-   sequences on short horizons, within the tolerance of ruling i.
-3. **Tactical EFE** over 3-segment plans (model sec. 7): P(loss of
-   separation) from predictive samples with common random numbers, path
-   deviation against an allowance set by fuel margin (sec. 9), extra fuel,
-   and the intent information gain from 64 fixed samples per mode.
-   **Spec test:** the intent information gain is exactly 0 when a plan
-   puts the intruder outside the field of regard or out of range.
-4. **The two baselines:** rule-based (a fixed turn-away at a fixed range) and
-   most-likely-intent (plans against the IMM's most probable mode only,
-   the tactical analogue of CE).
-5. **The upward link:** each encounter updates the region's Gamma(a, b)
-   posterior, and the mission level adds the expected avoidance cost to
-   every plan that crosses the region. **Consistency test** from the
-   shared table.
-6. **The "keep it in view" fixture** (spec test): an intruder whose intent
+1. **Done: traffic truth, sensor elevation, encounter set, traffic by region**
+   (`world/traffic.py`, `sensors/traffic.py`; rulings bx, by).
+   `TrafficField` is not wired into `fly_mission` yet: that is step 5.
+2. **Done: one IMM per intruder** with association, starting and dropping
+   (`estimation/traffic_imm.py`, `Tracks`). A straight intruder's intent
+   almost never reaches 0.9 (model sec. 5.3), so the ruling bu scene needs a
+   turning one.
+3. **Done: tactical EFE** (`tactical/planner.py`; model sec. 7; rulings ca to
+   cd) and **the four agents** (`tactical/agent.py`), flown by
+   `sim/encounter.py`. The check owed in place of bw is done.
+4. **Speed.** Measured on the cloud machine: a tactical decision takes 0.4 to
+   0.9 s, on one intruder. On the final set and traffic, the pilot's timing gives
+   about 42 core-hours for the scored runs, 10.4 hours on 4 processes;
+   ruling bn's limit is 14. The laptop itself is not timed yet.
+5. **Done: the upward link** (`tactical/link.py`, `sim/traffic.py`; ruling
+   cg), with the consistency test and the switch that cuts it
+   (`MissionTraffic(..., link=False)`).
+6. **Done: the "keep it in view" fixture** (`experiments/n8_scene.py`;
+   ruling cf). As asked for: an intruder whose intent
    is ambiguous, where the full tactical agent turns to keep it inside the
    field of regard until its intent resolves, and the baselines do not.
-7. **The comparison** (spec tests, pre-registered): losses of separation
+7. **Done: the pilot passes both gates** (`hypotheses.md`, "N8. Pilot log"),
+   on two or three intruders at once (ck) and busier regions (cj).
+   The scored runs and their scoring are written and tested
+   (`experiments/n8_compare.py`; `run`, `status`, `score`). Daniel accepted
+   the final hypotheses, so the scored runs may fly, on his laptop, from the
+   frozen branch `n8-tactical`. Other work goes on `n8-replay` until every
+   run is in, so that a resumed run never mixes two versions of the code.
+   As asked for: the comparison (spec tests, pre-registered): losses of separation
    below both baselines, paired by seed, with bootstrap intervals; and the
    upward-link ablation (cut the link) worsening a mission metric.
 8. **The replay:** fill the `tactical` stream (schema 1.0 already defines
@@ -459,13 +469,20 @@ python -m pytest -q -m "not slow"
 | N7 demo figure | `python -m demos.demo_n7` | about 30 s |
 | N8 measurements | `python ../tools/n8_measurements.py climb` (or `stake`) | seconds (minutes) |
 | N7 mutants | `python ../tools/n7_mutants.py` | about 1 min |
+| N8 tracker, all numbers | `PYTHONPATH=. python tests/test_n8_imm.py` | about 1 min |
+| N8 traffic figure and numbers | `python -m demos.demo_n8_traffic` | seconds |
+| N8 scene, scored once Dec 22 | `python -m experiments.n8_scene` | 8 min |
+| N8 tracker against near-exact, decisions | `python ../tools/n8_belief_check.py` | 3 min |
+| N8 seed counts | `python ../tools/n8_power.py` | seconds |
+| N8 mutants | `python ../tools/n8_mutants.py` | about 2 min |
 | N5 page results | `python -m experiments.n5_results` | seconds |
 | N6 page | `python -m demos.demo_n6 --serve` (writes `out/n6/`) | seconds |
 | N6 page tests | `python ../web/check_replay.py` (needs Playwright) | about 3 min |
 | N6 mutants | `python ../tools/n6_mutants.py` | about 10 min |
-| Same mission, two checkouts | `python ../tools/same_mission.py <other checkout> ..` | about 5 min |
+| Same mission, two checkouts | `python ../tools/same_mission.py --prices flat <other checkout> ..` | about 5 min |
 
-Reproducing earlier stages: `time_cost="constant"` and `commit_bonus=0`
+Reproducing earlier stages: `hazards.pricing="flat"` (or `release1_config()`)
+restores release 1's hazard prices, and everything below assumes it. `time_cost="constant"` and `commit_bonus=0`
 reproduce N4's decisions exactly; `detect_new_only=False`,
 `timeliness_mode="rate"`, `togo_charges_sweep=False` and
 `return_forfeit=False` restore earlier N5 behaviours one at a time.

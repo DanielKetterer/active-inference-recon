@@ -22,6 +22,7 @@ base_fly = N.fly_mission
 LAST = {}
 def cfg_with():
     c = Config()
+    if hasattr(c, "hazards"): c.hazards.pricing = "flat"      # recorded before ruling be
     return dataclasses.replace(c, mission=dataclasses.replace(c.mission, **over)) if over else c
 def fly(sc, **kw):
     kw["cfg"] = cfg_with()

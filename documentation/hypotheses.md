@@ -914,3 +914,463 @@ test file now follows the current planner: H4.5's prediction holds there
 (1/10), so its strict xfail was removed with this history in the
 docstring; H4.6 stays a strict xfail at 3/10.
 
+
+---
+
+## N8. Statistics (fixed Dec 22 2026, before any N8 comparison code or run)
+
+**Ruled** (model sec. 11): the seed counts, 200 and 100 (bn); the ablation's
+one metric (bo); the pilot gate (bp). The margins stand as drafted, 10 points
+and 0.25 targets: Daniel declined a rule that would have moved to 850 seeds
+and a 5-point margin if pilot timing allowed.
+
+How N8's comparisons will be scored. Written before any N8 comparison code or
+run exists. The hypotheses themselves (H8.x), the encounter set and the
+traffic densities are a separate section, still to be written, and must also
+be committed before any run. Seed counts and error rates below come from
+`tools/n8_power.py`, which simulates paired outcomes and flies nothing.
+
+### What changes from H5.9, and why
+
+| | H5.9 | N8 | Why |
+|---|---|---|---|
+| Seeds, encounter comparison | 50 | **200** (ruled) | At 50, halving a 20% loss rate is detected in 32% of studies; at 200, in 90% |
+| Seeds, upward-link ablation | (50) | **100** (ruled) | Detects 0.21 targets per mission with 80% power (0.23 at cm's 97.5%), against a median of 2 |
+| No seed differs between agents | interval [0, 0] | **exact bound** | [0, 0] claims certainty the data do not have |
+| Verdicts | three | **four, with "null shown"** | A null needs its own test to be as reportable as a success |
+
+**Seeds (ruled, bn).** 0 to 199 for the encounter comparison, 0 to 99 for the
+ablation. Daniel weighed 100 and 50 and kept the larger counts for their
+power. Pilot runs are timed. If the timing puts the scored runs above 14 hours
+on the laptop (4 processes; 8 at first, raised by Daniel before any scored run), Daniel decides the counts again before anything
+is scored, from run time alone.
+
+### Unit, pairing and outcome
+
+- **The unit is the seed.** All agents fly the same seeds. If a seed holds
+  several encounters they are reduced to one number per seed, and the
+  bootstrap resamples seeds, never encounters.
+- **Primary outcome, encounter comparison:** did the seed contain a loss of
+  separation (horizontal < 2 km and vertical < 150 m at the same instant),
+  yes or no, from the true states.
+- **Every seed counts.** A run that crashes is fixed and re-flown for all
+  agents. No seed is dropped after its outcome is known.
+
+### Interval and verdicts
+
+Paired differences by seed, mean, percentile bootstrap 95% interval, 10,000
+resamples, bootstrap seed 0 (`n5_sweep.boot_ci`, as in H5.9). The margin is
+the smallest difference worth caring about, fixed here: **10 percentage
+points** of loss rate, **0.25 targets** per mission.
+
+| Verdict | Rule |
+|---|---|
+| Supported | the interval excludes 0 in the predicted direction |
+| Not supported: opposite | the interval excludes 0 the other way |
+| Not supported: null shown | the interval contains 0 and lies inside +/- the margin |
+| Inconclusive | anything else |
+
+- A supported difference smaller than the margin is reported as supported
+  **and** as smaller than the margin.
+- H5.9 also called a result "not supported" when the point estimate had the
+  wrong sign. That is dropped: a true null has the wrong sign half the time.
+- **If no seed differs,** the bootstrap returns [0, 0]. Report instead the
+  exact 95% bound on the share of seeds that could differ, 1 - 0.025^(1/n):
+  7.1% at 50 seeds, 3.6% at 100, 1.8% at 200. "Null shown" then requires
+  that bound to be inside the margin.
+
+### Several comparisons
+
+- **The encounter test needs both baselines.** The spec asks for fewer losses
+  than rule-based and than most-likely-intent. The claim is supported only if
+  both comparisons are. Requiring both needs no correction. Each is also
+  reported on its own.
+- **The upward-link test gets one named metric.** The spec says cutting the
+  link must worsen "at least one mission metric". With five independent
+  metrics to choose from, a link that does nothing would pass about 12% of
+  the time. Primary: **targets detected** (bo; *since cm, before any scored run,
+  losses of separation as well, each at 97.5%, see H8.6*). Fuel margin looks natural
+  but is a poor choice: agents spend fuel down to the reserve whatever
+  happens (median margin 0.6 kg in H5.9), so a cost shows up as less
+  searching. Every other metric is descriptive.
+- Per-density results, and per-geometry results other than the two halves
+  below, are descriptive. The primary result pools the whole encounter set.
+- **Half the encounters force the choice (ruling bs).** In a forced encounter,
+  turning away from the intruder loses sight of it; in a free one, it stays in
+  view either way. Even seeds are forced and odd seeds free, 100 of each. The
+  label comes from the geometry the encounter is generated with, before any
+  agent flies it, and never from what an agent did. The exact test for
+  "forced" is in model sec. 5.3 (bx).
+- **The two halves** (*descriptive only since cl, see H8.5 below*) **are reported separately, as secondary results,** for the
+  risk part and the information part. The information term is expected to pay
+  in the forced half if it pays anywhere. In the free half it has little to
+  change, so a null there is expected and is not evidence against it. Pooled
+  bootstraps resample within each half, so the split stays 100 and 100.
+- Each half has 100 seeds, so halving a 20% loss rate shows up in 60% of
+  studies there, against 90% pooled. "Inconclusive" in one half is weak
+  evidence either way.
+
+- **A fourth agent splits the win in two (ruling br, secondary).**
+  "No-information" is full without the intent information gain; risk is still
+  computed over all modes. Each step then changes one thing:
+
+      most-likely-intent -> no-information     what risk over all modes buys
+      no-information     -> full               what the information term buys
+
+  The two parts add up to full's whole advantage over most-likely-intent.
+  Each gets its own interval and verdict by the rules above. They are
+  secondary: they cannot make either spec test pass or fail. A win over
+  most-likely-intent is credited to the information term only if the second
+  part is itself supported.
+
+### Gate: is the question being asked at all?
+
+(Ruling bp.) On pilot seeds (1000 and up, never scored), each baseline must lose
+separation in at least 10% of seeds. Below that there is too little to
+improve on. The pilot reports the baselines only. The full agent's losses are
+not looked at until the scored run, so the encounter set cannot be tuned
+toward it. A set that fails the gate may be changed, and each change is
+recorded here before the scored run.
+
+### No peeking
+
+Score once, when every seed is complete. No seeds are added because an
+interval came close. A run stopped for a defect is archived and not scored;
+the defect is described here, and the rerun is complete, on the same seeds.
+
+### Descriptive, always reported
+
+Medians and the worst decile, per agent, of: smallest separation in the seed,
+path deviation, extra fuel. For the ablation: confirmed cells (true and
+false), threat dwell, fuel margin, failures.
+
+### What this design can and cannot see
+
+Share of studies that come out "supported" when the true loss rates are:
+
+| Baseline, full | 50 seeds | 100 | 200 | 400 |
+|---|---|---|---|---|
+| 5%, 2% | 0.09 | 0.25 | 0.45 | 0.77 |
+| 10%, 5% | 0.18 | 0.32 | 0.59 | 0.90 |
+| 20%, 10% | 0.32 | 0.60 | 0.90 | 1.00 |
+| 20%, 15% | 0.11 | 0.16 | 0.33 | 0.60 |
+| 40%, 30% | 0.20 | 0.35 | 0.60 | 0.89 |
+
+- These are per baseline. Passing both is less likely than passing either.
+- They assume half of full's losses fall on seeds the baseline also loses.
+  More overlap raises the power, less lowers it.
+- With no true difference, false "supported" results stay near or below the
+  nominal 2.5% in every case simulated.
+- With no true difference, 200 seeds show the null at the 10-point margin in
+  98% of studies when the loss rate is 10%, and in 71% when it is 20%. At a
+  5-point margin those fall to 17% and 0%, which is why the margin is 10.
+- The ablation's figure uses the paired standard deviation of targets between
+  planners in H5.9 (median 0.76 over 12 cells). The ablation's own could
+  differ. At about 200 s a mission, 100 seeds and two arms are about 11
+  core-hours.
+
+### A consequence for H5.9a (reported, not re-scored)
+
+H5.9a's interval was [0.00, 0.00] because no CE mission failed at 0 or at
+25 m/s in 50 seeds. By the rule above, up to 7.1% of seeds could still differ.
+The verdict (not supported) stands. The interval overstates how sure it is.
+
+---
+
+## N8. Expectations (Dec 22 2026, before any N8 comparison code or run)
+
+Stated so they can be wrong. These are not the hypotheses: H8.x, the
+encounter set and the densities are still to be written.
+
+**Daniel, on full against most-likely-intent:** "Full agent to moderately beat
+it honestly. At this level of complexity and choice free energy should win id
+think."
+
+**Claude, on the same comparison:** a smaller win than that, with
+"inconclusive" the likeliest single verdict at 200 seeds. For a win:
+uncertainty about intent is large next to the separation (ruling bk), and a
+plan that is safe against the likeliest mode can be unsafe against the
+second. Against: the tactical level decides again every 1.5 s, so the
+baseline corrects a wrong guess soon after the tracker does. Complexity alone
+is not a reason. N5's planner chose among up to 2,197 plans and its belief
+still bought nothing measurable.
+
+**Open, for H8.x:** the two agents differ in two things at once, risk computed
+over all modes and the intent information gain. A win over
+most-likely-intent does not say which one earned it. (Settled the same day by
+ruling br, the no-information agent.)
+
+**Seen while building, before any scored comparison (Dec 22 2026).** The
+information term adds up what a plan learns and does not care when (model sec.
+7), and it kept nothing in view that no-information lost in 9 hand-made
+scenes. This favours Claude's side of the bet below. Neither bet was changed.
+
+**Which part does the work? Two bets, before any run.** Daniel: information.
+Claude: risk. The bet is scored on the information part minus the risk part,
+paired by seed, with the same interval. If that interval contains 0, nobody
+wins. For Daniel's side: the planner does not predict that its beliefs will
+sharpen, so the risk term cannot see that looking makes later choices safer,
+and the information term is the only thing in G that rewards keeping the
+intruder in view. For Claude's: N5's information terms did not pay, and most
+encounters may keep the intruder in view whatever is chosen, which leaves the
+term nothing to change.
+
+---
+
+## N8. Hypotheses H8.1 to H8.7 (ACCEPTED by Daniel, Dec 22 2026, before any scored run)
+
+Final wording, after the pilot: both gates pass. **Fixed: Daniel accepted it on
+Dec 22 2026, with H8.6 on two metrics (cm) and H8.5 withdrawn (cl).** No scored
+encounter or mission had been flown. Intervals, verdicts, margins and the no-peeking rule
+are those of "N8. Statistics".
+
+**Agents:** rule-based, most-likely-intent (MLI), no-information, full.
+**Loss** means a loss of separation somewhere in the seed, yes or no. Every
+difference is written so that positive is the predicted direction.
+
+| # | Status | Difference, paired by seed | Seeds | Prediction |
+|---|---|---|---|---|
+| H8.1 | spec, primary | loss: rule-based - full | 200 | positive |
+| H8.2 | spec, primary | loss: MLI - full | 200 | positive |
+| H8.3 | secondary | loss: MLI - no-information (the risk part) | 200 | positive |
+| H8.4 | secondary | loss: no-information - full (the information part) | 200 | positive |
+| H8.5 | **withdrawn before any scored run (cl)** | H8.4 in the forced half; the same in the free half | | see below |
+| H8.6 | spec, primary | targets detected: link on - link cut; losses of separation: link cut - link on (cm) | 100 | either positive |
+| H8.7 | spec, fixture | "keep it in view" | 10 | see below |
+
+### Encounter comparison (H8.1 to H8.4)
+
+- **Encounter set (bx and ck; model sec. 5.3):** `world.traffic.encounter_group`,
+  seeds 0 to 199, two or three intruders, 120 s. Intent uncertainty is large
+  next to the separation (bk) because of the five futures each intruder can
+  hold, between 0.375 and 0.625 would lose separation if the aircraft held
+  course, and the tracker's top intent averages only 0.76 after 30 s. The
+  forced or free label is the first intruder's.
+- **What was seen before fixing it:** the aircraft holding course, which loses
+  separation in 49% of one-intruder encounters and 82% of ck's; and the
+  pilot's losses for the two baselines, on other seeds. The full and
+  no-information agents' losses on ck have not been looked at.
+- **Ordinary set (bz), diagnostic:** seeds 0 to 99 of
+  `encounter(seed, ordinary=True)`, all four agents. Reported with intervals:
+  losses, path deviation and extra fuel, and deviation in the encounters
+  where no intent would have lost separation. No verdict is drawn from it and
+  it changes none. It says whether a win in the main set carries over, and
+  whether it is paid for with needless dodging in ordinary traffic.
+- **Gate (bp):** each baseline loses separation in at least 10% of pilot
+  seeds. The baselines are rule-based and MLI. **Passed on ck: 32% and 14%.**
+- **What H8.2 can find.** If MLI loses about 14%, a win needs full to lose
+  about half as many. A smaller win will most likely come out inconclusive.
+- **The spec's test passes** only if H8.1 and H8.2 are both supported.
+- H8.3 and H8.4 add up to H8.2's difference. If H8.2 is supported and neither
+  part is, the win is real and its source is unknown, and is reported so.
+- **H8.5 is withdrawn (cl, before any scored run).** It was written for
+  one intruder per encounter: information should pay where the choice is
+  forced, and do nothing where it is not. In ck's set 98 of the 100 seeds
+  labelled free contain a forced companion, so the free half no longer asks
+  that. Found by counting labels, with no agent flown. The set is not
+  changed after passing its gate. The one-intruder set cannot carry H8.5
+  either: most-likely-intent loses only 4% of its forced encounters, too few
+  to find a win in. The split by the first intruder's label is still printed,
+  as a description with no verdict.
+- **The bet (br)** is H8.4's difference minus H8.3's, on all 200 seeds. It is
+  scored and reported, and is not a hypothesis.
+
+**No win without its price.** An agent that flees every encounter loses no
+separation and is useless. So each verdict on H8.1 to H8.4 is printed with
+the paired differences in path deviation and extra fuel beside it, with
+intervals. They do not change the verdict. A win that costs more deviation or
+fuel, interval excluding 0, is described as bought.
+
+### Upward link (H8.6)
+
+- Full agent in both arms. In the cut arm the mission level never receives
+  encounter costs and keeps its prior.
+- **Traffic densities by region (bi, cj):** 4 of 9 regions, drawn by
+  seed, have 24 encounters per hour flown there; the others have 1.
+- **Gate (ch, in place of bt):** on pilot seeds, in at least half the missions,
+  at some decision after at least one intruder has been met, the mission
+  level's most probable action differs from what it would be on the same
+  belief with the prior's charge. Both are scored inside one flight, so
+  chance in the choice of action plays no part. The pilot reports only this
+  and the number of intruders met, never targets or any other outcome.
+- **Missions (ch):** N5's base cell (20 km zone, 20 m/s, 20% dropout),
+  about 70 minutes each.
+- **Settled by the pilot.** Gate bt was too easy and ch replaced it. Traffic by
+  region was too thin at 12 per hour and is now 24 (cj). At that rate the
+  gate passes, at 85% of 20 missions. The link reaching decisions is not
+  yet the link improving them, which is what H8.6 asks.
+- **Two named metrics (cm, in place of bo's one).** Targets detected, and losses
+  of separation per mission: the number of intruders with which separation
+  was lost, from the true states. A loss does not end a mission, so it costs
+  no targets, and a link that steers around busy regions could prevent
+  losses and still find fewer targets. Targets alone would call that a
+  failure. Found while explaining H8.6 to Daniel, before any scored run.
+- **Scoring.** Each metric gets a 97.5% interval, so the two together keep the
+  5% error rate (Bonferroni). Verdicts are the four of "N8. Statistics", with
+  margins 0.25 targets and 0.10 losses per mission. The margin decides
+  between "null shown" and "inconclusive", never "supported". If no seed
+  differs, the bound is 1 - 0.0125^(1/n), 4.3% at 100 seeds.
+- **The spec's test passes** if either metric is supported. If one is supported
+  and the other is opposite, it passes and is reported as a trade.
+- **What was known when this was chosen:** one loss by the full agent in pilot
+  mission 1010, seen by accident. How often it loses separation in missions
+  is unknown; if rarely, the losses metric cannot settle anything.
+- If the gate fails, H8.6 is reported as not testing its question, and the
+  spec test as open, not failed.
+
+### Fixture "keep it in view" (H8.7)
+
+- One fixed scene (cf; `experiments/n8_scene.py`), 10 seeds changing only sensor noise and
+  turbulence, scored by count as in N4.
+- **Prediction (bu):** in at least 8 of 10, full keeps the intruder
+  inside the field of regard until its intent resolves, meaning the first
+  time one mode's probability reaches 0.9. In at least 8 of 10, rule-based
+  loses sight of it before then.
+- No-information flies the same scene, reported beside them. If it holds the
+  intruder in view as often as full does, the scene does not show the
+  information term at work, and the page must not say it does.
+- The scene is not tuned after a scored run (spec rule 8).
+- **Result (Dec 22 2026, seeds 0 to 9, scored once): passes.** Kept in view
+  until resolved: full 10/10, rule-based 0/10 (it lost sight first in all 10).
+  **No-information 10/10 and most-likely-intent 10/10 as well.** So the scene
+  shows a model-based agent against a blind rule. It does not show the
+  information term at work, and the page must not say it does.
+- How the scene was chosen: on noise seeds 100 to 102, from 11 candidates. In
+  none of the 9 tried with the final planner did full keep in view an intruder
+  that no-information lost. In one it was the other way round.
+
+### What each outcome would mean
+
+| Result | What may be claimed |
+|---|---|
+| H8.1, H8.2 and H8.4 supported | belief-aware planning prevents losses, and looking is part of why |
+| H8.1 and H8.2 supported, H8.4 null shown | risk over all intents does the work; the information term adds less than the margin |
+| H8.1 supported, H8.2 null shown | a model beats a fixed rule, and doubting the likeliest intent adds less than the margin |
+| H8.1 or H8.2 opposite | the full agent is worse than a simpler one; reported first, not last |
+| Any inconclusive | the difference is unresolved at these seeds, never "no effect" |
+
+---
+
+## N8. Tracker test (ruling bv, Dec 22 2026, written before any tracker code)
+
+- **Exact answer.** Given a mode sequence the model is linear and Gaussian, so
+  one Kalman filter per sequence, weighted by its likelihood and its Markov
+  probability, gives the exact intent probabilities. All 4^k sequences are
+  kept at return k.
+- **Tracks.** 50, seed 0, 8 returns each, 1 s apart (65,536 sequences at the
+  end). Drawn from the tracker's own model: starting mode uniform over the
+  four, switches from its transition matrix, start 2 to 6 km away at any
+  bearing. So the test measures the IMM's merging, not whether its model fits
+  real traffic.
+- **Error at one return:** the largest of the four intents' absolute errors.
+- **Pass:** the mean over all tracks and returns is at most 0.05, and the
+  largest is at most 0.15.
+- **Reported, not scored:** the same with switches four times as frequent,
+  where merging should hurt more.
+
+### Result, N8 tracker test (Dec 22 2026; `python/tests/test_n8_imm.py`)
+
+- **Passes as registered:** mean error 0.0001 (limit 0.05), largest 0.0038
+  (limit 0.15). With switches four times as frequent, 0.0003 and 0.0048.
+- **The registered test is weak, and the pass means little.** After 8 returns
+  the exact answer's top intent averages 0.35, where 0.25 is a blind guess,
+  so there is almost nothing to get wrong. Three of four deliberate defects
+  pass it too: no mixing, dropped spread, ignored switching. Only swapping
+  left and right fails. Unit tests now catch all four.
+- **On 30 s tracks (31 returns, 50 tracks, not registered) the mean passes and
+  the largest does not:** 0.012 and 0.21. Errors pass 0.15 at 3 of 1,550
+  returns, on 3 tracks. 4^31 sequences cannot be enumerated, so the reference
+  merges only sequences that agree on their last 6 modes. Two depths of it
+  agree to 0.03, which does not change the outcome. The top intent averages
+  0.71 at the end.
+- **Consequence for ruling bu.** Turns reach 0.9 in 13 to 18 s; a straight
+  intruder almost never does (model sec. 5.3). The "keep it in view" scene
+  needs a turning intruder, or "resolved" never happens.
+- **bw, vetoed:** the 30 s test does not join the registered one; its result
+  above stays as a diagnostic. In its place, a check on what matters: how
+  often the planner picks a different plan on the tracker's belief than on
+  the near-exact one.
+
+---
+
+## N8. Consistency test of the upward link (proposed cg, Dec 22 2026, written before the link's code)
+
+What the tactical level reports upward must be what was flown, and what the
+mission level charges must be what it expects to be billed.
+
+- **Report against flight.** Recompute each engagement's cost from the true
+  states with the shared table. The report, made from beliefs, must agree
+  within 10% or 0.1 nats, whichever is larger, except for the part that prices
+  a loss of separation: the agent reports its own probability of a loss, and
+  the truth is yes or no.
+- **Charge against bill.** With traffic drawn from the mission level's own
+  prior, the average charge for crossing a region equals the average cost
+  then incurred there, within 3 standard errors.
+- **The cut arm learns nothing.** Its belief is the prior at the end of the
+  mission, bit for bit.
+- **No traffic, no change.** With the link in place and no encounters, a mission
+  is flown exactly as before N8's link existed. *Corrected before the test was
+  run:* also with nothing charged for expected traffic. The prior itself
+  charges a little per minute flown, so the rule as first written could not
+  hold.
+
+**Result (Dec 22 2026): all four pass** (`python/tests/test_n8_link.py`).
+
+---
+
+## N8. Pilot log (seeds 1000 and up, never scored)
+
+Every change made to a set that failed a gate is recorded here (ruling bp).
+`python/experiments/n8_pilot.py`, rows in `documentation/results/n8_pilot.jsonl`.
+
+**Gate bp, encounter set (Dec 22 2026, 50 pilot seeds, baselines only). Fails.**
+
+| Encounter set | Rule-based loses | Most-likely-intent loses | Gate (10% each) |
+|---|---|---|---|
+| bx, as accepted (20 s before any loss) | 20% | **6%** | fails |
+| tried: 12 s before any loss, closest at 15 to 45 s | 34% | **4%** | fails |
+
+- Less warning made the rule worse and most-likely-intent no worse. Reading: an
+  agent that decides again every 1.5 s and clears an intruder by climbing in 9
+  s barely needs to doubt its likeliest guess. Its few losses leave the full
+  agent almost nothing to win: from 6% to 2% would be found in fewer than half
+  of studies at 200 seeds.
+- The set is back at bx. No third variant was tried: searching for a set on
+  which a baseline fails is a choice for Daniel, made before it is flown.
+
+**Gate ch, the link (20 pilot missions, traffic as in by). Fails.** The link
+changed the top choice after a meeting in 25% of missions (gate: 50%), 20 of
+593 decisions. Seven missions met no intruder. Two changes follow, both
+proposed: ci (how the cost of an encounter is learned) and cj (more traffic).
+Not flown again yet.
+
+**Seen by accident.** Tracing why mission 1010 went home early showed one loss
+of separation by the full agent in that mission. The pilot is not meant to
+show its losses. It is one event on an unscored seed and no choice above
+rests on how often it happens.
+
+**Gate bp, second set (ruling ck), defined before it is flown.** Two or three
+intruders at once (model sec. 5.3), 50 pilot seeds, the same two baselines, one
+try. If either loses separation in under 10%, the scored set goes back to bx,
+H8.1 is scored on it, and H8.2 to H8.5 and the bet are reported as not
+testable here, with this log as the reason.
+
+*Result (Dec 22 2026): passes.* Rule-based loses separation in 32% of 50 pilot
+encounters, most-likely-intent in 14% (forced 20%, free 8%). The second is 7
+of 50, so its true rate could be anywhere from about 6 to 27%: the gate is
+passed, not with room to spare. Ruling ck's set is the scored one.
+
+**Gate ch, second pilot (rulings ci and cj). Passes.** The link changed the top
+choice after a meeting in 85% of 20 missions, 75 of 674 decisions. Missions
+met a median of 10 intruders (0 to 16); two met none.
+
+**Timing (3 pilot seeds, two at a time on the cloud machine).** Mean seconds a
+run: full 84, no-information 17, most-likely-intent 18, rule-based under 1; a
+mission 590 linked and 554 cut. The scored runs come to about 42 core-hours,
+or 10.4 hours on 4 processes at that speed, against the 14-hour limit. Three
+seeds is a rough guide (missions took 124 to 831 s), and the laptop's speed
+is not measured.
+
+**Labels in ck's set, counted before any scored run.** 98 of the 100 seeds whose
+first intruder is free contain a forced companion. H8.5 is withdrawn for it
+(cl).

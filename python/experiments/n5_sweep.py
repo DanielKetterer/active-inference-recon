@@ -28,7 +28,7 @@ from multiprocessing import Pool
 
 import numpy as np
 
-from config import Config
+from config import Config, release1_config
 from mission.lawnmower import LawnmowerAgent
 from sim.mission import fly_mission
 from world.scenario import generate_crossing
@@ -60,7 +60,7 @@ def cell_key(zone, wind, dropout):
 
 def run_case(args):
     agent_name, seed, zone, wind, dropout, pilot = args
-    cfg = Config()
+    cfg = release1_config()
     sc = generate_crossing(seed, cfg, across=zone, wind_speed=wind, flow_dropout=dropout)
     t0 = time.time()
     max_time = 3 * cfg.sweep.mission_minutes * 60

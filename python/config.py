@@ -259,6 +259,8 @@ class Sensors:
     camera_look_interval: float = _p(5.0, "s", assumed=(2.0, 10.0))
     traffic_range_std: float = _p(50.0, "m", setting="spec, Sensors table")
     traffic_bearing_std: float = _p(1 * DEG, "rad", setting="spec, Sensors table")
+    traffic_elevation_std: float = _p(1 * DEG, "rad", setting="sec. 11 bl (ruled Dec 22 "
+                                      "2026): the spec's sensor has no height")
     traffic_max_range: float = _p(10000.0, "m", setting="spec, Sensors table")
     traffic_half_fov: float = _p(110 * DEG, "rad", setting="spec, Sensors table")
     traffic_rate: float = _p(1.0, "Hz", setting="spec, Sensors table")
@@ -371,8 +373,10 @@ class Mission:
                             note="sec. 11 ad (ruled Dec 18 2026): per unit of expected "
                                  "probability mass found, for every agent. 0 is the "
                                  "spec's baselines, which see value only in confirmations")
-    cost_threat_per_min: float = _p(2.0, "nats/min", assumed=(0.5, 5.0))
-    cost_fuel_short: float = _p(50.0, "nats", assumed=(20.0, 200.0))
+    cost_threat_per_min: float = _p(2.0, "nats/min", assumed=(0.5, 5.0),
+                                    note="used only when hazards.pricing = 'flat' (N5)")
+    cost_fuel_short: float = _p(50.0, "nats", assumed=(20.0, 200.0),
+                                note="used only when hazards.pricing = 'flat' (N5)")
     cost_time_per_min: float = _p(0.05, "nats/min", assumed=(0.0, 0.2),
                                   note="used only when time_cost = 'constant' (N4)")
     time_cost: str = _p("derived", setting="sec. 11 z (ruled Dec 18 2026): 'derived' "
@@ -383,7 +387,7 @@ class Mission:
     cell_value_threat: bool = _p(True, setting="sec. 11 am (ruled Dec 20 2026): a cell's "
                                  "one-sweep value (V_togo, the shadow price, the stake) is "
                                  "charged the threat exposure of sweeping it, at "
-                                 "cost_threat_per_min, as plans inside the horizon are; False "
+                                 "the price plans inside the horizon pay (hazard_price); False "
                                  "counts threat-covered cells at full value")
     togo_charges_sweep: bool = _p(True, setting="sec. 11 ah (ruled Dec 18 2026): V_togo charges "
                                   "the promised sweep its own cell_sweep_time at the decision's "
@@ -459,19 +463,149 @@ class Mission:
                                       "templates; buckets double up to 5120 m")
 
 
+# ---------------------------------------------------------------- hazards
+@dataclass
+class Hazards:
+    """The shared cost table (sec. 11 be, ruled Dec 21 2026; model sec. 9). Every
+    level prices a hazard as P(loss) x (A + S): A the aircraft, S the planner's
+    stake, the value of the sweeps its fuel still affords. `hazard_price` is the
+    only place that turns this table into nats."""
+    pricing: str = _p("scaled", setting="sec. 11 be (ruled Dec 21 2026): 'scaled' is "
+                      "P(loss) x (A + S); 'flat' is the three unrelated prices N4 to N6 "
+                      "flew with, and reproduces them exactly")
+    aircraft_value: float = _p(50.0, "nats", assumed=(20.0, 200.0), note="A")
+    threat_loss_per_min: float = _p(0.04, "1/min", assumed=(0.01, 0.10),
+                                    note="chance of losing the aircraft per minute inside "
+                                         "a threat zone; 2.0 nats/min at S = 0")
+    los_weight: float = _p(0.6, "", assumed=(0.2, 1.0),
+                           note="a loss of separation as a share of a loss of the "
+                                "aircraft; 30 nats at S = 0. A stated preference about "
+                                "near misses, not a collision probability")
+
+
+# --------------------------------------------------------------- traffic IMM
+@dataclass
+class Traffic:
+    """N8: the tracker's motion model of an intruder (model sec. 5.3)."""
+    turn_rate: float = _p(3 * DEG, "rad/s", assumed=(1.5 * DEG, 4 * DEG),
+                          note="omega_0 of the two turn modes; 3 deg/s is a common "
+                               "standard-rate turn")
+    accel_noise: float = _p(0.5, "m/s^1.5", assumed=(0.1, 2.0),
+                            note="white horizontal acceleration, every mode")
+    vz_tau: float = _p(5.0, "s", assumed=(2.0, 15.0),
+                       note="time constant of vertical speed, every mode")
+    vz_level_std: float = _p(0.5, "m/s", assumed=(0.1, 1.5),
+                             note="stationary vertical speed in the three level modes")
+    vz_climb_std: float = _p(8.0, "m/s", assumed=(4.0, 15.0),
+                             note="stationary vertical speed in the climb-or-descend mode: "
+                                  "one mode covers both signs")
+    sojourn: float = _p(40.0, "s", assumed=(20.0, 120.0),
+                        note="expected time in a mode, the minimum dwell included")
+    init_speed_std: float = _p(70.0, "m/s", assumed=(40.0, 120.0),
+                               note="per horizontal axis, before the second return")
+    init_vz_std: float = _p(5.0, "m/s", assumed=(2.0, 10.0))
+    gate: float = _p(16.27, "", assumed=(11.34, 21.11),
+                     note="squared Mahalanobis gate, 3 degrees of freedom: 99.9%")
+    drop_after: float = _p(20.0, "s", assumed=(10.0, 60.0),
+                           note="a track with no return for this long is dropped")
+
+
+@dataclass
+class Encounters:
+    """N8: the simulated traffic (world/traffic.py), hidden from the agent. The
+    turn rate, separation and plan horizon are shared with Traffic and Tactical."""
+    speed: tuple = _p((60.0, 120.0), "m/s", setting="batch 1, proposed (sec. 11 bx)")
+    climb_rate: float = _p(10.0, "m/s", assumed=(5.0, 15.0), note="either sign")
+    climb_tau: float = _p(3.0, "s", assumed=(1.0, 6.0), note="lag onto the climb rate")
+    altitude_band: float = _p(600.0, "m", assumed=(300.0, 1500.0),
+                              note="a climb beyond this far from mission altitude turns back")
+    dwell_mean: float = _p(40.0, "s", assumed=(20.0, 120.0),
+                           note="mean time in an intent: tactical.intent_dwell_min plus an "
+                                "exponential remainder")
+    closest_time: tuple = _p((25.0, 60.0), "s", setting="sec. 11 bx: when an "
+                             "intruder that held straight would be closest")
+    miss_max: float = _p(4000.0, "m", setting="sec. 11 bx (proposed): its largest miss distance")
+    height_max: float = _p(300.0, "m", setting="sec. 11 bx (proposed): largest height "
+                           "difference at the start")
+    first_loss_min: float = _p(20.0, "s", setting="sec. 11 bx: no intent loses "
+                               "separation sooner than this")
+    loss_share: tuple = _p((0.375, 0.625), "", setting="sec. 11 bx (proposed), for bk: share "
+                           "of intents that would lose separation if the aircraft held "
+                           "course, as near a coin flip as the five futures allow")
+    window: float = _p(60.0, "s", setting="sec. 11 bx (proposed): how far ahead the shares look")
+    duration: float = _p(120.0, "s", setting="sec. 11 bx (proposed): length of one encounter run")
+    companions: tuple = _p((1, 2), "", setting="sec. 11 ck: further intruders in each "
+                           "encounter of the scored set, even odds")
+    regions: int = _p(3, "", setting="sec. 11 by (proposed): regions per side of the area")
+    busy_regions: int = _p(4, "", setting="sec. 11 cj (proposed); 3 in by")
+    rate_busy: float = _p(24.0, "1/h", setting="sec. 11 cj (proposed): encounters per hour "
+                          "flown in a busy region; 12 in by, too few in the first pilot")
+    rate_quiet: float = _p(1.0, "1/h", setting="sec. 11 by: the mission level's prior mean")
+    despawn_range: float = _p(15000.0, "m", assumed=(12000.0, 20000.0))
+    despawn_age: float = _p(300.0, "s", assumed=(180.0, 600.0))
+
+
 @dataclass
 class Tactical:
     decision_period: float = _p(1.5, "s", setting="spec, Tactical (1 to 2 s)")
     segment: float = _p(10.0, "s", setting="spec, Tactical")
     horizon: int = _p(3, "", setting="spec, Tactical")
-    climb_step: float = _p(150.0, "m", setting="spec, Tactical")
+    climb_step: float = _p(200.0, "m", setting="sec. 11 bh (ruled Dec 21 2026): the spec's "
+                           "150 m ends on the 150 m separation line; 200 m is past it in "
+                           "8.4 to 9.0 s, inside one segment")
     sep_horizontal: float = _p(2000.0, "m", setting="spec, Tactical")
     sep_vertical: float = _p(150.0, "m", setting="spec, Tactical")
     risk_samples: int = _p(200, "", assumed=(100, 1000))
-    cost_los: float = _p(30.0, "nats", assumed=(10.0, 100.0))
+    cost_los: float = _p(30.0, "nats", assumed=(10.0, 100.0),
+                         note="used only when hazards.pricing = 'flat'")
     encounter_prior_a: float = _p(1.0, "", assumed=(0.5, 2.0), note="Gamma shape")
     encounter_prior_b: float = _p(3600.0, "s", assumed=(1800.0, 7200.0), note="Gamma rate")
+    encounter_prior_cost: float = _p(1.0, "nats", assumed=(0.3, 3.0),
+                                     note="expected deviation and fuel of one encounter before "
+                                          "any, held with the weight of one encounter")
+    encounter_prior_loss: float = _p(0.05, "", assumed=(0.02, 0.15),
+                                     note="chance that an encounter ends in a loss of "
+                                          "separation, before any (sec. 11 ci)")
+    encounter_prior_loss_n: float = _p(20.0, "", assumed=(5.0, 50.0),
+                                       note="encounters that prior is worth. A loss is rare and "
+                                            "dear: with a weight of one, a single loss made "
+                                            "every region look not worth flying")
+    encounter_returns: int = _p(3, "", setting="sec. 11 cg (proposed): returns before a track "
+                                "counts as an encounter")
+    encounter_gap: float = _p(120.0, "s", assumed=(60.0, 300.0),
+                              note="tracks closer in time than this belong to one meeting, "
+                                   "which counts its largest number of tracks at once: an "
+                                   "intruder lost and found again is not a new one")
+    engage_risk: float = _p(0.01, "", assumed=(0.002, 0.05),
+                            note="in missions the tactical planner runs only when keeping to "
+                                 "the path risks at least this chance of losing separation")
+    rejoined: float = _p(300.0, "m", assumed=(100.0, 600.0),
+                         note="within this of the path the mission level flies again")
+    path_ahead: float = _p(60.0, "s", assumed=(40.0, 120.0),
+                           note="how much of the mission's path is handed down")
+    allowance_floor: float = _p(0.25, "", assumed=(0.1, 0.5),
+                                note="share of the deviation allowance left when fuel is short")
     intent_dwell_min: float = _p(20.0, "s", assumed=(10.0, 60.0))
+    plan_dt: float = _p(0.5, "s", setting="sec. 11 ca (proposed): the planner's flight "
+                        "step; within 25 m and 11 m of height of the 0.1 s step over 30 s")
+    speed_step: float = _p(12.0, "m/s", assumed=(5.0, 20.0), note="the slow and fast plans")
+    path_lookahead: float = _p(2000.0, "m", assumed=(1000.0, 4000.0),
+                               note="how gently 'continue' rejoins the path")
+    path_allowance: float = _p(1500.0, "m", assumed=(500.0, 4000.0),
+                               note="RMS distance off the path that costs 1 nat")
+    height_allowance: float = _p(400.0, "m", assumed=(200.0, 1000.0),
+                                 note="RMS height off the path that costs 1 nat")
+    fuel_price: float = _p(0.25, "nats/kg", assumed=(0.05, 1.0),
+                           note="for encounters flown without a mission level above")
+    encounter_stake: float = _p(8.0, "nats", assumed=(0.0, 20.0),
+                                note="S for the same; near the stake at the start of a mission")
+    commit_margin: float = _p(0.1, "nats", assumed=(0.0, 0.3),
+                              note="a plan that changes the primitive being flown must be "
+                                   "this much better. Small next to ln 4 = 1.39, the most "
+                                   "the information term can pay per track")
+    info_samples: int = _p(64, "", setting="model sec. 7: fixed samples per mode")
+    rule_range: float = _p(5000.0, "m", assumed=(3000.0, 8000.0),
+                           note="the rule-based agent turns away inside this range")
 
 
 @dataclass
@@ -628,6 +762,9 @@ class Config:
     scenario: Scenario = field(default_factory=Scenario)
     nav: NavFilter = field(default_factory=NavFilter)
     mission: Mission = field(default_factory=Mission)
+    hazards: Hazards = field(default_factory=Hazards)
+    traffic: Traffic = field(default_factory=Traffic)
+    encounters: Encounters = field(default_factory=Encounters)
     tactical: Tactical = field(default_factory=Tactical)
     reflex: Reflex = field(default_factory=Reflex)
     sixdof: SixDOF = field(default_factory=SixDOF)
@@ -649,6 +786,42 @@ class Config:
                 rows.append((f"{gf.name}.{f.name}", getattr(group, f.name),
                              m["unit"], m["kind"], origin, m["note"]))
         return rows
+
+
+# ------------------------------------------------------------- hazard prices
+HAZARDS = ("threat_per_min", "loss_of_separation", "fuel_short")
+
+
+def hazard_price(cfg, hazard, stake=0.0):
+    """Nats for one hazard at the planner's stake S (sec. 11 be; model sec. 9):
+        threat_per_min       threat_loss_per_min x (A + S), per minute inside
+        loss_of_separation   los_weight x (A + S), per loss of separation
+        fuel_short           A. The stake is what the remaining fuel can still
+                             buy, so in the event itself it is 0
+    Under hazards.pricing = 'flat' the stake is ignored and the N5 prices apply."""
+    hz = cfg.hazards
+    if hazard not in HAZARDS:
+        raise ValueError(f"unknown hazard {hazard!r}")
+    if hz.pricing == "flat":
+        return {"threat_per_min": cfg.mission.cost_threat_per_min,
+                "loss_of_separation": cfg.tactical.cost_los,
+                "fuel_short": cfg.mission.cost_fuel_short}[hazard]
+    if hz.pricing != "scaled":
+        raise ValueError(f"unknown hazards.pricing {hz.pricing!r}")
+    if not stake >= 0.0:
+        raise ValueError(f"stake must be >= 0, got {stake}")
+    return {"threat_per_min": hz.threat_loss_per_min * (hz.aircraft_value + stake),
+            "loss_of_separation": hz.los_weight * (hz.aircraft_value + stake),
+            "fuel_short": hz.aircraft_value}[hazard]
+
+
+def release1_config():
+    """The configuration N4 to N6 were flown with (release 1): flat hazard
+    prices. Their experiment runners append to, re-fly or check recorded results,
+    so they must not follow the default when it moves."""
+    cfg = Config()
+    cfg.hazards.pricing = "flat"
+    return cfg
 
 
 # ------------------------------------------------------------------ derived
