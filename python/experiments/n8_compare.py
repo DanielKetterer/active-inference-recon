@@ -15,7 +15,7 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 
 import numpy as np
 
-from config import Config
+from config import n8_config
 from experiments.n8_pilot import mission_scenario
 from sim.encounter import fly_member
 from sim.mission import fly_mission
@@ -38,7 +38,7 @@ def encounter_run(seed, mode, ordinary):
 
 def mission_run(seed, arm, max_time=8 * 3600.0):
     """One ablation mission; outcomes defined as in n5_sweep.run_one."""
-    cfg = Config()
+    cfg = n8_config()
     sc = mission_scenario(seed, cfg)
     tr = MissionTraffic(sc, cfg, seed, link=arm == "link")
     r = fly_mission(sc, "full", seed, cfg, traffic=tr, max_time=max_time)

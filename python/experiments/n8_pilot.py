@@ -18,7 +18,7 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 
 import numpy as np
 
-from config import Config
+from config import Config, n8_config
 from mission.planner import G_of, habit_prior, select
 from sim.encounter import fly_member
 from sim.mission import fly_mission
@@ -84,7 +84,7 @@ def mission_job(seed):
 
 def timing_job(seed, mode):
     if mode in ("link", "cut"):
-        cfg = Config()
+        cfg = n8_config()
         sc, t0 = mission_scenario(seed, cfg), time.time()
         fly_mission(sc, "full", seed, cfg, traffic=MissionTraffic(sc, cfg, seed, link=mode == "link"))
         wall = time.time() - t0

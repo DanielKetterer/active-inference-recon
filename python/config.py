@@ -377,6 +377,11 @@ class Mission:
                                     note="used only when hazards.pricing = 'flat' (N5)")
     cost_fuel_short: float = _p(50.0, "nats", assumed=(20.0, 200.0),
                                 note="used only when hazards.pricing = 'flat' (N5)")
+    cost_reserve_used: float = _p(50.0, "nats", assumed=(20.0, 200.0),
+                                  note="sec. 11 cn (ruled Dec 23 2026): for landing with the "
+                                       "whole reserve used, on top of the price of landing "
+                                       "short at all; in proportion below that. 0 reproduces "
+                                       "N4 to N8, where every plan below the reserve cost the same")
     cost_time_per_min: float = _p(0.05, "nats/min", assumed=(0.0, 0.2),
                                   note="used only when time_cost = 'constant' (N4)")
     time_cost: str = _p("derived", setting="sec. 11 z (ruled Dec 18 2026): 'derived' "
@@ -817,10 +822,19 @@ def hazard_price(cfg, hazard, stake=0.0):
 
 def release1_config():
     """The configuration N4 to N6 were flown with (release 1): flat hazard
-    prices. Their experiment runners append to, re-fly or check recorded results,
+    prices, no charge for reserve used (cn). Their experiment runners append to, re-fly or check recorded results,
     so they must not follow the default when it moves."""
     cfg = Config()
     cfg.hazards.pricing = "flat"
+    cfg.mission.cost_reserve_used = 0.0
+    return cfg
+
+
+def n8_config():
+    """The configuration N8's pilot and scored missions were flown with: before
+    ruling cn. Their rows are resumable and re-flown, so they stay on it."""
+    cfg = Config()
+    cfg.mission.cost_reserve_used = 0.0
     return cfg
 
 

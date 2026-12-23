@@ -14,6 +14,8 @@ the belief and scored (nats, lower is better):
                per minute is hazard_price(threat, S), S the mode's own stake
                (P by 256 fixed quasi-Monte Carlo points, sec. 11 x)
     C_fuel     hazard_price(fuel_short) * P(fuel to return + reserve > fuel left)
+               + cost_reserve_used * E[share of the reserve used on landing] (sec.
+               11 cn): without it every plan below the reserve costs the same
     C_shadow   fuel shadow price (sec. 11 z): lambda * fuel burned by the plan's
                non-Return primitives. lambda, per mode and per decision, is the
                value rate of the last sweep the remaining on-station time
@@ -72,7 +74,7 @@ TRAFFIC_COST = "c_encounter"
 class Node:
     __slots__ = ("prim", "parent", "depth", "path", "state", "m", "P", "ig_nav",
                  "threat", "threat_ce", "sweep", "sweep_ce", "terminal", "children",
-                 "fuel_eval", "fuel_eval_ce", "duration", "encounter")
+                 "fuel_eval", "fuel_eval_ce", "used", "used_ce", "duration", "encounter")
 
 
 def _qmc_normal(n, seed=7):
@@ -122,6 +124,22 @@ class Planner:
         """P(fuel needed to fly straight to base + reserve > fuel left), under
         the joint belief over position and world wind (sigma points), and the
         certainty-equivalent indicator at the mean."""
+        return self._fuel_risk(x, y, m, P, fuel_burned, mass)[:2]
+
+    @staticmethod
+    def _reserve_used(mean, sd, reserve):
+        """E[clip(Z / reserve, 0, 1)] for a shortfall Z ~ N(mean, sd) (sec. 11 cn)."""
+        if sd < 1e-9:
+            return min(max(mean / reserve, 0.0), 1.0)
+
+        def above(a):                                        # E[max(Z - a, 0)]
+            u = (mean - a) / sd
+            return (mean - a) * float(ndtr(u)) + sd * math.exp(-0.5 * u * u) / math.sqrt(2.0 * math.pi)
+        return min(max((above(0.0) - above(reserve)) / reserve, 0.0), 1.0)
+
+    def _fuel_risk(self, x, y, m, P, fuel_burned, mass):
+        """P(landing short of the reserve), its indicator at the mean, and the
+        expected share of the reserve used on landing, likewise twice."""
         cfg, ctx = self.cfg, self.ctx
         reserve = cfg.mission.fuel_reserve * ctx.budget
         left = ctx.budget - fuel_burned
@@ -154,11 +172,13 @@ class Planner:
         mean, sd = nd.mean(), nd.std()
         need_mu = float(need(mu))
         ce = float(need_mu + reserve > left)
+        used_ce = self._reserve_used(need_mu + reserve - left, 0.0, reserve)
         if mean >= 1e8:
-            return 1.0, ce
+            return 1.0, ce, 1.0, used_ce
+        used = self._reserve_used(float(mean) + reserve - left, float(sd), reserve)
         if sd < 1e-9:
-            return float(mean + reserve > left), ce
-        return float(ndtr((mean + reserve - left) / sd)), ce
+            return float(mean + reserve > left), ce, used, used_ce
+        return float(ndtr((mean + reserve - left) / sd)), ce, used, used_ce
 
     # ------------------------------------------------------------ expansion
     def _expand(self, parents, wind, V_hat, b_hat, mass0, actions=None):
@@ -231,7 +251,7 @@ class Planner:
                 src_m, src_P, st = n.parent.m, n.parent.P, n.parent.state
             else:
                 src_m, src_P, st = n.m, n.P, n.state
-            n.fuel_eval, n.fuel_eval_ce = self._p_fuel_short(
+            n.fuel_eval, n.fuel_eval_ce, n.used, n.used_ce = self._fuel_risk(
                 st.x, st.y, src_m, src_P, st.fuel, mass0 - st.fuel)
 
     # ------------------------------------------------------------ decide
@@ -455,7 +475,7 @@ class Planner:
         # each mode prices hazards at its own stake (sec. 11 be), as it does time
         c_thr = {k: hazard_price(self.cfg, "threat_per_min", rates[k].get("stake", 0.0))
                  for k in MODES}
-        c_short = hazard_price(self.cfg, "fuel_short")
+        c_short, c_used = hazard_price(self.cfg, "fuel_short"), cfg.cost_reserve_used
         n = len(plans)
         T = {k: {t: np.zeros(n) for t in TERMS} for k in MODES}
         for i, seq in enumerate(plans):
@@ -484,14 +504,14 @@ class Planner:
                 T[k]["u_confirm"][i] = cfg.pref_confirm * cross
                 T[k]["u_detect"][i] = cfg.pref_detect * found
                 T[k]["c_threat"][i] = c_thr[k] * thr / 60.0
-                T[k]["c_fuel"][i] = c_short * last.fuel_eval
+                T[k]["c_fuel"][i] = c_short * last.fuel_eval + c_used * last.used
                 T[k]["c_time"][i] = ct
             T["full"]["ig_nav"][i] = ig
             T["full"]["ig_search"][i] = igs
             T["ce"]["u_confirm"][i] = cfg.pref_confirm * cross_ce
             T["ce"]["u_detect"][i] = cfg.pref_detect * found_ce
             T["ce"]["c_threat"][i] = c_thr["ce"] * thr_ce / 60.0
-            T["ce"]["c_fuel"][i] = c_short * last.fuel_eval_ce
+            T["ce"]["c_fuel"][i] = c_short * last.fuel_eval_ce + c_used * last.used_ce
             T["ce"]["c_time"][i] = ct
             if cfg.timeliness and cfg.timeliness_mode == "discount" and cfg.time_cost == "derived":
                 # sec. 11 ai: search gains lose value with the time they are
