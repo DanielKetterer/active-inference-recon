@@ -1583,7 +1583,7 @@ measured; the H8.6 missions have not been flown again.
 
 ---
 
-## N9. Hypotheses (drafted Dec 23 2026, before any scored flight; **awaiting Daniel's approval**)
+## N9. Hypotheses (drafted Dec 23 2026, before any scored flight; **approved by Daniel Dec 23 2026, H9.8 added, still before any scored flight**)
 
 The question (spec): a heavy, slow aircraft often cannot escape on a detected
 hazard; can it on an inferred one? Three agents share tracker, beliefs, look-ups,
@@ -1601,6 +1601,7 @@ Code: `experiments/n9_compare.py`. Seeds from 0; pilot seeds (90000 up) are neve
 | H9.5 | spec, primary | tours, link cut - link on: false activations; hazards let through | 60 tours of 24 | either positive |
 | H9.6 | spec | no hazard event engages the reflex twice | 1,000 | **fails**, in about 1% |
 | H9.7 | secondary | breach: no reflex - full, 8 to 12 s | 150 seeds x 3 | positive |
+| H9.8 | secondary | mean height of full's ROC curve above detection-only's, the belief's veto kept | the flights of H9.4 | little or no gap |
 
 **How it is scored**
 
@@ -1617,8 +1618,11 @@ Code: `experiments/n9_compare.py`. Seeds from 0; pilot seeds (90000 up) are neve
   H9.1 also asks the belief whether a dodge would help. That makes it a strong
   baseline at 1,500 m, but given a long range it is always detecting, and then the
   belief alone decides: full under another name (ruling db, found in a trial run on
-  pilot seeds). Its curve is scored the same way and reported beside H9.4, with no
-  verdict drawn; little or no gap is expected there.
+  pilot seeds).
+- **H9.8** scores that other curve the same way, as its own hypothesis. db makes H9.4
+  easier to win: beating a detector that dodges everything shows that a belief beats
+  blind reacting, not that inferring early beats detecting. H9.8 asks the harder
+  question, and little or no gap is expected.
   Both curves start at no reflex. Settings are joined by straight lines. The
   statistic is the mean vertical gap over the false-activation rates both reach
   (ruling da). The share of that range where full is on top is reported beside it.
@@ -1631,7 +1635,7 @@ Code: `experiments/n9_compare.py`. Seeds from 0; pilot seeds (90000 up) are neve
 - **No win without its price.** Beside H9.1 and H9.7: deviation and fuel, the lowest
   airspeed, near mid-air collisions, and how many dodges the reflex *spoiled*, traffic
   that the tactical level alone would have cleared and full let in.
-- H9.1 to H9.5 are each a spec test and each is reported on its own. None is dropped
+- H9.1 to H9.6 are each a spec test and each is reported on its own. None is dropped
   or added after a scored flight.
 
 **What was known when this was written.** The pilot (model sec. 8): full lets in fewer
@@ -1652,6 +1656,8 @@ few false alarms to begin with.
 | Result | What may be claimed |
 |---|---|
 | H9.1, H9.2, H9.3 supported | acting on an inferred hazard clears hazards that waiting for detection does not |
+| H9.4 supported, H9.8 null shown | the belief does the work: a detector that sees far enough and consults it does about as well, so the early trigger matters mainly when detection range is short |
+| H9.8 supported | inferring early beats detecting at any range tried |
 | H9.1 supported, H9.4 not | inferring helps at the settings chosen, but a longer detection range may buy the same |
 | H9.1 null shown, H9.7 supported | a fast reflex helps; inferring adds less than the margin |
 | H9.3 supported, H9.1 not | the claim holds for wind shear only, and the page says so |

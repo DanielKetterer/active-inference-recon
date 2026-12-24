@@ -6,7 +6,7 @@ line per event, holding every arm flown on it.
     python -m experiments.n9_compare time               # what is left, from the rows so far
 
 Parts:  onset   hazards at six onsets, three agents (H9.1, H9.2, H9.6, H9.7)
-        roc     hazards and passing traffic over both agents' whole ranges (H9.4)
+        roc     hazards and passing traffic over the agents' whole ranges (H9.4, H9.8)
         shear   approaches with a cell and without (H9.3)
         tour    the downward link on and cut (H9.5)
 
@@ -37,7 +37,7 @@ CORE = (8.0, 10.0, 12.0)                              # H9.1
 SEEDS = dict(onset=150, roc=100, shear=100, tour=60)
 LEVELS = (0.05, 0.1, 0.2, None, 0.6, 0.8, 0.9)        # engaging P; None: the default, 0.37
 RANGES = (5000.0, 3000.0, 2000.0, None, 1000.0)  # detection-only's limit; None: 1,500 m
-DETECTORS = ("react", "detect")                       # H9.4's baseline, and the one with the belief's veto
+DETECTORS = ("react", "detect")                       # H9.4's baseline, and H9.8's: with the belief's veto
 MARGIN = 0.10
 LINK_MARGIN = 0.25                                    # per tour
 LINK_LEVEL = 0.975
@@ -111,7 +111,17 @@ def rows(path=OUT):
         return [json.loads(line) for line in fh if line.endswith("\n")]
 
 
+def mend(path):
+    """Drop a last line cut off when a run was stopped, or the next one joins it."""
+    if os.path.exists(path):
+        with open(path, "rb+") as fh:
+            data = fh.read()
+            if data and not data.endswith(b"\n"):
+                fh.truncate(data.rfind(b"\n") + 1)
+
+
 def run(workers, path=OUT, todo=None):
+    mend(path)
     done = {json.dumps(r["job"]) for r in rows(path)}
     todo = [j for j in (todo or jobs()) if json.dumps(list(j)) not in done]
     print(f"{len(todo)} events to go", flush=True)
@@ -183,7 +193,7 @@ def score(R):
                   for a in ("none", "detect", "full")}
     s["shear"]["false"] = {a: float(cluster(R, "shear", lambda o, a=a: float(bool(o[a]["events"])),
                                             lambda x: x == 0).mean()) for a in ("detect", "full")}
-    s["H9.4"], s["H9.4 veto"] = (score_roc(R, base) for base in DETECTORS)
+    s["H9.4"], s["H9.8"] = (score_roc(R, base) for base in DETECTORS)
     tours = [r["out"] for r in R if r["job"][0] == "tour"]
     falses = lambda t: sum(m["activated"] and not m["hazard"] for m in t)
     through = lambda t: sum(m["through"] for m in t)
@@ -232,8 +242,9 @@ def main(what, workers):
         d = defaultdict(list)
         for r in R:
             d[r["job"][0]].append(r["wall"])
-        left = sum(np.mean(d[p]) if d[p] else 60.0 for p, *_ in jobs()[len(R):])
-        print({k: (len(v), round(float(np.mean(v)), 1)) for k, v in d.items()}, f"about {left / 3600 / workers:.1f} h left")
+        guess = dict(onset=47.0, shear=17.0, roc=380.0, tour=630.0)              # trial flights, 2 busy cores
+        left = sum(np.mean(d[p]) if d[p] else guess[p] for p, *_ in jobs()[len(R):])
+        print({k: (len(v), round(float(np.mean(v)), 1)) for k, v in d.items() if v}, f"about {left / 3600 / workers:.1f} h left")
     else:
         R = rows()
         if len(R) < len(jobs()):

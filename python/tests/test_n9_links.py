@@ -178,6 +178,7 @@ def test_scores_find_what_is_there():
     assert s["H9.1"]["mean"] == pytest.approx(0.3, abs=0.09)
     assert 0.05 < s["H9.4"]["mean"] < 0.3
     assert s["H9.5"]["false activations"]["mean"] == 1.0 and s["H9.5"]["hazards let through"]["verdict"] == "null shown"
+    assert s["H9.8"]["verdict"] == "supported"                  # made up with one curve for both detectors
     assert s["H9.6"]["verdict"] == "supported" and s["spoiled"]["spoiled"] == 0
 
 
@@ -205,6 +206,32 @@ def test_onsets_of_one_seed_count_as_one():
     R = [r for r in _rows() if r["job"][0] == "onset" and r["job"][2] in C.CORE]
     d = C.cluster(R, "onset", lambda o: float(o["detect"]["breach"]))
     assert len(d) == 40 and set(np.round(d * 3).astype(int)) <= {0, 1, 2, 3}
+
+
+def test_a_stopped_run_can_go_on(tmp_path, monkeypatch):
+    """A line cut off when the laptop was closed is dropped and its event flown again."""
+    monkeypatch.setattr(C, "Pool", _Inline)
+    monkeypatch.setattr(C, "do", lambda job: dict(job=list(job), out={}, wall=1.0))
+    p, todo = str(tmp_path / "r.jsonl"), [("onset", s, 6.0) for s in range(4)]
+    C.run(1, p, todo[:2])
+    with open(p, "a", encoding="utf8") as fh:
+        fh.write('{"job": ["onset", 2, 6')
+    C.run(1, p, todo)
+    assert [r["job"][1] for r in C.rows(p)] == [0, 1, 2, 3]
+
+
+class _Inline:
+    def __init__(self, n):
+        pass
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def imap(self, f, jobs):
+        return map(f, jobs)
 
 
 def test_scored_seeds_are_not_the_pilots():

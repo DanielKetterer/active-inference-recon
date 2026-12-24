@@ -92,7 +92,7 @@ milestone is checked against the spec's own tests before it is called done.
 | N6b play mode | **retired** | not in the spec; in the commit tagged `n6-exploratory` |
 | N7 6-DOF dynamics | **done, merged Dec 20 (PR #2)** | rulings an to ax; mission behaviour unchanged (same mission flown on both commits: identical) |
 | N8 tactical level | **done, merged Dec 23 (PRs #3 to #5)** | Comparison scored once Dec 23: two of five spec tests **not passed** (`hypotheses.md`, "N8. Results"). Two planner defects it exposed are fixed (rulings cn, co) |
-| N9 reflex level | **under way** (branch `n9-reflex`) | Batches 1 to 3 built: beliefs, triggers, controller, look-ups, encounters, baselines, links, scored comparison. Rulings cp to cx settled (ct withdrawn), cy to db proposed. **Hypotheses wait for Daniel** (`hypotheses.md`, "N9. Hypotheses") |
+| N9 reflex level | **under way** (branch `n9-reflex`) | Batches 1 to 3 built: beliefs, triggers, controller, look-ups, encounters, baselines, links, scored comparison. Rulings cp to db settled (ct withdrawn). Hypotheses H9.1 to H9.8 **approved Dec 23**, before any scored flight; the scored run is on Daniel's laptop, from this branch, which stays frozen until it is complete |
 
 ## Spec acceptance checklist
 
@@ -412,15 +412,15 @@ fixture, and the downward-link ablation. Microburst cells belong here.
 
 Batches: (1) hazards and beliefs, **built**; (2) the controller, its look-ups, the two
 baselines and the encounters, **built** (model sec. 8); (3) the links, the ROC, the scored
-comparison and its hypotheses, **built, waiting for approval**; (4) scored runs, the replay's reflex stream, page scene 6, write-up.
+comparison and its hypotheses, **built and approved**; (4) scored runs, the replay's reflex stream, page scene 6, write-up.
 Aircraft models are used as they are.
 
 N9 commands, from `python/`: `python -m experiments.n9_funnels` and
 `python -m experiments.n9_shear_table` rebuild the look-ups (5 minutes each);
 `python -m sim.reflex_flight SEED ONSET AGENT` and `python -m sim.approach SEED AGENT`
 fly one event; `python -m experiments.n9_runs pilot OUT.jsonl 2` flies the pilot.
-Seeds from 90000 are pilot seeds and are never scored. The scored run, only after the
-hypotheses are accepted: `python -m experiments.n9_compare run 4`, then `score` once.
+Seeds from 90000 are pilot seeds and are never scored. The scored run,
+resumable: `python -m experiments.n9_compare run 4`, then `score` once.
 
 ## Open questions
 
