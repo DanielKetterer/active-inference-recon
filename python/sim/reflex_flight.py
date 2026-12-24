@@ -3,10 +3,9 @@ here; the agent gets returns and its own state (spec rule 5).
 
     python -m sim.reflex_flight SEED ONSET AGENT        # one encounter, printed
 
-The tactical level is N8's, without its information term (proposed ruling ct:
-H8.4 found the term makes no difference to losses, and it is two thirds of the
-cost). It commands bank, airspeed and height through the N7 autopilot. The reflex
-runs at reflex.rate and, while engaged, flies its maneuver instead.
+The tactical level is N8's full agent. It commands bank, airspeed and height
+through the N7 autopilot. The reflex runs at reflex.rate and, while engaged, flies
+its maneuver instead.
 """
 
 import math
@@ -89,12 +88,12 @@ def _turned(quat, psi):
     return quat_from_euler(phi, theta, np.full(len(quat), math.pi / 2 - psi))
 
 
-def fly_conflict(event, agent="full", cfg=None, *, theta=None, detect_range=None, tactical="no_info",
+def fly_conflict(event, agent="full", cfg=None, *, theta=None, detect_range=None, tactical="full",
                  duration=None, gusts=None, log=False, grid=None):
     """One conflict event. agent: a reflex agent (reflex.controller.AGENTS)."""
     cfg = cfg or Config()
     duration = event.entry + 20.0 if duration is None else duration
-    r, V, h0 = cfg.reflex, cfg.airframe.v_cruise, cfg.atmosphere.altitude
+    r, tc, V, h0 = cfg.reflex, cfg.tactical, cfg.airframe.v_cruise, cfg.atmosphere.altitude
     mass = cfg.airframe.mass_mtow - cfg.propulsion.closure_mass_fraction * cfg.airframe.fuel_capacity
     ac = Aircraft(cfg, mass, V, h0, seed=event.seed, gusts=gusts or cfg.scenario.turbulence)
     ref = Reference(0.0, 0.0, 0.0, h0, V)
@@ -104,8 +103,9 @@ def fly_conflict(event, agent="full", cfg=None, *, theta=None, detect_range=None
     dt, t0 = ac.dt, time.time()
     fast, slow, sweep = round(1 / r.rate / dt), round(cfg.sim.dt_3dof / dt), round(1 / cfg.sensors.traffic_rate / dt)
     out = dict(seed=event.seed, onset=event.onset, hazard=event.hazard, agent=agent,
-               breach=False, nmac=False, lost=False, entry=None, clear=None, peak_p=0.0, low_V=V)
-    closest, off2, rows, man, cmd, flying = math.inf, 0.0, [], None, None, None
+               breach=False, nmac=False, lost=False, entry=None, clear=None, peak_p=0.0, low_V=V, blind=0.0)
+    idle = float(ac.fm[2]["fuel_flow"][0])                # level cruise, kg/s
+    closest, off2, away, rows, man, cmd, flying = math.inf, 0.0, 0.0, [], None, None, None
     for k in range(round(duration / dt)):
         t = k * dt
         if k % sweep == 0:
@@ -144,6 +144,9 @@ def fly_conflict(event, agent="full", cfg=None, *, theta=None, detect_range=None
                                        abs(rel[2]) / r.sep_vertical))
             out["low_V"] = min(out["low_V"], ac.V)
             off2 += (ac.pos[1] ** 2 + (ac.pos[2] - h0) ** 2) * fast * dt
+            away += ((ac.pos[1] / tc.path_allowance) ** 2 + ((ac.pos[2] - h0) / tc.height_allowance) ** 2) * fast * dt
+            if reflex.switch.flying and abs(ac.phi) > cfg.sensors.flow_max_bank:
+                out["blind"] += fast * dt                 # no optical flow at this bank
             if log and k % slow == 0:
                 rows.append(dict(t=t, own=ac.pos.copy(), other=intruder.pos.copy(), V=ac.V, phi=ac.phi,
                                  p=reflex.p, pi=reflex.switch.pi, flying=reflex.switch.flying, prim=top.prim,
@@ -153,7 +156,8 @@ def fly_conflict(event, agent="full", cfg=None, *, theta=None, detect_range=None
     if reflex.switch.flying:
         reflex.switch.release(duration)
     out.update(closest=closest, deviation=math.sqrt(off2 / duration), events=reflex.switch.events,
-               fuel=ac.fuel, wall=time.time() - t0)
+               fuel=ac.fuel, cost=away / (tc.segment * tc.horizon)
+               + tc.fuel_price * max(ac.fuel - idle * duration, 0.0), wall=time.time() - t0)
     if log:
         out["log"] = rows
     return out

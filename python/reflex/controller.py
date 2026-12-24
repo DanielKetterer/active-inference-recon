@@ -20,6 +20,11 @@ is taken as certain, P = 1. Three agents share all of it but the triggers:
     detect    detected only (spec: detection-only)
     none      never engages (spec: no reflex)
 
+A fourth, `react`, is detection-only without the belief's veto: it engages on every
+detection, whether or not a maneuver is expected to help. The ROC needs it (ruling
+db): given a long enough range, detection-only is always detecting, and what then
+decides is the belief it was meant to do without.
+
 Against traffic it also waits until the traffic has passed. A maneuver is kept for
 as long as its funnel reaches, T_h. If the hazard is still there then, the reflex
 looks up its next maneuver from the state it is in, levelling off among them,
@@ -39,6 +44,7 @@ from reflex.shear import ShearBelief
 from reflex.triggers import DetectedShear, DetectedTraffic
 
 AGENTS = ("full", "detect", "none")
+REACT = "react"
 CLIMBS = ("pull_up", "shear_escape")
 
 
@@ -64,7 +70,7 @@ class Switch:
     model of the hazard, only the rule."""
 
     def __init__(self, agent, cfg=None, theta=None):
-        if agent not in AGENTS:
+        if agent not in (*AGENTS, REACT):
             raise ValueError(f"unknown reflex agent {agent!r}")
         self.agent, self.cfg = agent, cfg or Config()
         self.theta = self.cfg.reflex.theta_default if theta is None else theta
@@ -78,7 +84,7 @@ class Switch:
         would lie side by side."""
         r = self.cfg.reflex
         if detected and self.events and t - self.events[-1]["end"] < r.T_h:
-            detected = p > engage_level(self.cfg, self.theta)
+            detected = p > engage_level(self.cfg, self.theta) and self.agent != REACT
         seen = precision(self.cfg, 1.0, self.theta) if detected else r.pi_0
         inferred = precision(self.cfg, p, self.theta) if self.agent == "full" else r.pi_0
         self.pi = r.pi_0 if self.agent == "none" else max(seen, inferred)
@@ -185,7 +191,7 @@ class ConflictReflex:
             names = self.offered(own)
             habit = self.cfg.reflex.habit_continue * np.array([n == "continue" for n in names])
             P = self.risks(t, own, names)
-            P[names.index("continue")] = self.p
+            P[names.index("continue")] = self.p if sw.agent != REACT else np.inf
             self.G = self.price * P - habit
             best = names[int(np.argmin(np.round(self.G, 9)))]
             if best != "continue":

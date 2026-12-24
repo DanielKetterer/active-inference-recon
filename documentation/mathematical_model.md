@@ -815,7 +815,7 @@ times, and 16 approaches. Hazards that got through:
 |---|---|---|---|
 | 6 s | 11 of 16 | 11 | 11 |
 | 8 s | 7 | 7 | 5 |
-| 10 s | 6 | 3 | 2 |
+| 10 s | 5 | 3 | 2 |
 | 12 s | 5 | 2 | 0 |
 | Wind shear | 16 of 16 | 15 | 4 |
 
@@ -825,8 +825,7 @@ when the tactical level steered back toward the traffic. The pilot shaped the ru
 above, so it is evidence that the test can tell the agents apart, not a result.
 
 **The encounter (`sim/reflex_flight.py`, `sim/approach.py`).** The 6-DOF aircraft and
-its N7 autopilot fly throughout. The tactical level is N8's without the information
-term (ruling ct). While the reflex is engaged tactical commands are ignored and the
+its N7 autopilot fly throughout. The tactical level is N8's full agent. While the reflex is engaged tactical commands are ignored and the
 tracks go on updating; on release the tactical level decides at once.
 
 ---
@@ -889,9 +888,24 @@ the same event differently.
     times the agent's own peak probability of being in one.
   - *Left out:* jumps of the position estimate do not move the tracks with it,
     and the bill has no price for lost time.
-- **Activation report:** location, cause, fuel used, and the navigation
-  covariance after the dodge. These raise that region's Gamma posterior and
-  lower its theta.
+- **Activation report (N9, `reflex/regions.py`):** region, cause, maneuver, seconds
+  engaged, seconds too steeply banked for optical flow, and the cost of the
+  flight (deviation and fuel, priced as the tactical level prices them). It also
+  carries the reflex's own highest P(conflict) of the meeting, which is how the
+  levels above learn whether the traffic was a hazard. Passing traffic is
+  reported too, or the share below could only rise. The navigation covariance
+  itself is not in it: the 6-DOF encounters carry no navigation filter.
+- **Threshold by region (N9, ruling cy).** Per region, a Beta belief about the
+  *share* of traffic met there that is a hazard, h, from those reports. Traffic
+  density does not belong here: with a track in view, how many others there are
+  says nothing about this one. The reflex's P is worked out at even prior odds,
+  so the region multiplies the odds by h / (1 - h), and
+
+      logit(level_region) = logit(0.37) - ln[ h / (1 - h) ]
+
+  kept between 0.1 and 0.9. theta follows from the level by the rule of sec. 8.
+  Low where traffic has meant trouble, high where it has not, and unchanged
+  where nothing has been met.
 - **Deviation allowance:** a function of fuel margin, tight below
   `mission.fuel_reserve` * 2 and loose above. As built: all of it while the
   fuel left after flying home is at least twice the reserve, shrinking in
@@ -1175,11 +1189,15 @@ graduate-research entry.
 | cq | Surface layer 30 m with z* = 200 m; F alert 0.105 "to confirm" | The paper fixes z*/eps = 12.5, so 30 m was not its model. The alert level is defined on a 1 km average | **Accepted Dec 23 2026.** eps = z*/12.5 = 16 m. Alert at F averaged over 1 km >= 0.105, now with a public source |
 | cr | e: cells sit on the approach; no loss defined | At low altitude the aircraft has power to spare: cells take its stall margin, not its height | **Accepted Dec 23 2026.** 3 degree path, 1.3 stall speed, closure mass. A shear loss is airspeed below 1.2 stall speed (`limits.stall_margin`). Detected trigger at 3 m/s under approach speed: the usual 15 kt would fire after the loss, a baseline built to fail |
 | cs | Sec. 5.4: intents held fixed over T_h; chances summed over intruders; a two-state shear belief | A turn that starts within the ten seconds would count as impossible. Sums can pass 1. Where and how strong a cell is decides the hazard | **Accepted Dec 23 2026.** Switching inside T_h by the tracker's own chain; 1 - product over intruders; "a cell ahead" spread over place, strength and width |
-| ct | The full tactical level flies under the reflex | Its information term is two thirds of its cost (99 s a flight against 35), and N8 showed it changes no losses (H8.4, null shown) | **Proposed Dec 23 2026.** N9 flies the tactical level without the information term, in every arm |
-| cu | Onset time: when the intruder starts the turn or climb that makes the conflict | Seen from afar such traffic never gets through: the tactical level alone let in 0 of 32 | **Proposed Dec 23 2026.** Onset is when the traffic is first picked up, the spec's "detectability". Events converge on purpose: inner half of the volume, closing at 150 m/s or more |
-| cv | aq: funnels from level flight, on a mass and speed grid | Taking over in a turn or climb, the look-up was wrong by up to 119 m at 5 s and spoiled dodges that were working | **Proposed Dec 23 2026.** Starting bank and climb rate join the grid |
-| cw | Hysteresis: engage at theta, release at a share of it | Not enough: the switch still flipped, up to 25 times a second, or handed back too soon | **Proposed Dec 23 2026.** One P for both sides; no release while detected or while the traffic is still coming; a detection alone does not re-engage within T_h; at the end of a funnel, the next maneuver is looked up. Climbs end before the stall margin |
-| cx | The reflex acts whenever its precision is highest | On a hazard no maneuver improves, a maneuver only adds risk | **Proposed Dec 23 2026.** It also needs a maneuver that beats going on by the habit prior. Same rule for detection-only |
+| ct | The full tactical level flies under the reflex | Proposed: leave out its information term, to save time | **Withdrawn Dec 23 2026,** when Daniel asked for proof. N8's evidence is from traffic seen far out, so the pilot was flown both ways: 252 of 288 pairs are the identical flight, and 1 of 192 hazard outcomes differs (`n9_pilot.jsonl`, `n9_pilot_noinfo.jsonl`). Close to harmless, but not certain, and it saves only 29% of the time (12.6 s a flight against 17.6), not the two thirds claimed from N8. N9 flies the full agent |
+| cu | Onset time: when the intruder starts the turn or climb that makes the conflict | Seen from afar such traffic never gets through: the tactical level alone let in 0 of 32 | **Accepted Dec 23 2026.** Onset is when the traffic is first picked up, the spec's "detectability". Events converge on purpose: inner half of the volume, closing at 150 m/s or more |
+| cv | aq: funnels from level flight, on a mass and speed grid | Taking over in a turn or climb, the look-up was wrong by up to 119 m at 5 s and spoiled dodges that were working | **Accepted Dec 23 2026.** Starting bank and climb rate join the grid |
+| cw | Hysteresis: engage at theta, release at a share of it | Not enough: the switch still flipped, up to 25 times a second, or handed back too soon | **Accepted Dec 23 2026.** One P for both sides; no release while detected or while the traffic is still coming; a detection alone does not re-engage within T_h; at the end of a funnel, the next maneuver is looked up. Climbs end before the stall margin |
+| cx | The reflex acts whenever its precision is highest | On a hazard no maneuver improves, a maneuver only adds risk | **Accepted Dec 23 2026.** It also needs a maneuver that beats going on by the habit prior. Same rule for detection-only |
+| cy | Theta per region from the encounter rate (a busy region is contested) | With a track in view, traffic density says nothing about whether this one is a hazard | **Proposed Dec 23 2026.** The region holds the share of its traffic that was a hazard, by the reflex's own judgement, and shifts the threshold by Bayes (sec. 9) |
+| cz | "Cut the downward link": no scenario given | A threshold that adapts needs meetings to learn from | **Proposed Dec 23 2026.** Tours of 24 meetings in two regions, hazards 70% and 5% of the traffic (guesses), the same meetings with the link and without |
+| da | "The ROC curve of the full hierarchy dominates" | Two noisy curves cross somewhere by chance; no rule says when one dominates | **Proposed Dec 23 2026.** The mean height between the curves over the false-activation rates both reach, interval above 0. The share of that range where full is on top is reported beside it |
+| db | cx: detection-only obeys the belief's veto as well | With a long detection range it is always detecting and the belief alone decides, so its ROC curve is full's | **Proposed Dec 23 2026.** H9.1 to H9.3 keep it, as the stronger baseline. H9.4 is scored against a purely reactive detector, which dodges whatever it detects; the other curve is reported beside it |
 
 Notes on be. S ran from 7.8 and 6.2 nats at takeoff to 0 before the return
 on two crossing missions (seeds 1001, 1002), so the price moves by about 15%
@@ -1230,7 +1248,8 @@ Measurements behind be, bg and bh: `tools/n8_measurements.py`.
 | N9 controller: threshold and hysteresis, no chatter by either trigger, agents differ only in triggers, the way that clears is chosen, nothing done when nothing helps | `test_n9_controller.py`, `tools/n9_mutants.py` | passing |
 | N9 look-up: fresh flights from banked climbs and descents, both sides; shear table against flights; residuals measure the wind | `test_n9_controller.py`, `tools/n9_mutants.py` | passing |
 | N9 spec test 2, "inferred dodge": traffic and wind shear | `test_n9_controller.py` (slow) | passing: full escapes; detection-only fires too late (traffic) or without effect (shear) |
-| N9 spec tests 1, 3, 4 and 5 | scored runs (batches 3 and 4) | to come |
+| N9 links and scoring: threshold is Bayes, bounded, silent when cut; reports carry no truth; reuse only where a flight cannot differ; curves, clusters and verdicts on made-up results with known answers | `test_n9_links.py`, `tools/n9_mutants.py` | passing |
+| N9 spec tests 1, 3, 4 and 5 | `experiments/n9_compare.py`, once the hypotheses are accepted | to come |
 | N6: recording changes nothing; round trip; stream rates; sparse map equals the agent's; terms make G; reader refuses unknown versions | `test_n6_replay.py` | passing |
 | N6: recorded scenes are the registered flights; every button's frame meets its predicate and nearby frames do not; size | `test_n6_scenes.py` | passing |
 | N6 spec tests: every number traces to a field at the frame on show; buttons land; phone width | `test_n6_page.py` (needs Playwright), `web/check_replay.py` | passing |

@@ -652,6 +652,14 @@ class Reflex:
                              "intruder measured inside this and closing")
     detect_speed_loss: float = _p(3.0, "m/s", assumed=(1.0, 8.0), note="measured airspeed "
                                   "below the approach speed by this much (sec. 11 cr)")
+    share_prior: tuple = _p((1.0, 1.0), "", assumed=((0.5, 0.5), (4.0, 4.0)), note="Beta over the "
+                            "share of a region's traffic that is a hazard (sec. 11 cy)")
+    tour_meetings: int = _p(24, "", setting="sec. 11 cz: traffic met in one tour")
+    tour_shares: tuple = _p((0.7, 0.05), "", assumed=((0.4, 0.0), (0.9, 0.2)), note="true share of "
+                            "hazards in the contested and the open region; hidden from the agent")
+    tour_onsets: tuple = _p((8.0, 10.0, 12.0), "s", setting="sec. 11 cz")
+    level_range: tuple = _p((0.1, 0.9), "", setting="sec. 11 cy: engaging levels the downward "
+                            "link may ask for; under 0.1 the habit prior decides anyway")
     shear_prior: float = _p(0.05, "", assumed=(0.005, 0.3), note="P(a cell on this "
                             "approach); the region's prior replaces it in the downward link")
     shear_strengths: tuple = _p((5.0, 10.0, 15.0, 20.0, 25.0, 30.0), "m/s",

@@ -1580,3 +1580,80 @@ pass.**
 **What this does not show.** 32 missions, most of them chosen because they had
 failed. How often the repaired planner fails in general, with traffic, is not
 measured; the H8.6 missions have not been flown again.
+
+---
+
+## N9. Hypotheses (drafted Dec 23 2026, before any scored flight; **awaiting Daniel's approval**)
+
+The question (spec): a heavy, slow aircraft often cannot escape on a detected
+hazard; can it on an inferred one? Three agents share tracker, beliefs, look-ups,
+maneuver choice and release (model sec. 8), and differ only in what triggers them:
+**full** (inferred or detected), **detection-only**, **no reflex** (the tactical
+level alone). "Breach" means traffic inside the reflex volume, 670 x 137 m, at truth.
+Code: `experiments/n9_compare.py`. Seeds from 0; pilot seeds (90000 up) are never scored.
+
+| # | Status | Difference, paired by seed | Events | Prediction |
+|---|---|---|---|---|
+| H9.1 | spec, primary | breach: detection-only - full, traffic picked up 8, 10 or 12 s before entry | 150 seeds x 3 | positive |
+| H9.2 | spec, primary | the same at each of 6, 8, 10, 12, 15 and 20 s: full not worse by 10 points | 150 at each | holds at all six |
+| H9.3 | spec, primary | stall margin lost on approaches with a cell: detection-only - full | 100 | positive |
+| H9.4 | spec, primary | mean height of full's ROC curve above the purely reactive detector's (db) | 100 hazards, 100 passing | positive |
+| H9.5 | spec, primary | tours, link cut - link on: false activations; hazards let through | 60 tours of 24 | either positive |
+| H9.6 | spec | no hazard event engages the reflex twice | 1,000 | **fails**, in about 1% |
+| H9.7 | secondary | breach: no reflex - full, 8 to 12 s | 150 seeds x 3 | positive |
+
+**How it is scored**
+
+- The unit is the seed: the three onsets of one seed are the same traffic, so they
+  are averaged first. Percentile bootstrap, 10,000 resamples, 95%; the four
+  verdicts of "N8. Statistics", margin 10 points.
+- **H9.1 and H9.2 together are the spec's onset test** ("at least as often at every
+  onset time, and more often at short ones"). "At least as often" is read as: the
+  95% interval lies above -10 points at every onset. At 6 s no maneuver is quick
+  enough, so nothing is expected there; "short" is 8 to 12 s.
+- **H9.4.** Full is flown at seven engaging levels (0.05 to 0.9), the detector at five
+  ranges (1,000 to 5,000 m), so it may buy time by looking farther out. The detector
+  here is *purely reactive*: it dodges whatever it detects. Detection-only as flown in
+  H9.1 also asks the belief whether a dodge would help. That makes it a strong
+  baseline at 1,500 m, but given a long range it is always detecting, and then the
+  belief alone decides: full under another name (ruling db, found in a trial run on
+  pilot seeds). Its curve is scored the same way and reported beside H9.4, with no
+  verdict drawn; little or no gap is expected there.
+  Both curves start at no reflex. Settings are joined by straight lines. The
+  statistic is the mean vertical gap over the false-activation rates both reach
+  (ruling da). The share of that range where full is on top is reported beside it.
+- **H9.5.** Two named metrics, 97.5% each, margins 0.25 per tour. If one is supported
+  and the other opposite, it passes and is reported as a trade.
+- **H9.6** is the spec's own wording. In the pilot 1 of 64 traffic flights engaged
+  twice, a new hazard made when the tactical level steered back toward the
+  traffic. So it is expected to fail as worded. Reported beside it: the shortest
+  time between a release and the next engagement, which chatter would make tiny.
+- **No win without its price.** Beside H9.1 and H9.7: deviation and fuel, the lowest
+  airspeed, near mid-air collisions, and how many dodges the reflex *spoiled*, traffic
+  that the tactical level alone would have cleared and full let in.
+- H9.1 to H9.5 are each a spec test and each is reported on its own. None is dropped
+  or added after a scored flight.
+
+**What was known when this was written.** The pilot (model sec. 8): full lets in fewer
+at 8 to 12 s, none of the three can do much at 6 s, and shear shows the largest
+gap. The pilot shaped the reflex's rules, so it is no evidence for them. Power, from
+the pilot's rates (`tools/n9_power.py`): at 150 seeds H9.1 is found 99% of the time
+if the true difference is the pilot's 10 points, and 55% if it is half that. The ROC
+curves and the tours have been flown only to try the code, on 7 and 2 pilot seeds.
+There the reactive detector dodged most harmless traffic. In both tours the open region's
+engaging level rose to about 0.8, the contested one stayed near 0.4, and the outcomes
+were the same with the link and without. So H9.5 may well be null: the reflex raises
+few false alarms to begin with.
+
+**Time.** About 34 hours of one core here, so roughly 9 to 12 hours on 4 processes.
+
+**What each outcome would mean**
+
+| Result | What may be claimed |
+|---|---|
+| H9.1, H9.2, H9.3 supported | acting on an inferred hazard clears hazards that waiting for detection does not |
+| H9.1 supported, H9.4 not | inferring helps at the settings chosen, but a longer detection range may buy the same |
+| H9.1 null shown, H9.7 supported | a fast reflex helps; inferring adds less than the margin |
+| H9.3 supported, H9.1 not | the claim holds for wind shear only, and the page says so |
+| H9.5 null shown | the downward link does nothing here, and the page must not say it does |
+| Any inconclusive | unresolved at these seeds, never "no effect" |

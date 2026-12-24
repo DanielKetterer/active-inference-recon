@@ -12,6 +12,7 @@ HAZ = "tests/test_n9_hazards.py"
 MB, CON, SH, TR = "world/microburst.py", "reflex/conflict.py", "reflex/shear.py", "reflex/triggers.py"
 CTL, FUN, HZ, APP, ENC = "reflex/controller.py", "reflex/funnels.py", "world/hazards.py", "sim/approach.py", "sim/reflex_flight.py"
 T2 = "tests/test_n9_controller.py"
+REG, TOUR, CMP, T3 = "reflex/regions.py", "sim/tour.py", "experiments/n9_compare.py", "tests/test_n9_links.py"
 n8_mutants.MUTANTS = {
     # the downburst
     "sink ignores the surface layer": (MB, "+ self.eps * np.expm1(-z / self.eps))", ")", HAZ, "cell"),
@@ -50,7 +51,7 @@ n8_mutants.MUTANTS = {
     # who flies
     "no hysteresis": (CTL, "p_after < self.cfg.reflex.release_ratio * min(", "p_after < min(", T2, "hysteresis"),
     "release while still detected": (CTL, "return not detected and p_after <", "return p_after <", T2, "either"),
-    "detection re-engages at once": (CTL, "            detected = p > engage_level(self.cfg, self.theta)\n", "            pass\n", T2, "either"),
+    "detection re-engages at once": (CTL, "            detected = p > engage_level(self.cfg, self.theta) and self.agent != REACT\n", "            pass\n", T2, "either"),
     "old detections block new events": (CTL, 't - self.events[-1]["end"] < r.T_h', "True", T2, "either"),
     "detection-only reads the belief": (CTL, 'if self.agent == "full" else r.pi_0', 'if True else r.pi_0', T2, "agents_differ"),
     "threshold ignores the tactical level": (CTL, "return theta * math.exp((r.pi_tactical - r.pi_0) / r.kappa)", "return theta", T2, "threshold"),
@@ -76,6 +77,23 @@ n8_mutants.MUTANTS = {
     "energy residual without thrust and drag": (APP, " - self.Va * push / (self.aux[\"mass\"] * G0)", "", T2, "residuals"),
     "table read at the wrong distance": (CTL, "        d = s - self.centre\n", "        d = s - self.centre + 600.0\n", T2, "table_matches"),
     "escape and going on swapped": (CTL, "        return np.where(d > self.starts[-1], np.inf, out)", "        return np.where(d > self.starts[-1], np.inf, out[::-1])", T2, "table_matches"),
+    # the links
+    "threshold moves the wrong way": (REG, "logit(base) - logit(self.share(region))", "logit(base) + logit(self.share(region))", T3, "bayes or low_where"),
+    "cut arm still adapts": (REG, "        if not self.link:\n            return base\n", "", T3, "cut_arm"),
+    "passing traffic not reported": (REG, 'self.b[region] += 1.0 - report["hazard"]', "pass", T3, "low_where"),
+    "level left unbounded": (REG, "r.level_range[0]), r.level_range[1])", "0.0), 1.0)", T3, "low_where"),
+    "report reads the truth": (REG, 'hazard=float(min(out["peak_p"], 1.0))', 'hazard=float(out["hazard"])', T3, "own_view"),
+    "reused though P passed the level": (TOUR, 'flight["peak_p"] <= level', "True", T3, "below_its_peak"),
+    "regions swapped": (TOUR, "r.tour_shares[g]", "r.tour_shares[1 - g]", T3, "shares"),
+    # scoring
+    "onsets counted as separate evidence": (CMP, "return np.array([np.mean(d[s]) for s in sorted(d)])", "return np.concatenate([d[s] for s in sorted(d)])", T3, "count_as_one"),
+    "curve starts at zero": (CMP, "sorted([(0.0, 1.0 - none.mean())]", "sorted([(0.0, 0.0)]", T3, "curve_starts"),
+    "curves compared past their reach": (CMP, "top = min(a[0].max(), b[0].max())", "top = 1.0", T3, "both_reach"),
+    "signs of the ROC gap flipped": (CMP, "d = at(*a, grid) - at(*b, grid)", "d = at(*b, grid) - at(*a, grid)", T3, "find_what"),
+    "touching the margin passes": (CMP, "not_worse=bool(lo > -MARGIN)", "not_worse=True", T3, "other_way"),
+    "link metrics swapped": (CMP, "f(t[\"cut\"]) - f(t[\"link\"])", "f(t[\"link\"]) - f(t[\"cut\"])", T3, "find_what"),
+    "reactive agent keeps the veto": (CTL, "self.p if sw.agent != REACT else np.inf", "self.p", T2, "no_veto"),
+    "ROC scored against the vetoed baseline": (CMP, 'def score_roc(R, base="react"', 'def score_roc(R, base="detect"', T3, "right_baseline"),
     "one sample is a loss": (TR, "[-round(self.cfg.sensors.air_rate):]", "[-1:]", HAZ, "sustained"),
 }
 

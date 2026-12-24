@@ -180,6 +180,20 @@ def test_no_engagement_when_nothing_beats_going_on(grid):
     assert rx.act(0.0, _own()) is None and rx.p > 0.99
 
 
+def test_the_reactive_agent_has_no_veto(grid):
+    """Traffic detected that will pass well clear: detection-only leaves it alone, the
+    reactive agent dodges it, once."""
+    for agent, moves in (("detect", False), ("react", True)):
+        rx = ConflictReflex(agent, CFG, 0, grid=grid)
+        for r in (1450.0, 1300.0):
+            rx.observe(0.0, [dict(range=r, bearing=0.0, elevation=0.0)], _Fixed([1300.0, 1400.0, 6096.0, -60.0, 0.0, 0.0]))
+        assert rx.detected and bool(rx.act(0.0, _own())) == moves and rx.p < 0.01
+        assert rx.switch.flying != "continue"
+        if moves:
+            rx.switch.release(1.0)
+            assert rx.act(2.0, _own()) is None
+
+
 def test_a_turn_that_can_simply_stop_is_no_emergency(grid):
     """Turning toward traffic that level flight would most likely clear."""
     rx = ConflictReflex("full", CFG, 0, grid=grid)
