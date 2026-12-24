@@ -1,0 +1,722 @@
+[
+ {
+  "mass": 4642,
+  "V": 86,
+  "bank": 3,
+  "climb": 10.5,
+  "maneuver": "continue",
+  "error": [
+   15.6,
+   29.0
+  ],
+  "error_if_level": [
+   33.3,
+   52.9
+  ]
+ },
+ {
+  "mass": 4642,
+  "V": 86,
+  "bank": 3,
+  "climb": 10.5,
+  "maneuver": "break_left",
+  "error": [
+   15.5,
+   33.7
+  ],
+  "error_if_level": [
+   42.3,
+   110.5
+  ]
+ },
+ {
+  "mass": 4642,
+  "V": 86,
+  "bank": 3,
+  "climb": 10.5,
+  "maneuver": "break_right",
+  "error": [
+   19.8,
+   48.2
+  ],
+  "error_if_level": [
+   47.3,
+   124.6
+  ]
+ },
+ {
+  "mass": 4642,
+  "V": 86,
+  "bank": 3,
+  "climb": 10.5,
+  "maneuver": "pull_up",
+  "error": [
+   26.4,
+   49.5
+  ],
+  "error_if_level": [
+   56.4,
+   95.7
+  ]
+ },
+ {
+  "mass": 4642,
+  "V": 86,
+  "bank": 3,
+  "climb": 10.5,
+  "maneuver": "descend",
+  "error": [
+   21.4,
+   38.7
+  ],
+  "error_if_level": [
+   49.3,
+   79.8
+  ]
+ },
+ {
+  "mass": 4642,
+  "V": 86,
+  "bank": 3,
+  "climb": 10.5,
+  "maneuver": "shear_escape",
+  "error": [
+   18.2,
+   29.9
+  ],
+  "error_if_level": [
+   40.1,
+   61.2
+  ]
+ },
+ {
+  "mass": 4169,
+  "V": 93,
+  "bank": -38,
+  "climb": -20.7,
+  "maneuver": "continue",
+  "error": [
+   10.2,
+   16.5
+  ],
+  "error_if_level": [
+   48.1,
+   55.6
+  ]
+ },
+ {
+  "mass": 4169,
+  "V": 93,
+  "bank": -38,
+  "climb": -20.7,
+  "maneuver": "break_left",
+  "error": [
+   4.4,
+   23.5
+  ],
+  "error_if_level": [
+   116.7,
+   271.0
+  ]
+ },
+ {
+  "mass": 4169,
+  "V": 93,
+  "bank": -38,
+  "climb": -20.7,
+  "maneuver": "break_right",
+  "error": [
+   7.5,
+   19.4
+  ],
+  "error_if_level": [
+   75.7,
+   143.2
+  ]
+ },
+ {
+  "mass": 4169,
+  "V": 93,
+  "bank": -38,
+  "climb": -20.7,
+  "maneuver": "pull_up",
+  "error": [
+   5.2,
+   15.0
+  ],
+  "error_if_level": [
+   94.6,
+   117.7
+  ]
+ },
+ {
+  "mass": 4169,
+  "V": 93,
+  "bank": -38,
+  "climb": -20.7,
+  "maneuver": "descend",
+  "error": [
+   6.5,
+   15.1
+  ],
+  "error_if_level": [
+   56.6,
+   80.6
+  ]
+ },
+ {
+  "mass": 4169,
+  "V": 93,
+  "bank": -38,
+  "climb": -20.7,
+  "maneuver": "shear_escape",
+  "error": [
+   7.7,
+   15.4
+  ],
+  "error_if_level": [
+   80.2,
+   102.9
+  ]
+ },
+ {
+  "mass": 4657,
+  "V": 103,
+  "bank": 14,
+  "climb": 14.3,
+  "maneuver": "continue",
+  "error": [
+   12.3,
+   4.2
+  ],
+  "error_if_level": [
+   38.3,
+   62.6
+  ]
+ },
+ {
+  "mass": 4657,
+  "V": 103,
+  "bank": 14,
+  "climb": 14.3,
+  "maneuver": "break_left",
+  "error": [
+   21.3,
+   68.9
+  ],
+  "error_if_level": [
+   56.7,
+   140.8
+  ]
+ },
+ {
+  "mass": 4657,
+  "V": 103,
+  "bank": 14,
+  "climb": 14.3,
+  "maneuver": "break_right",
+  "error": [
+   22.4,
+   70.8
+  ],
+  "error_if_level": [
+   56.9,
+   139.6
+  ]
+ },
+ {
+  "mass": 4657,
+  "V": 103,
+  "bank": 14,
+  "climb": 14.3,
+  "maneuver": "pull_up",
+  "error": [
+   9.5,
+   10.4
+  ],
+  "error_if_level": [
+   56.7,
+   82.3
+  ]
+ },
+ {
+  "mass": 4657,
+  "V": 103,
+  "bank": 14,
+  "climb": 14.3,
+  "maneuver": "descend",
+  "error": [
+   22.5,
+   28.0
+  ],
+  "error_if_level": [
+   56.8,
+   89.4
+  ]
+ },
+ {
+  "mass": 4657,
+  "V": 103,
+  "bank": 14,
+  "climb": 14.3,
+  "maneuver": "shear_escape",
+  "error": [
+   8.7,
+   9.9
+  ],
+  "error_if_level": [
+   40.5,
+   63.3
+  ]
+ },
+ {
+  "mass": 4185,
+  "V": 95,
+  "bank": -29,
+  "climb": -11.1,
+  "maneuver": "continue",
+  "error": [
+   4.4,
+   4.3
+  ],
+  "error_if_level": [
+   28.2,
+   40.9
+  ]
+ },
+ {
+  "mass": 4185,
+  "V": 95,
+  "bank": -29,
+  "climb": -11.1,
+  "maneuver": "break_left",
+  "error": [
+   12.5,
+   41.2
+  ],
+  "error_if_level": [
+   68.0,
+   170.0
+  ]
+ },
+ {
+  "mass": 4185,
+  "V": 95,
+  "bank": -29,
+  "climb": -11.1,
+  "maneuver": "break_right",
+  "error": [
+   6.8,
+   21.3
+  ],
+  "error_if_level": [
+   37.8,
+   73.3
+  ]
+ },
+ {
+  "mass": 4185,
+  "V": 95,
+  "bank": -29,
+  "climb": -11.1,
+  "maneuver": "pull_up",
+  "error": [
+   6.5,
+   13.5
+  ],
+  "error_if_level": [
+   50.6,
+   62.5
+  ]
+ },
+ {
+  "mass": 4185,
+  "V": 95,
+  "bank": -29,
+  "climb": -11.1,
+  "maneuver": "descend",
+  "error": [
+   3.5,
+   5.6
+  ],
+  "error_if_level": [
+   36.4,
+   54.2
+  ]
+ },
+ {
+  "mass": 4185,
+  "V": 95,
+  "bank": -29,
+  "climb": -11.1,
+  "maneuver": "shear_escape",
+  "error": [
+   8.1,
+   10.9
+  ],
+  "error_if_level": [
+   41.0,
+   55.6
+  ]
+ },
+ {
+  "mass": 4032,
+  "V": 104,
+  "bank": -27,
+  "climb": -24.1,
+  "maneuver": "continue",
+  "error": [
+   1.9,
+   1.7
+  ],
+  "error_if_level": [
+   55.2,
+   78.2
+  ]
+ },
+ {
+  "mass": 4032,
+  "V": 104,
+  "bank": -27,
+  "climb": -24.1,
+  "maneuver": "break_left",
+  "error": [
+   9.8,
+   23.2
+  ],
+  "error_if_level": [
+   119.1,
+   243.9
+  ]
+ },
+ {
+  "mass": 4032,
+  "V": 104,
+  "bank": -27,
+  "climb": -24.1,
+  "maneuver": "break_right",
+  "error": [
+   7.4,
+   21.6
+  ],
+  "error_if_level": [
+   74.4,
+   120.7
+  ]
+ },
+ {
+  "mass": 4032,
+  "V": 104,
+  "bank": -27,
+  "climb": -24.1,
+  "maneuver": "pull_up",
+  "error": [
+   7.5,
+   11.9
+  ],
+  "error_if_level": [
+   105.0,
+   132.8
+  ]
+ },
+ {
+  "mass": 4032,
+  "V": 104,
+  "bank": -27,
+  "climb": -24.1,
+  "maneuver": "descend",
+  "error": [
+   0.6,
+   2.6
+  ],
+  "error_if_level": [
+   65.6,
+   99.6
+  ]
+ },
+ {
+  "mass": 4032,
+  "V": 104,
+  "bank": -27,
+  "climb": -24.1,
+  "maneuver": "shear_escape",
+  "error": [
+   5.8,
+   8.2
+  ],
+  "error_if_level": [
+   85.4,
+   113.5
+  ]
+ },
+ {
+  "mass": 4339,
+  "V": 101,
+  "bank": -41,
+  "climb": -1.8,
+  "maneuver": "continue",
+  "error": [
+   3.8,
+   10.6
+  ],
+  "error_if_level": [
+   7.8,
+   17.4
+  ]
+ },
+ {
+  "mass": 4339,
+  "V": 101,
+  "bank": -41,
+  "climb": -1.8,
+  "maneuver": "break_left",
+  "error": [
+   5.6,
+   20.0
+  ],
+  "error_if_level": [
+   33.3,
+   88.3
+  ]
+ },
+ {
+  "mass": 4339,
+  "V": 101,
+  "bank": -41,
+  "climb": -1.8,
+  "maneuver": "break_right",
+  "error": [
+   3.8,
+   16.3
+  ],
+  "error_if_level": [
+   20.3,
+   32.5
+  ]
+ },
+ {
+  "mass": 4339,
+  "V": 101,
+  "bank": -41,
+  "climb": -1.8,
+  "maneuver": "pull_up",
+  "error": [
+   3.7,
+   7.5
+  ],
+  "error_if_level": [
+   14.0,
+   23.7
+  ]
+ },
+ {
+  "mass": 4339,
+  "V": 101,
+  "bank": -41,
+  "climb": -1.8,
+  "maneuver": "descend",
+  "error": [
+   3.7,
+   9.7
+  ],
+  "error_if_level": [
+   11.9,
+   23.6
+  ]
+ },
+ {
+  "mass": 4339,
+  "V": 101,
+  "bank": -41,
+  "climb": -1.8,
+  "maneuver": "shear_escape",
+  "error": [
+   3.5,
+   6.7
+  ],
+  "error_if_level": [
+   12.6,
+   23.9
+  ]
+ },
+ {
+  "mass": 4621,
+  "V": 108,
+  "bank": 0,
+  "climb": -1.0,
+  "maneuver": "continue",
+  "error": [
+   1.7,
+   2.5
+  ],
+  "error_if_level": [
+   4.9,
+   4.4
+  ]
+ },
+ {
+  "mass": 4621,
+  "V": 108,
+  "bank": 0,
+  "climb": -1.0,
+  "maneuver": "break_left",
+  "error": [
+   7.8,
+   31.3
+  ],
+  "error_if_level": [
+   13.4,
+   45.6
+  ]
+ },
+ {
+  "mass": 4621,
+  "V": 108,
+  "bank": 0,
+  "climb": -1.0,
+  "maneuver": "break_right",
+  "error": [
+   6.2,
+   27.7
+  ],
+  "error_if_level": [
+   11.8,
+   41.7
+  ]
+ },
+ {
+  "mass": 4621,
+  "V": 108,
+  "bank": 0,
+  "climb": -1.0,
+  "maneuver": "pull_up",
+  "error": [
+   1.5,
+   3.3
+  ],
+  "error_if_level": [
+   5.9,
+   6.8
+  ]
+ },
+ {
+  "mass": 4621,
+  "V": 108,
+  "bank": 0,
+  "climb": -1.0,
+  "maneuver": "descend",
+  "error": [
+   3.0,
+   5.0
+  ],
+  "error_if_level": [
+   8.7,
+   12.5
+  ]
+ },
+ {
+  "mass": 4621,
+  "V": 108,
+  "bank": 0,
+  "climb": -1.0,
+  "maneuver": "shear_escape",
+  "error": [
+   2.3,
+   4.1
+  ],
+  "error_if_level": [
+   5.6,
+   7.5
+  ]
+ },
+ {
+  "mass": 3862,
+  "V": 94,
+  "bank": 1,
+  "climb": -24.0,
+  "maneuver": "continue",
+  "error": [
+   3.1,
+   5.3
+  ],
+  "error_if_level": [
+   56.6,
+   68.4
+  ]
+ },
+ {
+  "mass": 3862,
+  "V": 94,
+  "bank": 1,
+  "climb": -24.0,
+  "maneuver": "break_left",
+  "error": [
+   6.9,
+   24.2
+  ],
+  "error_if_level": [
+   106.3,
+   216.4
+  ]
+ },
+ {
+  "mass": 3862,
+  "V": 94,
+  "bank": 1,
+  "climb": -24.0,
+  "maneuver": "break_right",
+  "error": [
+   3.4,
+   17.9
+  ],
+  "error_if_level": [
+   105.4,
+   213.8
+  ]
+ },
+ {
+  "mass": 3862,
+  "V": 94,
+  "bank": 1,
+  "climb": -24.0,
+  "maneuver": "pull_up",
+  "error": [
+   2.9,
+   8.4
+  ],
+  "error_if_level": [
+   105.5,
+   132.7
+  ]
+ },
+ {
+  "mass": 3862,
+  "V": 94,
+  "bank": 1,
+  "climb": -24.0,
+  "maneuver": "descend",
+  "error": [
+   2.8,
+   5.2
+  ],
+  "error_if_level": [
+   68.6,
+   102.4
+  ]
+ },
+ {
+  "mass": 3862,
+  "V": 94,
+  "bank": 1,
+  "climb": -24.0,
+  "maneuver": "shear_escape",
+  "error": [
+   2.8,
+   6.1
+  ],
+  "error_if_level": [
+   88.8,
+   115.1
+  ]
+ }
+]

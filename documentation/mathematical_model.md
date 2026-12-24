@@ -733,13 +733,17 @@ the tracker's choice gives up 0.011 nats on average and 0.17 at worst.
 
 ## 8. Reflex level and arbitration (N9)
 
-    pi_reflex = pi_0 + kappa max(0, ln P_hazard - ln theta)
-    l* = argmax_l pi_l,   with hysteresis: engage at theta, release at
-    release_ratio * theta
+`reflex/controller.py`, `reflex/funnels.py`. One look-up per tick, no planning.
 
-The hazard's G per maneuver comes from its precomputed funnel: the
-probability of clearing, from the funnel's sampled trajectories against the
-hazard belief, plus a habit prior of +3 nats on Continue.
+    pi_reflex = pi_0 + kappa max(0, ln P_hazard - ln theta)
+    engage     when pi_reflex > pi_tactical and some maneuver beats going on
+    maneuver   argmin_a G(a) = price P(hazard | a) - ln E(a)
+    release    when P_hazard < release_ratio x (the engaging level) and nothing
+               is detected
+
+The price is the one shared price of losing the aircraft (30 nats, sec. 9). E is
+a habit of 3 nats on Continue, so a maneuver has to lower P by 0.1 or more. A
+detected hazard counts as P = 1.
 
 **Ruled: constant, called a threshold.** With pi_mission and pi_tactical constant, as the
 spec implies, "most confident level flies" is exactly a threshold rule. The
@@ -747,13 +751,83 @@ reflex takes over when
 
     ln P_hazard > ln theta + (pi_tactical - pi_0) / kappa
 
-So the precision language adds nothing yet. It earns its place if the
-tactical precision tracks the tactical level's own confidence, for example
-pi_tactical = pi_T0 + ln max_pi q_T(pi). Then a confused tactical level
-hands over earlier, and that becomes testable as an extra ablation. The
-build uses constant precisions, which matches the spec, and the page calls
-the rule a threshold. The confidence-tracking version stays available as a
-later ablation.
+which is P > 0.37 at theta = 0.05. So the precision language adds nothing yet. It
+earns its place if the tactical precision tracks the tactical level's own
+confidence, for example pi_tactical = pi_T0 + ln max_pi q_T(pi). Then a confused
+tactical level hands over earlier, and that becomes testable as an extra
+ablation. The build uses constant precisions, which matches the spec, and the
+page calls the rule a threshold. The confidence-tracking version stays available
+as a later ablation.
+
+**What P_hazard is, for traffic.** The smaller of two: P if the aircraft holds its
+present turn and climb, and P if it levels off. A turn the tactical level can
+simply stop is not an emergency. While a maneuver flies, only levelling off
+counts: that is what handing back starts with.
+
+**Chatter, and what stops it** (each found by flying, ruling cw).
+First, engaging and releasing are judged by the same P. Second, a detected hazard
+is not released while it is still detected. Third, within T_h of handing back a
+detection alone does not re-engage; P must pass the engaging level again. Fourth,
+it does not hand back while the traffic is still coming (to pass within T_h and
+within 2 km). Fifth, a maneuver that has flown to the end of its funnel, T_h, with
+the hazard still there is followed by another look-up, levelling off included,
+within the same activation.
+
+**Airspeed.** A climb is a loan against airspeed. Climbs end, and are not offered, once
+airspeed is within 6 m/s of the stall margin (67 m/s at mission altitude and closure
+mass), and cruise speed is won back afterwards. Before this rule the pilot's longest
+climbs fell to 62 m/s; with it the lowest is above the margin.
+
+**The look-up knows the state it starts in (ruling cv).** N7's funnels start from
+level flight. In the pilot the reflex often took over during a tactical turn or
+climb, chose from funnels that were wrong by up to 119 m at 5 s, and sometimes
+broke a dodge that was working. The grid is now mass x airspeed x starting bank
+(0, 45 deg, left by mirroring) x starting climb rate (-24.5, -0.9, 15.5 m/s), 128
+flights each, interpolated. On 8 fresh states off the grid the mean path is
+within 1 to 26 m at 5 s, where level-start funnels are off by 5 to 119 m
+(`documentation/results/n9_funnels.json`).
+
+**Wind shear.** The aircraft can go on or fly the shear escape. For every cell the
+belief holds, every distance from its core and seven heights,
+`experiments/n9_shear_table.py` flew both on the 6-DOF model in still air and kept
+the lowest airspeed over stall speed. G uses the chance that this falls under the
+1.2 margin, with gusts as a normal spread around the table. If no escape helps
+any more, G says go on, and the reflex does nothing.
+
+**Agents.** They share the tracker, beliefs, look-ups, maneuver choice and release.
+*Full* triggers on inferred or detected hazards, *detection-only* on detected ones,
+*no reflex* never. The detection-only agent is therefore a strong baseline: once
+triggered, it chooses as well as the full one.
+
+**Hazard events (ruling cu, `world/hazards.py`).** With traffic in view from half a
+minute out, the tactical level alone let 0 of 32 hazards into the reflex volume. So
+an event is traffic *first picked up late*: `onset` seconds before it would enter
+the volume on a held course. It holds one of the four intents, aims at the inner
+half of the volume and closes at 150 m/s or more. Passing traffic, drawn the same
+way, never comes inside, and reacting to it is a false activation. For wind shear an
+event is an approach with a cell of 17 to 28 m/s, or with none or a weak one.
+
+**Pilot (Dec 23; seeds 90000 to 90015, never scored;
+`documentation/results/n9_pilot.jsonl`).** 16 sets of traffic, each picked up at four
+times, and 16 approaches. Hazards that got through:
+
+| Picked up before entry | No reflex | Detection-only | Full |
+|---|---|---|---|
+| 6 s | 11 of 16 | 11 | 11 |
+| 8 s | 7 | 7 | 5 |
+| 10 s | 6 | 3 | 2 |
+| 12 s | 5 | 2 | 0 |
+| Wind shear | 16 of 16 | 15 | 4 |
+
+Passing traffic (32 flights each) set off detection-only 2 times and full 3; calm or
+weak approaches (16) never. The full agent engaged twice in 1 of 64 hazard flights,
+when the tactical level steered back toward the traffic. The pilot shaped the rules
+above, so it is evidence that the test can tell the agents apart, not a result.
+
+**The encounter (`sim/reflex_flight.py`, `sim/approach.py`).** The 6-DOF aircraft and
+its N7 autopilot fly throughout. The tactical level is N8's without the information
+term (ruling ct). While the reflex is engaged tactical commands are ignored and the
+tracks go on updating; on release the tactical level decides at once.
 
 ---
 
@@ -1097,10 +1171,15 @@ graduate-research entry.
 | cm | bo: one metric for the upward link, targets detected | A loss does not end a mission, so a link that prevents losses by avoiding busy regions could find fewer targets and score as a failure | **Ruled Dec 22 2026, before any scored run.** Two named metrics, targets detected and losses of separation per mission, each with a 97.5% interval. Either can pass the spec test; one up and one down is reported as a trade (`hypotheses.md`, H8.6) |
 | cn | C_fuel is 50 nats x P(landing short of the reserve), the same however short | Once every plan is short, every plan pays 50, so Return has no advantage and any search gain beats it. All five traced fuel failures of N8 ended this way, with fuel to land (`hypotheses.md`, "A planner defect") | **Approved Dec 23 2026.** The 50 stays. Added: 50 x E[share of the reserve used on landing], from 0 at the line to 50 with the tank dry (`mission.cost_reserve_used`; 0 reproduces N4 to N8). Checks pass: the five traced missions land, 20 calm ones are unchanged |
 | co | al: before turning back to a near target, fly level until 2 turn radii away | Into a strong wind the turn drifts past and the run-out repeats; two missions circled the base for 9 minutes until dry | **Approved Dec 23 2026.** 2.5 turn radii, for Return only (`mission.return_runout`; 2 reproduces N4 to N8). Checks pass: with cn and co, 32 of 32 re-flown missions return |
-| cp | The reflex guards the tactical volume, 2 km x 150 m; T_h 5 s | The spec's 1.5 km trigger lies inside 2 km, and a climb needs 7 to 8 s to clear even 137 m. As written, no trigger could ever be in time | **Proposed Dec 23 2026.** The reflex guards the public well-clear volume for non-cooperative traffic, 2,200 x 450 ft (670 x 137 m), with T_h = 10 s, the spec's upper end. Near mid-air collisions (500 x 100 ft) are counted beside it |
-| cq | Surface layer 30 m with z* = 200 m; F alert 0.105 "to confirm" | The paper fixes z*/eps = 12.5, so 30 m was not its model. The alert level is defined on a 1 km average | **Proposed Dec 23 2026.** eps = z*/12.5 = 16 m. Alert at F averaged over 1 km >= 0.105, now with a public source |
-| cr | e: cells sit on the approach; no loss defined | At low altitude the aircraft has power to spare: cells take its stall margin, not its height | **Proposed Dec 23 2026.** 3 degree path, 1.3 stall speed, closure mass. A shear loss is airspeed below 1.2 stall speed (`limits.stall_margin`). Detected trigger at 3 m/s under approach speed: the usual 15 kt would fire after the loss, a baseline built to fail |
-| cs | Sec. 5.4: intents held fixed over T_h; chances summed over intruders; a two-state shear belief | A turn that starts within the ten seconds would count as impossible. Sums can pass 1. Where and how strong a cell is decides the hazard | **Proposed Dec 23 2026.** Switching inside T_h by the tracker's own chain; 1 - product over intruders; "a cell ahead" spread over place, strength and width |
+| cp | The reflex guards the tactical volume, 2 km x 150 m; T_h 5 s | The spec's 1.5 km trigger lies inside 2 km, and a climb needs 7 to 8 s to clear even 137 m. As written, no trigger could ever be in time | **Accepted Dec 23 2026.** The reflex guards the public well-clear volume for non-cooperative traffic, 2,200 x 450 ft (670 x 137 m), with T_h = 10 s, the spec's upper end. Near mid-air collisions (500 x 100 ft) are counted beside it |
+| cq | Surface layer 30 m with z* = 200 m; F alert 0.105 "to confirm" | The paper fixes z*/eps = 12.5, so 30 m was not its model. The alert level is defined on a 1 km average | **Accepted Dec 23 2026.** eps = z*/12.5 = 16 m. Alert at F averaged over 1 km >= 0.105, now with a public source |
+| cr | e: cells sit on the approach; no loss defined | At low altitude the aircraft has power to spare: cells take its stall margin, not its height | **Accepted Dec 23 2026.** 3 degree path, 1.3 stall speed, closure mass. A shear loss is airspeed below 1.2 stall speed (`limits.stall_margin`). Detected trigger at 3 m/s under approach speed: the usual 15 kt would fire after the loss, a baseline built to fail |
+| cs | Sec. 5.4: intents held fixed over T_h; chances summed over intruders; a two-state shear belief | A turn that starts within the ten seconds would count as impossible. Sums can pass 1. Where and how strong a cell is decides the hazard | **Accepted Dec 23 2026.** Switching inside T_h by the tracker's own chain; 1 - product over intruders; "a cell ahead" spread over place, strength and width |
+| ct | The full tactical level flies under the reflex | Its information term is two thirds of its cost (99 s a flight against 35), and N8 showed it changes no losses (H8.4, null shown) | **Proposed Dec 23 2026.** N9 flies the tactical level without the information term, in every arm |
+| cu | Onset time: when the intruder starts the turn or climb that makes the conflict | Seen from afar such traffic never gets through: the tactical level alone let in 0 of 32 | **Proposed Dec 23 2026.** Onset is when the traffic is first picked up, the spec's "detectability". Events converge on purpose: inner half of the volume, closing at 150 m/s or more |
+| cv | aq: funnels from level flight, on a mass and speed grid | Taking over in a turn or climb, the look-up was wrong by up to 119 m at 5 s and spoiled dodges that were working | **Proposed Dec 23 2026.** Starting bank and climb rate join the grid |
+| cw | Hysteresis: engage at theta, release at a share of it | Not enough: the switch still flipped, up to 25 times a second, or handed back too soon | **Proposed Dec 23 2026.** One P for both sides; no release while detected or while the traffic is still coming; a detection alone does not re-engage within T_h; at the end of a funnel, the next maneuver is looked up. Climbs end before the stall margin |
+| cx | The reflex acts whenever its precision is highest | On a hazard no maneuver improves, a maneuver only adds risk | **Proposed Dec 23 2026.** It also needs a maneuver that beats going on by the habit prior. Same rule for detection-only |
 
 Notes on be. S ran from 7.8 and 6.2 nats at takeoff to 0 before the return
 on two crossing missions (seeds 1001, 1002), so the price moves by about 15%
@@ -1148,7 +1227,10 @@ Measurements behind be, bg and bh: `tools/n8_measurements.py`.
 | N9 downbursts: mass conserved, peak where and as large as the paper says, still at the ground, sign and size of F | `test_n9_hazards.py`, `tools/n9_mutants.py` | passing |
 | N9 conflict belief: against a slow separate count; forecasts come true as often as they say; same futures for every maneuver; own path against the 6-DOF flight | `test_n9_hazards.py`, `tools/n9_mutants.py` | passing |
 | N9 spec test 6 (F = surprise): intent belief and shear belief. Shear also against the joint density of the whole history; calibration; fires before the airspeed limit | `test_n9_hazards.py`, `tools/n9_mutants.py` | passing |
-| N9 spec tests 1 to 5 | with the reflex controller (batches 2 to 4) | to come |
+| N9 controller: threshold and hysteresis, no chatter by either trigger, agents differ only in triggers, the way that clears is chosen, nothing done when nothing helps | `test_n9_controller.py`, `tools/n9_mutants.py` | passing |
+| N9 look-up: fresh flights from banked climbs and descents, both sides; shear table against flights; residuals measure the wind | `test_n9_controller.py`, `tools/n9_mutants.py` | passing |
+| N9 spec test 2, "inferred dodge": traffic and wind shear | `test_n9_controller.py` (slow) | passing: full escapes; detection-only fires too late (traffic) or without effect (shear) |
+| N9 spec tests 1, 3, 4 and 5 | scored runs (batches 3 and 4) | to come |
 | N6: recording changes nothing; round trip; stream rates; sparse map equals the agent's; terms make G; reader refuses unknown versions | `test_n6_replay.py` | passing |
 | N6: recorded scenes are the registered flights; every button's frame meets its predicate and nearby frames do not; size | `test_n6_scenes.py` | passing |
 | N6 spec tests: every number traces to a field at the frame on show; buttons land; phone width | `test_n6_page.py` (needs Playwright), `web/check_replay.py` | passing |

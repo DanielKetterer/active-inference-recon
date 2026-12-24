@@ -639,6 +639,15 @@ class Reflex:
     nmac_vertical: float = _p(100 * FT, "m", src="do365")
     samples: int = _p(200, "", setting="model sec. 5.4: futures per intent")
     grid_dt: float = _p(0.25, "s", assumed=(0.1, 0.5), note="time step of sampled futures")
+    funnel_masses: int = _p(2, "", setting="closure and take-off mass")
+    funnel_speeds: tuple = _p((85.0, 100.0, 115.0), "m/s", setting="airspeeds of the funnel "
+                              "grid: what the tactical level flies, dodges included")
+    funnel_bank: float = _p(45 * DEG, "rad", setting="starting banks 0 and this, either side "
+                            "(sec. 11 cv)")
+    funnel_rise: float = _p(200.0, "m", setting="starting climbs and descents: this height step, "
+                            "the tactical level's own, begun funnel_lead seconds before")
+    funnel_lead: float = _p(4.0, "s", assumed=(2.0, 6.0))
+    funnel_paths: int = _p(128, "", assumed=(60, 400), note="flights per funnel of this grid")
     detect_range: float = _p(1500.0, "m", setting="spec, Reflex: a detected trigger is an "
                              "intruder measured inside this and closing")
     detect_speed_loss: float = _p(3.0, "m/s", assumed=(1.0, 8.0), note="measured airspeed "
@@ -652,6 +661,10 @@ class Reflex:
     habit_continue: float = _p(3.0, "nats", assumed=(1.0, 6.0))
     pi_0: float = _p(0.0, "", assumed=(0.0, 0.0), note="reflex base precision")
     kappa: float = _p(1.0, "1/nat", assumed=(0.5, 4.0))
+    climb_reserve: float = _p(6.0, "m/s", assumed=(3.0, 10.0), note="a climb ends this far above "
+                              "the stall margin: levelling off costs about as much")
+    idle_p: float = _p(1e-3, "", setting="below this P the second look is skipped; it is far under "
+                       "any engaging level")
     theta_default: float = _p(0.05, "", assumed=(0.005, 0.3))
     release_ratio: float = _p(0.3, "", assumed=(0.1, 0.8),
                               note="release threshold = ratio * engage threshold")

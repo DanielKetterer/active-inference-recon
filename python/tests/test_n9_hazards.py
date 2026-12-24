@@ -224,7 +224,7 @@ def funnels():
 @pytest.mark.parametrize("name", ["break_left", "pull_up"])
 def test_own_path_is_where_the_aircraft_goes(funnels, name):
     """In the world frame, at another heading: the 6-DOF flight itself."""
-    paths, out = OwnPaths(funnels), fly_maneuver(name, 30, cfg=CFG, seed=77)
+    paths, out = OwnPaths.of(funnels), fly_maneuver(name, 30, cfg=CFG, seed=77)
     psi = 2.0
     tau = out["t"][::4]
     own = paths([500.0, -300.0, 6000.0], psi, names=(name,))(tau, np.zeros((1, 3)))[0, :, 0]
@@ -243,7 +243,7 @@ def test_own_path_is_where_the_aircraft_goes(funnels, name):
 
 def test_own_path_spread_is_the_funnels(funnels):
     z = np.random.default_rng(0).standard_normal((20000, 3))
-    p = OwnPaths(funnels)([0, 0, 0], 0.0, names=("pull_up",))(np.array([6.0]), z)[0, 0]
+    p = OwnPaths.of(funnels)([0, 0, 0], 0.0, names=("pull_up",))(np.array([6.0]), z)[0, 0]
     f = funnels["pull_up"]
     k = int(np.flatnonzero(np.isclose(f.t, 6.0))[0])
     assert np.allclose(p.std(0), np.sqrt(np.diag(f.cov[k])), rtol=0.03)
@@ -251,7 +251,7 @@ def test_own_path_spread_is_the_funnels(funnels):
 
 def test_continue_keeps_the_turn_it_is_in(funnels):
     w, tau = 0.08, np.linspace(0, 10, 11)
-    p = OwnPaths(funnels)([0, 0, 0], 0.5, turn=w, climb=3.0, names=("continue",))(tau, np.zeros((1, 3)))[0, :, 0]
+    p = OwnPaths.of(funnels)([0, 0, 0], 0.5, turn=w, climb=3.0, names=("continue",))(tau, np.zeros((1, 3)))[0, :, 0]
     V = funnels["continue"].mean[-1, 0] / funnels["continue"].t[-1]
     want = np.stack([V / w * (np.sin(0.5 + w * tau) - math.sin(0.5)),
                      -V / w * (np.cos(0.5 + w * tau) - math.cos(0.5)), 3.0 * tau], -1)

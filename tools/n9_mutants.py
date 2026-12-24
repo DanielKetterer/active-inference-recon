@@ -10,6 +10,8 @@ import n8_mutants
 
 HAZ = "tests/test_n9_hazards.py"
 MB, CON, SH, TR = "world/microburst.py", "reflex/conflict.py", "reflex/shear.py", "reflex/triggers.py"
+CTL, FUN, HZ, APP, ENC = "reflex/controller.py", "reflex/funnels.py", "world/hazards.py", "sim/approach.py", "sim/reflex_flight.py"
+T2 = "tests/test_n9_controller.py"
 n8_mutants.MUTANTS = {
     # the downburst
     "sink ignores the surface layer": (MB, "+ self.eps * np.expm1(-z / self.eps))", ")", HAZ, "cell"),
@@ -28,7 +30,7 @@ n8_mutants.MUTANTS = {
         "            self.futures[i] = Futures(self.cfg, self.steps, np.random.default_rng())", HAZ, "same_futures"),
     "tracker's uncertainty dropped": (CON, 'np.einsum("jab,jnb->jna", L, self.start)', "0.0 * self.start", HAZ, "come_true or slow_count"),
     "left and right swapped": (CON, "m[..., 0], -m[..., 1], m[..., 2]", "m[..., 0], m[..., 1], m[..., 2]", HAZ, "aircraft_goes"),
-    "funnel spread dropped": (CON, 'self._at(self.L[pick], tau), z)', 'self._at(self.L[pick], tau), 0 * z)', HAZ, "spread"),
+    "funnel spread dropped": (CON, 'z @ np.swapaxes(self.L[a], 1, 2)', '0 * z @ np.swapaxes(self.L[a], 1, 2)', HAZ, "spread"),
     "continue flies straight out of a turn": (CON, "(turn or climb):", "climb > 99:", HAZ, "keeps_the_turn"),
     # the shear belief
     "gusts taken as independent": (SH, "self.A[1:, 1:] = Ad", "self.A[1:, 1:] = 0 * Ad", HAZ, "exact"),
@@ -45,6 +47,35 @@ n8_mutants.MUTANTS = {
     "closing not required": (TR, 'hit |= a["range"] < b["range"]', "hit |= True", HAZ, "detected_traffic"),
     "return paired with any other": (TR, "min(self.before, key=lambda b: self._gap(a, b))", 'max(self.before, key=lambda b: b["range"])',
         HAZ, "apart"),
+    # who flies
+    "no hysteresis": (CTL, "p_after < self.cfg.reflex.release_ratio * min(", "p_after < min(", T2, "hysteresis"),
+    "release while still detected": (CTL, "return not detected and p_after <", "return p_after <", T2, "either"),
+    "detection re-engages at once": (CTL, "            detected = p > engage_level(self.cfg, self.theta)\n", "            pass\n", T2, "either"),
+    "old detections block new events": (CTL, 't - self.events[-1]["end"] < r.T_h', "True", T2, "either"),
+    "detection-only reads the belief": (CTL, 'if self.agent == "full" else r.pi_0', 'if True else r.pi_0', T2, "agents_differ"),
+    "threshold ignores the tactical level": (CTL, "return theta * math.exp((r.pi_tactical - r.pi_0) / r.kappa)", "return theta", T2, "threshold"),
+    "hands back while traffic still comes": (CTL, "self.detected or self.approaching(own))", "self.detected)", T2, "holds_until"),
+    "waits for traffic that will miss": (CTL, "< self.cfg.tactical.sep_horizontal:", "< 1e9:", T2, "holds_until"),
+    "limit reached, hands back anyway": (CTL, "sw.change(t, names[int(np.argmin(np.round(self.risks(t, own, names), 9)))])", "sw.release(t)", T2, "holds_until"),
+    "climbs until the stall": (CTL, 'spent = own["V"] < self.slowest and sw.flying in CLIMBS', "spent = False", T2, "level_off"),
+    "climbs offered at any speed": (CTL, 'if n not in CLIMBS or own["V"] > self.slowest)', "if n)", T2, "level_off"),
+    "speed never won back": (ENC, "max(self.V, self.cfg.airframe.v_cruise)", "self.V", T2, "keeps_the_stall"),
+    "no habit on going on": (CTL, "self.G = self.price * P - habit", "self.G = self.price * P + habit", T2, "nothing_beats"),
+    "maneuver chosen from the worst": (CTL, "names[int(np.argmin(np.round(self.G, 9)))]", "names[int(np.argmax(np.round(self.G, 9)))]", T2, "clears"),
+    "present turn counted as fixed": (CTL, "min(self.p, self.risk_of_holding(t, own))", "max(self.p, self.risk_of_holding(t, own))", T2, "simply_stop"),
+    # the look-up
+    "funnels assume level flight": (FUN, "_corner(self.climbs, climb)]", "_corner(self.climbs, 0.0)]", T2, "state_it_starts"),
+    "left bank not mirrored": (FUN, "[..., MIRROR, :, :] * flip,", "[..., MIRROR, :, :],", T2, "state_it_starts"),
+    "breaks not swapped in the mirror": (FUN, 'for n in REPERTOIRE]', 'for n in REPERTOIRE] and list(range(6))', T2, "state_it_starts"),
+    # events and flights
+    "entry time off by a second": (HZ, "k0 = k - round((onset + LEAD_IN) / dt)", "k0 = k - round((onset + LEAD_IN + 1.0) / dt)", T2, "labelled"),
+    "passing traffic may enter": (HZ, "if d[k] < 1.05 or d[k] > 3.0:", "if d[k] > 3.0:", T2, "labelled"),
+    "traffic seen before pick-up": (ENC, "if t + 1e-9 >= event.seen_from else []", "if True else []", T2, "comes_back"),
+    "tactical level still commands": (ENC, "if k % slow == 0 and man is None:", "if k % slow == 0:", T2, "comes_back"),
+    # the approach
+    "energy residual without thrust and drag": (APP, " - self.Va * push / (self.aux[\"mass\"] * G0)", "", T2, "residuals"),
+    "table read at the wrong distance": (CTL, "        d = s - self.centre\n", "        d = s - self.centre + 600.0\n", T2, "table_matches"),
+    "escape and going on swapped": (CTL, "        return np.where(d > self.starts[-1], np.inf, out)", "        return np.where(d > self.starts[-1], np.inf, out[::-1])", T2, "table_matches"),
     "one sample is a loss": (TR, "[-round(self.cfg.sensors.air_rate):]", "[-1:]", HAZ, "sustained"),
 }
 

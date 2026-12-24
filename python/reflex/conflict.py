@@ -16,6 +16,7 @@ import math
 
 import numpy as np
 
+from aircraft.maneuvers import REPERTOIRE
 from config import Config
 from estimation.traffic_imm import mode_dynamics, transition_matrix
 
@@ -106,29 +107,44 @@ class ConflictBelief:
 class OwnPaths:
     """Where each maneuver takes the aircraft, looked up in its funnel (N7). No
     planning: the funnel's mean and covariance, moved to where the aircraft is now
-    and turned to its track. Continue holds the present turn and climb rates."""
+    and turned to its track. Continue holds the present turn and climb rates, the
+    climb until the height the level above has asked for."""
 
-    def __init__(self, funnels):
-        """funnels: {name: aircraft.maneuvers.Funnel}, all at one mass and speed."""
-        self.names = tuple(funnels)
-        self.t = next(iter(funnels.values())).t
-        self.mean = np.array([f.mean for f in funnels.values()])          # (A, K, 3)
-        self.L = np.linalg.cholesky(np.array([f.cov for f in funnels.values()]))
+    def __init__(self, t, mean, root, names=REPERTOIRE):
+        """t (K,), mean (A, K, 3) and covariance roots (A, K, 3, 3) of the maneuvers
+        `names`, for the state the aircraft is in (reflex.funnels.FunnelGrid.at)."""
+        self.names, self.t, self.mean, self.L = tuple(names), t, mean, root
+        self.drawn, self.z = {}, None
+
+    @classmethod
+    def of(cls, funnels):
+        """From {name: aircraft.maneuvers.Funnel}."""
+        f = list(funnels.values())
+        return cls(f[0].t, np.array([a.mean for a in f]), np.linalg.cholesky(np.array([a.cov for a in f])), funnels)
+
+    def _path(self, a, z):
+        """Maneuver a's path for each draw z, at the funnel's own times: (K, n, 3),
+        worked out once for as long as the same draws are used."""
+        if self.z is not z:
+            self.drawn, self.z = {}, z
+        if a not in self.drawn:
+            self.drawn[a] = self.mean[a][:, None] + z @ np.swapaxes(self.L[a], 1, 2)
+        return self.drawn[a]
 
     def _at(self, table, tau):
         dt = self.t[1] - self.t[0]
         i = np.clip((tau / dt).astype(int), 0, len(self.t) - 2)
-        w = np.clip(tau / dt - i, 0.0, 1.0).reshape((1, -1) + (1,) * (table.ndim - 2))
-        return (1 - w) * table[:, i] + w * table[:, i + 1]
+        w = np.clip(tau / dt - i, 0.0, 1.0)[:, None, None]
+        return (1 - w) * table[i] + w * table[i + 1]
 
-    def __call__(self, pos, psi, turn=0.0, climb=0.0, names=None):
+    def __call__(self, pos, psi, turn=0.0, climb=0.0, names=None, level=None):
         """own(tau, z) for ConflictBelief.probability. World frame: psi and turn
-        are counter-clockwise, so a funnel's cross track (right) enters negated."""
+        are counter-clockwise, so a funnel's cross track (right) enters negated.
+        level: the commanded height, where a climb or descent on Continue stops."""
         pick = [self.names.index(n) for n in names or self.names]
 
         def own(tau, z):
-            m = self._at(self.mean[pick], tau)[:, :, None] \
-                + np.einsum("akij,nj->akni", self._at(self.L[pick], tau), z)
+            m = np.stack([self._at(self._path(a, z), tau) for a in pick])
             along, left, up = m[..., 0], -m[..., 1], m[..., 2]
             if "continue" in (names or self.names) and (turn or climb):
                 a = (names or self.names).index("continue")
@@ -137,7 +153,12 @@ class OwnPaths:
                 x, y = along[a].copy(), left[a].copy()
                 along[a] = chord * x * np.cos(ang) - y * np.sin(ang)
                 left[a] = chord * x * np.sin(ang) + y * np.cos(ang)
-                up[a] = up[a] + climb * tau[:, None]
+                rise = climb * tau
+                if level is not None:                # already past it, or moving away: no stop
+                    left_to_go = level - pos[2]
+                    if left_to_go * climb > 0:
+                        rise = np.clip(rise, -abs(left_to_go), abs(left_to_go))
+                up[a] = up[a] + rise[:, None]
             c, s = math.cos(psi), math.sin(psi)
             return np.stack([pos[0] + c * along - s * left, pos[1] + s * along + c * left,
                              pos[2] + up], axis=-1)

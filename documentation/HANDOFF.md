@@ -92,7 +92,7 @@ milestone is checked against the spec's own tests before it is called done.
 | N6b play mode | **retired** | not in the spec; in the commit tagged `n6-exploratory` |
 | N7 6-DOF dynamics | **done, merged Dec 20 (PR #2)** | rulings an to ax; mission behaviour unchanged (same mission flown on both commits: identical) |
 | N8 tactical level | **done, merged Dec 23 (PRs #3 to #5)** | Comparison scored once Dec 23: two of five spec tests **not passed** (`hypotheses.md`, "N8. Results"). Two planner defects it exposed are fixed (rulings cn, co) |
-| N9 reflex level | **under way** (branch `n9-reflex`) | Batch 1 built and tested (23 of 23 planted defects caught): downburst cells, conflict and shear beliefs, detected triggers. Rulings cp to cs proposed |
+| N9 reflex level | **under way** (branch `n9-reflex`) | Batches 1 and 2 built: hazard beliefs, triggers, controller, look-ups, hazard events, 6-DOF encounters, both baselines. Rulings cp to cs accepted, ct to cx proposed |
 
 ## Spec acceptance checklist
 
@@ -183,7 +183,8 @@ away (spec rule 8).
 
 ### N9 (under way)
 - [open] Precision trace engages and releases with no chatter
-- [open] Fixture "inferred dodge": full escapes, detection-only fires too late
+- [pass] Fixture "inferred dodge": full escapes, detection-only fires too late
+  (traffic: `conflict_event(90004, 10.0)`; wind shear: `fly_approach(0, ..., strength=20)`)
 - [open] Onset sweep: full at least as good at every onset time, better at short ones
 - [open] Full's ROC curve dominates detection-only's over the operating range
 - [open] Cutting the downward link measurably worsens false activations or late triggers
@@ -409,11 +410,16 @@ detected versus inferred triggers, the detection-only and no-reflex
 baselines, the onset-time sweep, the ROC study, the "inferred dodge"
 fixture, and the downward-link ablation. Microburst cells belong here.
 
-Batches: (1) hazards and beliefs, **built**; (2) the controller: funnels on a mass
-and speed grid, arbitration with hysteresis, the two baselines, encounters on the
-6-DOF model; (3) downward and upward links, pilot, hypotheses for Daniel's
+Batches: (1) hazards and beliefs, **built**; (2) the controller, its look-ups, the two
+baselines and the encounters, **built** (model sec. 8); (3) downward and upward links, the ROC, hypotheses for Daniel's
 approval; (4) scored runs, the replay's reflex stream, page scene 6, write-up.
 Aircraft models are used as they are.
+
+N9 commands, from `python/`: `python -m experiments.n9_funnels` and
+`python -m experiments.n9_shear_table` rebuild the look-ups (5 minutes each);
+`python -m sim.reflex_flight SEED ONSET AGENT` and `python -m sim.approach SEED AGENT`
+fly one event; `python -m experiments.n9_runs pilot OUT.jsonl 2` flies the pilot.
+Seeds from 90000 are pilot seeds and are never scored.
 
 ## Open questions
 
