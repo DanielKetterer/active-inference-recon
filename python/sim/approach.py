@@ -106,8 +106,9 @@ class ApproachFlight:
 
 
 def fly_approach(seed, agent="full", cfg=None, *, strength=20.0, radius=1000.0, core=3000.0, theta=None,
-                 speed_loss=None, prior=None, gusts=None, log=False, table=None):
-    """One approach. strength 0 is the benign one: no cell."""
+                 speed_loss=None, prior=None, gusts=None, log=False, table=None, recorder=None):
+    """One approach. strength 0 is the benign one: no cell. recorder: called once per
+    reflex tick (interface/replay_reflex.py)."""
     from reflex.controller import ShearReflex
     cfg = cfg or Config()
     fl = ApproachFlight(cfg, strength, radius, core, start=-LEAD_IN, seed=seed, gusts=gusts or cfg.scenario.turbulence)
@@ -128,6 +129,8 @@ def fly_approach(seed, agent="full", cfg=None, *, strength=20.0, radius=1000.0, 
             rx.observe(s, h, tail - err, up + noise[1] * e[1], fl.Va[0] + err)
         if k % fast == 0:
             name = rx.act(fl.t, s)
+            if recorder is not None:
+                recorder(fl, rx, name)
             ratio = float(fl.ratio[0])
             if ratio < cfg.limits.stall_margin and out["lost_at"] is None:
                 out["lost_at"] = s - core

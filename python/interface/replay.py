@@ -22,7 +22,9 @@ clock (seconds of simulation time, column `t`):
                  (interface/replay_traffic.py); empty, with `built` false, in
                  flights without other traffic
     traffic      only where tactical is built: the true intruders
-    reflex       defined, empty until N9
+    reflex       precision, hazard probabilities and maneuvers of an approach through
+                 wind shear (interface/replay_reflex.py); empty, with `built`
+                 false, elsewhere
     free_energy  per update of every belief: F, complexity, accuracy, surprise
 
 The page plays this file back and computes nothing (spec rule), so any
@@ -70,7 +72,11 @@ BELIEF_Q = {"t": 100, "x": 10, "y": 10, "xx": 100, "xy": 100, "yy": 100, "sigma"
 FE_Q = {"t": 100, "kind": 1, "F": 1000, "complexity": 1000, "accuracy": 1000, "surprise": 1000}
 # an encounter on its own (N8): it has a height, and no mission
 ENCOUNTER_Q = {"t": 100, "x": 10, "y": 10, "h": 10, "psi": 1000, "phi": 1000, "V": 100, "wx": 100, "wy": 100}
-COLUMNS = {"truth": TRUTH_Q, "score": SCORE_Q, "belief": BELIEF_Q, "free_energy": FE_Q,
+# an approach through wind shear (N9): side on, x along the path, winds along it and up
+APPROACH_Q = {"t": 100, "x": 10, "h": 10, "V": 100, "ratio": 1000, "pitch": 1000, "tail": 100, "up": 100}
+REFLEX_Q = {"t": 100, "precision": 1000, "p_hazard": 10000, "p_cell": 10000, "risk_on": 10000,
+            "risk_escape": 10000, "loss": 100, "detected": 0, "flying": 0}
+COLUMNS = {"approach": APPROACH_Q, "reflex": REFLEX_Q, "truth": TRUTH_Q, "score": SCORE_Q, "belief": BELIEF_Q, "free_energy": FE_Q,
            "encounter": ENCOUNTER_Q}
 UNITS = {"t": "s", "x": "m", "y": "m", "psi": "rad", "phi": "rad", "V": "m/s", "wx": "m/s",
          "wy": "m/s", "fuel_left": "kg", "dwell": "s", "err": "m", "xx": "m^2", "xy": "m^2",
@@ -305,12 +311,14 @@ def _free_energy(out):
 
 # ------------------------------------------------------------- validation
 def _truth(run):
-    return "encounter" if run["meta"].get("kind") == "encounter" else "truth"
+    kind = run["meta"].get("kind")
+    return kind if kind in ("encounter", "approach") else "truth"
 
 
 def _columnar(run):
     return {_truth(run): run["truth"], "score": run["score"], "belief": run["mission"]["belief"],
-            "free_energy": run["free_energy"]}
+            "free_energy": run["free_energy"],
+            **({"reflex": run["reflex"]["log"]} if run["reflex"]["built"] else {})}
 
 
 def validate(doc):
@@ -342,6 +350,9 @@ def validate(doc):
         if run["tactical"]["built"]:
             from interface import replay_traffic
             replay_traffic.validate(name, run)
+        if run["reflex"]["built"]:
+            from interface import replay_reflex
+            replay_reflex.validate(name, run)
     return doc
 
 
@@ -350,6 +361,8 @@ def _map_columns(run, fn):
     r = dict(run, truth=fn(_truth(run), run["truth"]), score=fn("score", run["score"]),
              free_energy=fn("free_energy", run["free_energy"]))
     r["mission"] = dict(run["mission"], belief=fn("belief", run["mission"]["belief"]))
+    if run.get("reflex", {}).get("built"):         # a missing stream is for validate to refuse
+        r["reflex"] = dict(run["reflex"], log=fn("reflex", run["reflex"]["log"]))
     return r
 
 

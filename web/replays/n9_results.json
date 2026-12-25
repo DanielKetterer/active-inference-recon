@@ -1,0 +1,186 @@
+{
+ "source": "documentation/results/n9_compare.jsonl",
+ "source_sha256": "a9cfd369c1dc5054f41451e2c97a6b08da0a3629eb3aaa85855ebbd3d377f665",
+ "interval": 0.95,
+ "link_interval": 0.975,
+ "margin": 10.0,
+ "link_margin": 0.25,
+ "n_events": 1360,
+ "n_traffic": 450,
+ "n_cells": 100,
+ "n_calm": 100,
+ "n_tours": 60,
+ "core": [
+  8.0,
+  12.0
+ ],
+ "agents": {
+  "full": {
+   "margin_lost": 18,
+   "calm_escapes": 0,
+   "breaches": 36,
+   "dodges": 240,
+   "deviation": 341.2,
+   "fuel_more": 0.1156,
+   "nmac": 0,
+   "prevented": 62,
+   "caused": 18
+  },
+  "detect": {
+   "margin_lost": 90,
+   "calm_escapes": 0,
+   "breaches": 48,
+   "dodges": 109,
+   "deviation": 203.5,
+   "fuel_more": 0.025,
+   "nmac": 0,
+   "prevented": 38,
+   "caused": 6
+  },
+  "none": {
+   "margin_lost": 96,
+   "calm_escapes": 0,
+   "breaches": 80,
+   "dodges": 0,
+   "deviation": 150.6,
+   "fuel_more": 0.0,
+   "nmac": 1,
+   "prevented": 0,
+   "caused": 0
+  }
+ },
+ "onsets": [
+  {
+   "onset": 6.0,
+   "let_in": {
+    "full": 0.64,
+    "detect": 0.62,
+    "none": 0.62
+   },
+   "mean": -2.0,
+   "lo": -5.33,
+   "hi": 1.33
+  },
+  {
+   "onset": 8.0,
+   "let_in": {
+    "full": 0.1867,
+    "detect": 0.2067,
+    "none": 0.2933
+   },
+   "mean": 2.0,
+   "lo": -4.67,
+   "hi": 8.67
+  },
+  {
+   "onset": 10.0,
+   "let_in": {
+    "full": 0.0467,
+    "detect": 0.0867,
+    "none": 0.1467
+   },
+   "mean": 4.0,
+   "lo": 0.0,
+   "hi": 8.67
+  },
+  {
+   "onset": 12.0,
+   "let_in": {
+    "full": 0.0067,
+    "detect": 0.0267,
+    "none": 0.0933
+   },
+   "mean": 2.0,
+   "lo": 0.0,
+   "hi": 4.67
+  },
+  {
+   "onset": 15.0,
+   "let_in": {
+    "full": 0.0067,
+    "detect": 0.0133,
+    "none": 0.0933
+   },
+   "mean": 0.67,
+   "lo": -1.33,
+   "hi": 2.67
+  },
+  {
+   "onset": 20.0,
+   "let_in": {
+    "full": 0.0,
+    "detect": 0.0067,
+    "none": 0.0733
+   },
+   "mean": 0.67,
+   "lo": 0.0,
+   "hi": 2.0
+  }
+ ],
+ "hypotheses": {
+  "h1": {
+   "mean": 2.67,
+   "lo": -0.44,
+   "hi": 6.0,
+   "verdict": "null shown"
+  },
+  "h3": {
+   "mean": 72.0,
+   "lo": 63.0,
+   "hi": 81.0,
+   "verdict": "supported"
+  },
+  "h4": {
+   "mean": 9.06,
+   "lo": 3.39,
+   "hi": 16.38,
+   "verdict": "supported"
+  },
+  "h7": {
+   "mean": 9.78,
+   "lo": 5.11,
+   "hi": 14.67,
+   "verdict": "supported"
+  },
+  "h8": {
+   "mean": 1.47,
+   "lo": -0.92,
+   "hi": 4.63,
+   "verdict": "null shown"
+  },
+  "h2": {
+   "verdict": "supported",
+   "worst_lo": -5.33
+  },
+  "false": {
+   "mean": 0.0333,
+   "lo": -0.05,
+   "hi": 0.1333,
+   "verdict": "null shown"
+  },
+  "through": {
+   "mean": -0.0667,
+   "lo": -0.2333,
+   "hi": 0.0833,
+   "verdict": "null shown"
+  },
+  "h6": {
+   "verdict": "opposite",
+   "events": 1000,
+   "twice": 4
+  }
+ },
+ "onset_test": false,
+ "roc": {
+  "reach": 0.15,
+  "react_least_false": 0.45,
+  "react_best": {
+   "false": 0.99,
+   "cleared": 0.95
+  },
+  "full_best": {
+   "false": 0.07,
+   "cleared": 0.97
+  }
+ }
+}

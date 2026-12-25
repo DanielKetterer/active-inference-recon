@@ -92,7 +92,7 @@ milestone is checked against the spec's own tests before it is called done.
 | N6b play mode | **retired** | not in the spec; in the commit tagged `n6-exploratory` |
 | N7 6-DOF dynamics | **done, merged Dec 20 (PR #2)** | rulings an to ax; mission behaviour unchanged (same mission flown on both commits: identical) |
 | N8 tactical level | **done, merged Dec 23 (PRs #3 to #5)** | Comparison scored once Dec 23: two of five spec tests **not passed** (`hypotheses.md`, "N8. Results"). Two planner defects it exposed are fixed (rulings cn, co) |
-| N9 reflex level | **under way** (branch `n9-reflex`) | Batches 1 to 3 built: beliefs, triggers, controller, look-ups, encounters, baselines, links, scored comparison. Rulings cp to db settled (ct withdrawn). Hypotheses H9.1 to H9.8 **approved Dec 23**, before any scored flight; the scored run is on Daniel's laptop, from this branch, which stays frozen until it is complete |
+| N9 reflex level | **scored Dec 25**, write-up open (branch `n9-replay`) | 1,360 events flown on Daniel's laptop from `d5f238d`, committed as `f90abbd` before scoring, scores in `35514b3`. H9.2, H9.3, H9.4, H9.7 supported; H9.1, H9.5, H9.8 null shown; H9.6 fails as predicted. **The spec's onset test (H9.1 with H9.2) is not passed.** Scene 6 and the reflex results are on the page. Waits: the "N9. Results" section of `hypotheses.md`, the checklist below, and the ground sentence in model sec. 3.3 (6 of 100 shear flights with no reflex, and 6 with detection-only, went below ground level) |
 
 ## Spec acceptance checklist
 

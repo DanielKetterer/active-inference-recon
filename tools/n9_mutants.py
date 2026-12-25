@@ -13,6 +13,8 @@ MB, CON, SH, TR = "world/microburst.py", "reflex/conflict.py", "reflex/shear.py"
 CTL, FUN, HZ, APP, ENC = "reflex/controller.py", "reflex/funnels.py", "world/hazards.py", "sim/approach.py", "sim/reflex_flight.py"
 T2 = "tests/test_n9_controller.py"
 REG, TOUR, CMP, T3 = "reflex/regions.py", "sim/tour.py", "experiments/n9_compare.py", "tests/test_n9_links.py"
+REC, SCN, RSL, T4 = "interface/replay_reflex.py", "experiments/n9_record.py", "experiments/n9_results.py", "tests/test_n9_replay.py"
+PAGE = "tests/test_n6_page.py"
 n8_mutants.MUTANTS = {
     # the downburst
     "sink ignores the surface layer": (MB, "+ self.eps * np.expm1(-z / self.eps))", ")", HAZ, "cell"),
@@ -95,6 +97,21 @@ n8_mutants.MUTANTS = {
     "reactive agent keeps the veto": (CTL, "self.p if sw.agent != REACT else np.inf", "self.p", T2, "no_veto"),
     "ROC scored against the vetoed baseline": (CMP, 'def score_roc(R, base="react"', 'def score_roc(R, base="detect"', T3, "right_baseline"),
     "one sample is a loss": (TR, "[-round(self.cfg.sensors.air_rate):]", "[-1:]", HAZ, "sustained"),
+    # the replay's reflex stream, scene 6 and the page
+    "recorder moves the belief": (REC, "        on, escape = rx.risks(s)\n", "        on, escape = rx.risks(s)\n        rx.belief.update(s, 100.0, 0.0, 0.0)\n", T4, "does_not_change"),
+    "log keeps P(cell) as P(hazard)": (REC, "rx.switch.pi, rx.p, rx.belief.p_cell()", "rx.switch.pi, rx.belief.p_cell(), rx.belief.p_cell()", T4, "streams_match"),
+    "risks logged swapped": (REC, "on, escape = rx.risks(s)", "escape, on = rx.risks(s)", T4, "choice_logged"),
+    "belief bars off by one": (REC, "(rx.belief.centre // BIN).astype(int)", "(rx.belief.centre // BIN).astype(int) // 2", T4, "belief_drawn"),
+    "wind arrows upside down": (REC, "_r(w[i, j, 2], 2)]", "_r(-w[i, j, 2], 2)]", T4, "arrows"),
+    "maneuvers not checked against the log": (REC, "    if flown != inside:", "    if False:", T4, "refused"),
+    "margin moment finds the slowest instant": (SCN, 'return who, next((t for t, v in zip(tr["t"], tr["ratio"]) if v < margin), None)',
+        'return who, tr["t"][tr["ratio"].index(min(tr["ratio"]))]', T4, "as_written"),
+    "page's two baselines swapped": (RSL, '("h1", "H9.1"), ("h3", "H9.3")', '("h1", "H9.7"), ("h3", "H9.3")', T4, "results_match"),
+    "prevented and caused swapped": (RSL, '"prevented": int(sum(o["none"]["breach"] and not o[a]["breach"]', '"prevented": int(sum(o[a]["breach"] and not o["none"]["breach"]', T4, "results_match"),
+    "half the onset test is enough": (RSL, 'S["H9.1"]["verdict"] == S["H9.2"]["verdict"] == "supported"', 'S["H9.2"]["verdict"] == "supported"', T4, "not_passed"),
+    "reflex result typed in": ("../web/scenes.js", "{{n9.hypotheses.h1.mean|f1}} points", "2.7 points", PAGE, "results"),
+    "view reads one look late": ("../web/approach.js", "const now = (a, t) => at(LOG(a).t, t)", "const now = (a, t) => at(LOG(a).t, t - 1)", PAGE, "traces and scene6"),
+    "a button lands beside its moment": ("../web/flight.js", "seek(+b.dataset.t);", "seek(+b.dataset.t - .3);", PAGE, "lands and scene6"),
 }
 
 if __name__ == "__main__":

@@ -1663,3 +1663,34 @@ few false alarms to begin with.
 | H9.3 supported, H9.1 not | the claim holds for wind shear only, and the page says so |
 | H9.5 null shown | the downward link does nothing here, and the page must not say it does |
 | Any inconclusive | unresolved at these seeds, never "no effect" |
+
+---
+
+## N9 scene 6, "The early dodge" (written Dec 25 2026, before it is recorded)
+
+The page's sixth and last scene, the spec's "inferred dodge". It is the wind-shear
+half of the fixture of N9 spec test 2, `fly_approach(0, agent, strength=20)`, flown
+again with a recorder by the full agent and the detection-only one (the spec's pair).
+Code: `python/experiments/n9_record.py`. A recorded flight must equal the same
+flight without the recorder exactly, or it is not written.
+
+**What is already known.** Everything but the pictures. The fixture was a test
+before N9 was scored, and the scored approaches (H9.3, seeds 0 to 99, cells of
+17 to 28 m/s) are other flights. Its cell is 20 m/s, 1,000 m wide, 3,000 m down the
+path. In a trial of the recorder the full agent began its escape at 63.5 s on
+inference and never went under 1.258 times stall speed. The detection-only agent
+fell under the 1.2 margin at 74.7 s and reacted at 75.6 s. So this scene tests
+nothing. It illustrates H9.3, and the page gives the 100 scored approaches beside it.
+
+**Why wind shear and not traffic.** The fixture has a traffic half too
+(`conflict_event(90004, 10.0)`), where the early dodge also wins. H9.1 did not bear
+that out over 150 seeds, so a traffic scene would show the exception. The page
+says so next to the scene.
+
+- **Button frame (`escapes`, full):** the first reflex tick at which it flies the
+  escape, set off by the belief with nothing detected yet. Fallback: the last frame.
+- `margin_gone` (detection-only): the first truth sample (10 Hz) under 1.2 times
+  stall speed, with no escape begun.
+- `reacts` (detection-only): the first tick at which it flies the escape.
+- **Reported either way:** the lowest speed of both, what set each off, the seconds
+  between the two reactions, and how many of the scored approaches each agent lost.

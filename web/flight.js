@@ -6,9 +6,9 @@
 // no digits.
 const viewer = (() => {
   const SCHEMA = '1.0';
-  let AGENTS = ['full', 'ce'], traffic = null;     // traffic: the tactical view, while an encounter plays
-  const who = {full: 'Full agent', ce: 'Best-guess agent', goal_only: 'Goal-only', rule: 'Rule-based agent'};
-  const color = {full: '#009068', ce: '#8651bf', rule: '#a5620a'};
+  let AGENTS = ['full', 'ce'], other = null;       // the view of another level, while its scene plays
+  const who = {full: 'Full agent', ce: 'Best-guess agent', goal_only: 'Goal-only', rule: 'Rule-based agent', detect: 'Detection-only agent'};
+  const color = {full: '#009068', ce: '#8651bf', rule: '#a5620a', detect: '#a5620a'};
   const family = {
     ig_nav: ['learn', 'Learn wind and sensor errors'], ig_search: ['learn', 'Learn where targets are'],
     u_confirm: ['gain', 'Confirm a target'], u_detect: ['gain', 'Detect a target'],
@@ -22,10 +22,10 @@ const viewer = (() => {
   const $ = id => document.getElementById(id);
   const cache = {};
   let doc = null, id = '', time = 0, end = 0, agent = 'full', row = null, raf = 0, last = 0;
-  let view = {}, box = null, panelKey = '', current = '', n5 = null, n8 = null;
+  let view = {}, box = null, panelKey = '', current = '', n5 = null, n8 = null, n9 = null;
 
   // ---------------------------------------------------------------- numbers
-  const path = p => p.match(/[^.[\]]+/g).reduce((o, k) => o == null ? o : o[k], /^n[58]\./.test(p) ? {n5, n8} : doc);
+  const path = p => p.match(/[^.[\]]+/g).reduce((o, k) => o == null ? o : o[k], /^n[589]\./.test(p) ? {n5, n8, n9} : doc);
   const plain = s => /^-0(\.0+)?$/.test(s) ? s.slice(1) : s;
   const two = v => String(v).padStart(2, '0');
   const show = {
@@ -62,6 +62,7 @@ const viewer = (() => {
     for (const r of Object.values(raw.runs)) {
       for (const k of ['truth', 'score', 'free_energy']) r[k] = table(r[k]);
       r.mission.belief = table(r.mission.belief);
+      if (r.reflex.built) r.reflex.log = table(r.reflex.log);
     }
     return raw;
   }
@@ -71,7 +72,7 @@ const viewer = (() => {
     while (a < b) { const m = (a + b) >> 1; if (ts[m] <= t + 1e-6) a = m + 1; else b = m; }
     return Math.max(a - 1, 0);
   }
-  const decisionTimes = a => traffic ? traffic.times(a) : view[a].dt;
+  const decisionTimes = a => other ? other.times(a) : view[a].dt;
   const decisionIndex = (a, t) => at(view[a].dt, t);
 
   // --------------------------------------------------------------- drawing
@@ -216,7 +217,7 @@ const viewer = (() => {
     cached($('prec'), id + agent, (q, w, h) => {
       const run = doc.runs[agent], y = k => 22 + k * (h - 28) / 2, stop = run.truth.t.at(-1);
       q.font = '12px system-ui,sans-serif'; q.textBaseline = 'middle';
-      ['Mission', 'Tactical, no other traffic in this flight', 'Reflex, not built yet'].forEach((s, k) => {
+      ['Mission', 'Tactical, no other traffic in this flight', 'Reflex, not used in this flight'].forEach((s, k) => {
         q.fillStyle = k ? '#7b8f92' : '#162f36'; q.textAlign = 'left'; q.fillText(s, 6, y(k) - 11);
         if (k) { q.setLineDash([2, 5]); q.strokeStyle = '#a9b9b8'; q.lineWidth = 1; } else { q.strokeStyle = color[agent]; q.lineWidth = 2.5; }
         q.beginPath(); q.moveTo(X(0, w), y(k)); q.lineTo(X(k ? end : stop, w), y(k)); q.stroke(); q.setLineDash([]);
@@ -235,7 +236,7 @@ const viewer = (() => {
       <span class="item">accuracy ${num(`${p}.accuracy[${i}]`, 'f2')}</span><span class="item">surprise ${num(`${p}.surprise[${i}]`, 'f2')} nats</span>
       <br><span class="item"><i style="background:#009068"></i>navigation</span><span class="item"><i style="background:#d0602a"></i>search map</span>
       Dots are surprise, from ${num(`${p}.surprise[${view[agent].feLow}]`, 'f0')} to ${num(`${p}.surprise[${view[agent].feHigh}]`, 'f0')}.`;
-    $('precRead').innerHTML = `The mission level runs at a fixed ${num(`runs.${agent}.meta.gamma`, 'f0')}. A reflex taking over would show here as a spike.`;
+    $('precRead').innerHTML = `The mission level runs at a fixed ${num(`runs.${agent}.meta.gamma`, 'f0')}. A reflex taking over would show here as a spike. "The early dodge" has one.`;
   }
 
   // ------------------------------------------------------------------ panes
@@ -316,7 +317,7 @@ const viewer = (() => {
   // ------------------------------------------------------------ whole frame
   function paint() {
     if (!doc) return;
-    if (traffic) traffic.paint();
+    if (other) other.paint();
     else { for (const a of AGENTS) { drawMap(a); pane(a); } drawStrips(); readouts(); panel(); }
     $('clock').value = time;
     const long = AGENTS.find(a => doc.runs[a].truth.t.at(-1) === end), t = doc.runs[long].truth.t;
@@ -330,7 +331,7 @@ const viewer = (() => {
   function pause() { cancelAnimationFrame(raf); raf = 0; icon(); }
   function seek(t) { pause(); time = Math.max(0, Math.min(t, end)); paint(); }
   function tick(now) {
-    time = Math.min(end, time + Math.min(.1, (now - last) / 1000) * +$('rate').value * (traffic ? .05 : 1)); last = now;
+    time = Math.min(end, time + Math.min(.1, (now - last) / 1000) * +$('rate').value * (other ? .05 : 1)); last = now;
     if (time >= end) { seek(end); return; }
     paint(); raf = requestAnimationFrame(tick);
   }
@@ -385,17 +386,17 @@ const viewer = (() => {
     if (current !== name) return;                  // another scene was chosen meanwhile
     doc = cache[name]; id = name; row = null; panelKey = ''; agent = 'full'; view = {};
     AGENTS = Object.keys(doc.runs);
-    traffic = doc.runs.full.meta.kind === 'encounter' ? encounter : null;
-    for (const e of document.querySelectorAll('.mission')) e.hidden = !!traffic;
-    for (const e of document.querySelectorAll('.traffic')) e.hidden = !traffic;
-    for (const k of ['cellKey', 'ringKey', 'sigmaRead', 'feRead', 'precRead', 'tsureRead', 'triskRead']) $(k).innerHTML = '';   // nothing of the last scene stays
+    const kind = {encounter: 'traffic', approach: 'approach'}[doc.runs.full.meta.kind] || 'mission';
+    other = {traffic: encounter, approach}[kind] || null;
+    for (const k of ['mission', 'traffic', 'approach']) for (const e of document.querySelectorAll('.' + k)) e.hidden = k !== kind;
+    for (const k of ['cellKey', 'ringKey', 'sigmaRead', 'feRead', 'precRead', 'tsureRead', 'triskRead', 'aspeedRead', 'ahazRead', 'aprecRead']) $(k).innerHTML = '';   // nothing of the last scene stays
     end = Math.max(...AGENTS.map(a => doc.runs[a].truth.t.at(-1)));
     $('clock').max = end;
-    if (traffic) traffic.open(); else openMission();
+    if (other) other.open(); else openMission();
     $('ticks').innerHTML = AGENTS.flatMap(a => decisionTimes(a).map(t => `<i class="${a}" style="left:${100 * t / end}%;--who:${color[a]}"></i>`)).join('');
     document.querySelectorAll('[data-later]').forEach(e => { const [q, f] = e.dataset.later.split('|'); e.innerHTML = num(q, f); });
     const v = 'runs.full.meta.provenance';
-    $('prov').innerHTML = `This scene: ${traffic ? 'encounter' : 'map'} <code>${num('scene.fixture', 'str')}</code>, seed ${num('scene.seed', 'str')}, replay schema ${num('schema', 'str')}, simulation commit <code>${num(v + '.commit', 'hash')}</code>.`;
+    $('prov').innerHTML = `This scene: ${{mission: 'map', traffic: 'encounter', approach: 'approach'}[kind]} <code>${num('scene.fixture', 'str')}</code>, seed ${num('scene.seed', 'str')}, replay schema ${num('schema', 'str')}, simulation commit <code>${num(v + '.commit', 'hash')}</code>.`;
     story(); seek(0);
     $('viewer').setAttribute('aria-busy', false);
   }
@@ -443,8 +444,30 @@ const viewer = (() => {
       ${R.end.map(t => `<p>${fill(t)}</p>`).join('')}
       <p>"Null shown" means any difference is smaller than the size set in advance as worth caring about. "Inconclusive" means these flights cannot tell.</p>`;
   }
-  const encounter = trafficView({$, num, at, canvas, plane, who, color, cached, X, doc: () => doc, id: () => id,
-    agents: () => AGENTS, time: () => time, end: () => end, agent: () => agent, row: () => row});
+  function reflexResults() {                      // H9.1 to H9.8, from replays/n9_results.json
+    const R = REFLEX, H = 'n9.hypotheses.', A = 'n9.agents.';
+    const ci = (q, f) => `${num(q + '.mean', f)} <small>[${num(q + '.lo', f)}, ${num(q + '.hi', f)}]</small>`;
+    const ask = (rows, f, level, unit) => `<table class="questions"><thead><tr><th>Question</th><th>Measured as</th><th>${unit} [${num(level, level.includes('link') ? 'pct1' : 'pct0')} interval]</th><th>Result</th></tr></thead><tbody>
+      ${rows.map(([id, q, m]) => `<tr><td>${q}</td><td>${m}</td><td>${ci(H + id, f)}</td><td>${num(H + id + '.verdict', 'str')}</td></tr>`).join('')}</tbody></table>`;
+    const text = ts => ts.map(t => `<p>${fill(t)}</p>`).join('');
+    $('reflex-results').innerHTML = `<h2>${fill(R.title)}</h2>${text(R.intro)}
+      <h3>Wind shear</h3>${text(R.shear)}
+      <table class="agents"><thead><tr><th></th><th>Lost its speed margin in a downburst</th><th>Escaped when there was no danger</th></tr></thead><tbody>
+      ${R.agents.map(([a, name]) => `<tr><td>${name}</td><td>${num(A + a + '.margin_lost', 'f0')} of ${num('n9.n_cells', 'f0')}</td><td>${num(A + a + '.calm_escapes', 'f0')} of ${num('n9.n_calm', 'f0')}</td></tr>`).join('')}</tbody></table>
+      <h3>Other aircraft, seen late</h3>${text(R.traffic)}
+      <table class="agents"><thead><tr><th></th><th>Let the other aircraft in</th><th>Times it dodged</th><th>Strayed from its path, on average (m)</th></tr></thead><tbody>
+      ${R.agents.map(([a, name]) => `<tr><td>${name}</td><td>${num(A + a + '.breaches', 'f0')} of ${num('n9.n_traffic', 'f0')}</td><td>${num(A + a + '.dodges', 'f0')}</td><td>${num(A + a + '.deviation', 'f0')}</td></tr>`).join('')}</tbody></table>
+      ${text(R.price)}
+      <table class="onsets"><thead><tr><th>Let in, by seconds of warning</th>${n9.onsets.map((o, i) => `<th>${num(`n9.onsets[${i}].onset`, 'f0')} s</th>`).join('')}</tr></thead><tbody>
+      ${R.agents.map(([a, name]) => `<tr><td>${name}</td>${n9.onsets.map((o, i) => `<td>${num(`n9.onsets[${i}].let_in.${a}`, 'pct0')}</td>`).join('')}</tr>`).join('')}</tbody></table>
+      <h3>The questions written down before any of it was scored</h3>
+      ${ask(R.questions, 's1', 'n9.interval', 'Difference in points')}
+      ${ask(R.link, 's2', 'n9.link_interval', 'Difference per tour')}
+      ${text(R.end)}`;
+  }
+  const helpers = {$, num, at, canvas, plane, who, color, cached, X, doc: () => doc, id: () => id,
+    agents: () => AGENTS, time: () => time, end: () => end, agent: () => agent, row: () => row};
+  const encounter = trafficView(helpers), approach = approachView(helpers);
   function init() {
     if (window.IntersectionObserver)                // the playback bar steps aside for the results
     {
@@ -460,6 +483,9 @@ const viewer = (() => {
     fetch('replays/n8_results.json').then(r => { if (!r.ok) throw Error(); return r.json(); })
       .then(d => { n8 = d; trafficResults(); },
             () => { $('traffic-results').innerHTML = '<p class="error">The traffic results could not be loaded. Reload the page to try again.</p>'; });
+    fetch('replays/n9_results.json').then(r => { if (!r.ok) throw Error(); return r.json(); })
+      .then(d => { n9 = d; reflexResults(); },
+            () => { $('reflex-results').innerHTML = '<p class="error">The reflex results could not be loaded. Reload the page to try again.</p>'; });
     $('scenes').innerHTML = Object.entries(SCENES).map(([k, s]) => `<button data-scene="${k}" class="${s.moments ? '' : 'later'}">${s.name}</button>`).join('');
     $('scenes').onclick = e => { const b = e.target.closest('button'); if (b) { history.replaceState(null, '', '#' + b.dataset.scene); open(b.dataset.scene); } };
     $('story').onclick = e => {
@@ -471,7 +497,7 @@ const viewer = (() => {
       if (a) { agent = a.dataset.agent; row = null; paint(); $('plan').querySelector(`[data-agent=${agent}]`).focus(); }
       if (r) { row = r.dataset.row; paint(); $('plan').querySelector(`[data-row="${row}"]`)?.focus(); }
     };
-    for (const c of ['sigma', 'fe', 'prec', 'tsure', 'trisk', 'tview']) $(c).onclick = e => seek((e.offsetX - 6) / (e.target.clientWidth - 12) * end);
+    for (const c of ['sigma', 'fe', 'prec', 'tsure', 'trisk', 'tview', 'aspeed', 'ahaz', 'aprec']) $(c).onclick = e => seek((e.offsetX - 6) / (e.target.clientWidth - 12) * end);
     $('clock').oninput = e => seek(+e.target.value);
     $('go').onclick = play; $('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
     $('truth').onchange = $('heat').onchange = paint;

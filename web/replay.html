@@ -9,7 +9,7 @@ __CSS__
 </style>
 <header>
   <h1>An aircraft that decides what to find out</h1>
-  <p class="lede">A simulated reconnaissance aircraft loses GPS inside jammed airspace. It does not know exactly where it is, what the wind is doing, or where its targets are. At each decision it scores its plans by expected free energy: what a plan should achieve, plus what it should teach. These are recordings of whole flights. Beside each one flies the same aircraft with something simpler in charge: one that treats its best guess as the truth or, near other traffic, a fixed rule.</p>
+  <p class="lede">A simulated reconnaissance aircraft loses GPS inside jammed airspace. It does not know exactly where it is, what the wind is doing, or where its targets are. At each decision it scores its plans by expected free energy: what a plan should achieve, plus what it should teach. These are recordings of whole flights. Beside each one flies the same aircraft with something simpler in charge: one that treats its best guess as the truth, a fixed rule near other traffic, or a reflex that waits until its instruments show the danger.</p>
 </header>
 <nav id="scenes" aria-label="Scenes"></nav>
 <main id="viewer" aria-busy="true">
@@ -34,12 +34,21 @@ __CSS__
     <span><i class="k blind"></i>Its sensor cannot see here</span>
     <span><i class="k ring"></i><span id="ringKey"></span></span>
   </div>
+  <div class="key approach">
+    <span><i class="k true"></i>Its own track</span>
+    <span><i class="k go solid"></i>Flown by the reflex</span>
+    <span><i class="k slow"></i>Under the safe speed margin</span>
+    <span><i class="k path"></i>The path down</span>
+    <span><i class="k wind"></i>The downburst's wind (hidden from the agent)</span>
+    <span><i class="k where"></i>Where the agent believes the downburst's centre is</span>
+    <span>Heights are stretched</span>
+  </div>
   <div class="cols">
     <section id="plan" aria-label="Plan panel"></section>
     <section id="strips" class="mission" aria-label="Streams over time">
       <div class="strip"><h2>Position uncertainty</h2><p class="read" id="sigmaRead"></p><canvas id="sigma" aria-label="Position uncertainty of both agents over the flight"></canvas></div>
       <div class="strip"><h2>Free energy at each update</h2><p class="read" id="feRead"></p><canvas id="fe" aria-label="Surprise at every belief update of the selected agent"></canvas></div>
-      <div class="strip"><h2>Precision, level by level</h2><p class="read" id="precRead"></p><canvas id="prec" aria-label="Precision of the mission level; the tactical and reflex lanes are empty"></canvas></div>
+      <div class="strip"><h2>Precision, level by level</h2><p class="read" id="precRead"></p><canvas id="prec" aria-label="Precision of the mission level; the tactical and reflex lanes are empty in this flight"></canvas></div>
       <div class="strip" id="tactical"><h2>Traffic</h2><p class="empty">There was no other traffic in this flight, so this recording's traffic stream is empty. "Keep it in view" shows an encounter.</p></div>
     </section>
     <section id="tstrips" class="traffic" aria-label="Streams over time">
@@ -47,10 +56,16 @@ __CSS__
       <div class="strip"><h2>When the other aircraft was in view</h2><canvas id="tview" aria-label="Periods when each agent's sensor could see the other aircraft"></canvas></div>
       <div class="strip"><h2>Conflict risk</h2><p class="read" id="triskRead"></p><canvas id="trisk" aria-label="Chance of getting too close, for both agents over the encounter"></canvas></div>
     </section>
+    <section id="astrips" class="approach" aria-label="Streams over time">
+      <div class="strip"><h2>Airspeed</h2><p class="read" id="aspeedRead"></p><canvas id="aspeed" aria-label="Airspeed over stalling speed for both agents over the approach"></canvas></div>
+      <div class="strip"><h2>Chance of meeting the downburst shortly</h2><p class="read" id="ahazRead"></p><canvas id="ahaz" aria-label="Probability of meeting the downburst shortly, as each agent believes it"></canvas></div>
+      <div class="strip"><h2>Precision of the reflex</h2><p class="read" id="aprecRead"></p><canvas id="aprec" aria-label="Precision of the reflex level of both agents, against the level above"></canvas></div>
+    </section>
   </div>
 </main>
 <section id="results" class="findings" aria-label="Results over many maps"></section>
 <section id="traffic-results" class="findings" aria-label="Results over many encounters with other aircraft"></section>
+<section id="reflex-results" class="findings" aria-label="Results over many sudden hazards"></section>
 <div id="transport" role="group" aria-label="Playback">
   <button id="prev" aria-label="Previous decision"><svg viewBox="0 0 24 24"><path d="M5 4h2v16H5zM19 4v16L8 12z"/></svg></button>
   <button id="go" aria-label="Play"></button>
@@ -65,10 +80,11 @@ __CSS__
     <p>The white aircraft is where it really is. The gold ring is where it believes it is. The agent never sees the white one. The small circle under each map zooms in on the belief: the gold ellipse should contain the true position <span data-later="runs.full.meta.ellipse_prob|pct0"></span> of the time. "Believes within" is the longer half-width of that ellipse. "Off by" is how far the belief really is from the truth.</p>
     <p>The compass shows the wind the agent has estimated, with a wedge for how unsure it is of the direction. The thin white arrow is the true steady wind.</p>
     <p>In the traffic scene the agent does not know what the other aircraft will do. It holds four possibilities and updates their odds with each sweep of its sensor, once a second. The ellipse is where it believes the other aircraft is, and the lines fanning out show where each possibility would take it. The sensor cannot see behind, in the shaded wedge.</p>
+    <p>The last scene is seen from the side. The aircraft is coming down toward a downburst: air that sinks, hits the ground and spreads. Flying through one means a headwind, then sinking air, then a tailwind, and each step after the first takes airspeed away. The gold bars under the ground line are the agent's odds of where its centre is. The agent feels only what the wind does to its own flight.</p>
     <p>A nat is a unit of information. Resolving one fair coin flip is worth a little under one nat. Mission outcomes are given values in nats too, so that finding something out and achieving something can be added up. The plan with the lowest G is preferred.</p>
   </details>
   <details><summary>What was recorded, and what was not</summary>
-    <p>Each scene was written down before it was flown: the map, the random seed, and the exact condition for the frame its button lands on. Each was then flown once. Where the expected thing did not happen, the text says so and nothing was adjusted.</p>
+    <p>Each scene was written down before it was flown: the map, the random seed, and the exact condition for the frame its button lands on. Each was then recorded once. The last two had been flown before, as tests, so what they would show was known. Where the expected thing did not happen, the text says so and nothing was adjusted.</p>
     <p>One flight per scene shows how a decision is made, not how often. How often is the comparison over many random maps, reported above.</p>
     <p>Every number on this page is read from the recording, and an automated check compares each one with the file. The page itself runs no model. The maps, wind, sensors and aircraft are simulated from public specifications.</p>
     <p id="prov"></p>
@@ -77,6 +93,7 @@ __CSS__
 <script>
 __SCENES_JS__
 __TRAFFIC_JS__
+__APPROACH_JS__
 __FLIGHT_JS__
 </script>
 </html>

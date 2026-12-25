@@ -58,10 +58,17 @@ const SCENES = {
       ['scene.report.full_sure_of', 'left'], ['scene.report.rule_guess_at_loss', 'right'], ['scene.report.true_intent', 'left'], ['scene.report.rule_gave_more_room', true],
       ['scene.report.full_blind_before_sure', 0], ['scene.report.full_blind_only_after', true]]
   },
-  later2: {
+  scene6: {
     name: 'The early dodge',
-    title: 'Dodging a hazard before seeing it is not built yet',
-    text: ['The last scene will show a reflex that starts an emergency manoeuvre on a predicted hazard, before any sensor has detected it. The aircraft physics it needs is built and tested. The reflex itself has not been written, so there is nothing to play here.']
+    title: 'It escapes a downburst before its instruments show one',
+    text: [
+      'Both aircraft are coming down toward a downburst: a column of sinking air that spreads out when it reaches the ground. It gives a headwind first, then takes it away, and a heavy, slow aircraft can run out of airspeed on the far side. Neither agent can see it.',
+      'The full agent notices small differences between how it is flying and how it should be. At {{scene.moments[0].t|clock}} it puts the chance of meeting the downburst shortly at {{scene.report.p_at_escape|pct0}}, and starts to escape. Nothing it measures has crossed a limit yet. Its airspeed never falls below {{scene.report.lowest.full|f2}} times stalling speed. The safe margin is {{runs.full.reflex.meta.stall_margin|f2}}.',
+      'The detection-only agent holds the same kind of belief but may not act on it. It waits until it has measured a loss of {{runs.detect.reflex.meta.loss_limit|f0}} m/s. That comes {{scene.report.seconds_sooner|f0}} seconds after the full agent moved, and {{scene.report.seconds_late|f1}} seconds after its own margin had gone. It flies the same escape and sinks to {{scene.report.lowest.detect|f2}} times stalling speed.',
+      'This flight was built to show the difference. How often it happens is another matter, and was tested on other approaches: of {{scene.report.scored.n|f0}} with a downburst, the full agent lost its margin in {{scene.report.scored.lost.full|f0}} and the detection-only agent in {{scene.report.scored.lost.detect|f0}}. Against other aircraft, dodging early gained much less. Both results are below.'],
+    moments: [['escapes', 'Full agent starts its escape'], ['margin_gone', 'Detection-only agent is too slow'], ['reacts', 'Detection-only agent reacts']],
+    claims: [['scene.event', true], ['scene.predicted', true], ['scene.report.lost_margin.full', false], ['scene.report.lost_margin.detect', true],
+      ['scene.report.cause.full', 'inferred'], ['scene.report.cause.detect', 'detected'], ['scene.report.activations.full', 1], ['scene.report.activations.detect', 1]]
   }
 };
 
@@ -111,9 +118,42 @@ const TRAFFIC = {
   end: [
     'Weighing every possibility did help, but it was paid for: {{n8.hypotheses.h3.deviation.mean|f0}} m more straying per encounter. Valuing what it learns did not help. Any gain or loss from it is smaller than the {{n8.margin|f0}} points set in advance as worth caring about. That is the same answer the missions above gave.',
     'The last two questions come from {{n8.n_missions|f0}} full missions flown through traffic, each flown twice. Being told what dodging costs did not find more targets, and whether it keeps the aircraft safer is unresolved.',
-    'Those missions also showed a weakness nobody had asked about. Of the {{n8.missions.link.n|f0}} flown with the planner told, {{n8.missions.link.failures|f0}} failed, and of those not told, {{n8.missions.cut.failures|f0}}. All but {{n8.missions.failed_with_fuel|f0}} of these ran out of fuel. In the same conditions with no other traffic, none of {{n8.no_traffic.n|f0}} failed. Dodging uses fuel, and the failures traced since show what happens then. Once the fuel dips into its reserve, the mission planner rates every plan as equally bad, so it goes on searching when it could still fly home. That is a flaw in the planner, not a cost of traffic. It has been fixed since. Every flight on this page is from before the fix.'],
+    'Those missions also showed a weakness nobody had asked about. Of the {{n8.missions.link.n|f0}} flown with the planner told, {{n8.missions.link.failures|f0}} failed, and of those not told, {{n8.missions.cut.failures|f0}}. All but {{n8.missions.failed_with_fuel|f0}} of these ran out of fuel. In the same conditions with no other traffic, none of {{n8.no_traffic.n|f0}} failed. Dodging uses fuel, and the failures traced since show what happens then. Once the fuel dips into its reserve, the mission planner rates every plan as equally bad, so it goes on searching when it could still fly home. That is a flaw in the planner, not a cost of traffic. It has been fixed since. The missions and encounters on this page are from before the fix.'],
   claims: [['n8.beats_both', false], ['n8.link_helps', false], ['n8.hypotheses.h1.verdict', 'supported'],
     ['n8.hypotheses.h2.verdict', 'inconclusive'], ['n8.hypotheses.h2.lo', 0], ['n8.hypotheses.h3.verdict', 'supported'], ['n8.hypotheses.h3.bought', true],
     ['n8.hypotheses.h4.verdict', 'null shown'], ['n8.hypotheses.targets.verdict', 'null shown'],
     ['n8.hypotheses.losses.verdict', 'inconclusive'], ['n8.hypotheses.h1.bought', false], ['n8.no_traffic.failures', 0]]
+};
+
+const REFLEX = {
+  title: 'What the reflex did in {{n9.n_events|n0}} tests',
+  intro: [
+    'The reflex is the lowest of the three levels. When danger is seconds away it takes the controls, flies an emergency maneuver and hands back. Three agents flew the same tests. The full agent may act on a danger it infers. The detection-only agent holds the same beliefs but must wait until it measures one. The third has no reflex. The questions were written down before any scored flight.'],
+  agents: [['full', 'Full agent'], ['detect', 'Detection-only agent'], ['none', 'No reflex']],
+  shear: [
+    'Here acting early made the difference. By the time lost airspeed can be measured, it is mostly too late to win it back.'],
+  traffic: [
+    'These are aircraft picked up only {{n9.core[0]|f0}} to {{n9.core[1]|f0}} seconds before they would come too close: inside a small safety volume, much tighter than the ring in the traffic scene. Having a reflex helped. Acting on inference instead of waiting added little: {{n9.hypotheses.h1.mean|f1}} points, and the whole interval is below the {{n9.margin|f0}} points set in advance as worth caring about.'],
+  price: [
+    'That little was paid for. The full agent dodged more than twice as often as the detection-only agent and strayed further. Set against having no reflex, it kept {{n9.agents.full.prevented|f0}} aircraft out and let {{n9.agents.full.caused|f0}} in that would have passed clear. For the detection-only agent those counts are {{n9.agents.detect.prevented|f0}} and {{n9.agents.detect.caused|f0}}. The full agent also burned {{n9.agents.full.fuel_more|pct1}} more fuel than having no reflex, against {{n9.agents.detect.fuel_more|pct1}}. Real near-collisions hardly happened to anyone: {{n9.agents.none.nmac|f0}} with no reflex, {{n9.agents.detect.nmac|f0}} and {{n9.agents.full.nmac|f0}} with one.',
+    'The test set in advance had two halves: never clearly worse at any warning time, and better at the short ones. The first half held. The second did not, <b>so it was not passed</b>.'],
+  questions: [
+    ['h3', 'In a downburst, does acting early keep the speed margin more often?', 'share of approaches, detection-only minus full'],
+    ['h1', 'With late traffic, does acting early keep more aircraft out?', 'share of encounters, detection-only minus full'],
+    ['h7', 'Does having the reflex at all keep more out?', 'share of encounters, no reflex minus full'],
+    ['h4', 'At equal false alarms, does it clear more traffic than a reflex that dodges everything it detects?', 'share cleared, average gap between the two curves'],
+    ['h8', 'And more than the detection-only agent, at any detection range?', 'share cleared, average gap between the two curves']],
+  link: [
+    ['false', 'Does letting the levels above set its sensitivity cut false alarms?', 'per tour of two regions, not told minus told'],
+    ['through', 'Does it keep more aircraft out?', 'per tour of two regions, not told minus told']],
+  end: [
+    'The fourth result needs care. The reflex that dodges everything it detects raised false alarms on at least {{n9.roc.react_least_false|pct0}} of harmless traffic at every range tried, while the comparison runs only up to {{n9.roc.reach|pct0}}. In that stretch its curve is a straight line drawn from having no reflex, as laid down in advance. The plain numbers say it more simply. At its best it cleared {{n9.roc.react_best.cleared|pct0}} of the dangerous traffic and dodged {{n9.roc.react_best.false|pct0}} of the harmless. The full agent cleared {{n9.roc.full_best.cleared|pct0}} and dodged {{n9.roc.full_best.false|pct0}}.',
+    'The fifth says where that comes from. A reflex that waits for a detection, but asks its belief whether dodging would help, does about as well once it can detect from far enough away. Against traffic it is the belief that earns its keep, not the head start.',
+    'One more was expected to fail, and did. The reflex should never take over twice for one danger. It did so in {{n9.hypotheses.h6.twice|f0}} of {{n9.hypotheses.h6.events|n0}}.',
+    '"Null shown" means any difference is smaller than the size set in advance as worth caring about.'],
+  claims: [['n9.onset_test', false], ['n9.hypotheses.h1.verdict', 'null shown'], ['n9.hypotheses.h2.verdict', 'supported'],
+    ['n9.hypotheses.h3.verdict', 'supported'], ['n9.hypotheses.h4.verdict', 'supported'], ['n9.hypotheses.h6.verdict', 'opposite'],
+    ['n9.hypotheses.h7.verdict', 'supported'], ['n9.hypotheses.h8.verdict', 'null shown'], ['n9.hypotheses.false.verdict', 'null shown'],
+    ['n9.hypotheses.through.verdict', 'null shown'], ['n9.agents.full.dodges', 240], ['n9.agents.detect.dodges', 109],
+    ['n9.agents.none.nmac', 1]]
 };

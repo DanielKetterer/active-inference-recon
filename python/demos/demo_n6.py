@@ -21,7 +21,7 @@ from interface import replay
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT = ROOT / "python/out/n6"
 PARTS = {"__CSS__": "lab.css", "__SCENES_JS__": "scenes.js", "__TRAFFIC_JS__": "traffic.js",
-         "__FLIGHT_JS__": "flight.js"}
+         "__APPROACH_JS__": "approach.js", "__FLIGHT_JS__": "flight.js"}
 
 
 def build(dest=DEFAULT, web=ROOT / "web"):
@@ -37,7 +37,7 @@ def build(dest=DEFAULT, web=ROOT / "web"):
         src = web / "replays" / (name + ".json")
         replay.read(src)                               # refuses anything but schema 1.0
         shutil.copyfile(src, dest / "replays" / src.name)
-    for name in ("n5_results.json", "n8_results.json"):
+    for name in ("n5_results.json", "n8_results.json", "n9_results.json"):
         shutil.copyfile(web / "replays" / name, dest / "replays" / name)
     (dest / "index.html").write_text(html, encoding="utf8")
     return dest

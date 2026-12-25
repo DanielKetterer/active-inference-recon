@@ -67,6 +67,11 @@ button:hover:not(:disabled),select:hover{border-color:var(--teal)}
 .k.blind{height:11px;background:#04121a;border:1px solid #46606b}
 .k.ring{height:12px;width:12px;border-radius:50%;border:1.5px dashed #ff7d7d}
 .picks.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.k.go.solid{border-top:4px solid #4ce8cb}.k.slow{border-top:4px solid #ff7d7d}.k.path{border-top:2px dotted #9fc6cc}
+.k.wind{border-top:2px solid #8fc7ff}.k.where{height:10px;background:linear-gradient(90deg,#ffc26d55,#ffc26d)}
+.pane .side{height:clamp(280px,42vh,430px)}
+table.triggers th:first-child,table.triggers td:first-child{width:52%}
+.triggers .mute td{color:#7b8f92}
 .rule{margin-top:18px}
 /* lower half */
 .cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px 36px;padding:24px 0}
@@ -143,6 +148,7 @@ footer p{max-width:78ch;margin-top:9px}
  #maps{grid-template-columns:minmax(0,1fr)}
  .pane .map{height:300px}
  .pane .near{height:360px}
+ .pane .side{height:280px}
  .picks.four{grid-template-columns:1fr 1fr}
  .under.two{grid-template-columns:minmax(0,1fr)}
  #scenes{display:grid;grid-template-columns:1fr 1fr}

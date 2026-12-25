@@ -24,7 +24,7 @@ done and N8 starts next, from its "Start here" section.
 | N6: viewer and page | done, released Dec 21: four replayed scenes and N5's results, every number traced to its file; rulings ay to bd |
 | N7: 6-DOF dynamics | done (PR #2): all five spec tests pass; rulings an to ax |
 | N8: tactical level (IMM, intent, tactical EFE) | under way on `n8-tactical`: rulings be to bm made (one hazard price for all levels, 3-DOF flight with height, 200 m climb step, elevation from the traffic sensor); the shared cost table, 3-DOF height model, simulated traffic, its tracker, the tactical planner, its three baselines and the link to the mission level are built; scored Dec 23 (1,400 runs): far fewer losses of separation than a fixed rule, unresolved against an agent that trusts its best guess, nothing gained from the information term or the upward link, so two of the five spec tests are not passed (recorded). The missions exposed a fuel defect in the mission planner, and testing its repair a steering one; both fixed since (rulings cn, co) |
-| N9: reflex level (hazard beliefs, precision arbitration) | not started |
+| N9: reflex level (hazard beliefs, precision arbitration) | scored Dec 25 (1,360 events): acting on an inferred hazard keeps the speed margin in wind shear (lost in 18 of 100 downbursts, against 90 when waiting for a measurement), but against late traffic it adds less than the margin set in advance, so the spec's onset test is not passed (recorded). On the page as scene 6 and its results section |
 
 N1 contains:
 
