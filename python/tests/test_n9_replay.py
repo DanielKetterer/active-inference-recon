@@ -140,5 +140,5 @@ def test_page_results_match_the_scored_runs(scored):
 
 
 def test_the_page_says_the_onset_test_was_not_passed(scored):
-    page = json.load(open(P.DEST, encoding="utf8"))
+    page = P.build()
     assert page["onset_test"] is (scored["H9.1"]["lo"] > 0 and scored["H9.2"]["verdict"] == "supported") is False

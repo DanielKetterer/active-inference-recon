@@ -133,6 +133,8 @@ tr.total td{font-weight:680;border-bottom:0}
 .findings .questions td:nth-child(2){color:var(--soft);font-size:13.5px}
 .findings .agents th:first-child{width:28%}
 .findings td{vertical-align:top}
+.findings .onsets th:first-child,.findings .onsets td:first-child{width:34%}
+.findings .onsets td{overflow-wrap:normal}
 .findings th:first-child,.findings td:first-child,.findings .questions th:nth-child(2),.findings .questions td:nth-child(2){text-align:left}
 .findings .questions td:nth-child(2){padding-left:12px}
 #transport.away{visibility:hidden}

@@ -1694,3 +1694,8 @@ says so next to the scene.
 - `reacts` (detection-only): the first tick at which it flies the escape.
 - **Reported either way:** the lowest speed of both, what set each off, the seconds
   between the two reactions, and how many of the scored approaches each agent lost.
+
+**Recorded Dec 25 2026: it happened as written.** The full agent starts its escape at
+63.5 s on inference, at a hazard probability of 0.41, and never goes under 1.258
+times stall speed. The detection-only agent goes under the margin at 74.7 s, reacts at
+75.6 s and reaches 1.111.

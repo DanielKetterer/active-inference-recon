@@ -458,7 +458,7 @@ const viewer = (() => {
       <table class="agents"><thead><tr><th></th><th>Let the other aircraft in</th><th>Times it dodged</th><th>Strayed from its path, on average (m)</th></tr></thead><tbody>
       ${R.agents.map(([a, name]) => `<tr><td>${name}</td><td>${num(A + a + '.breaches', 'f0')} of ${num('n9.n_traffic', 'f0')}</td><td>${num(A + a + '.dodges', 'f0')}</td><td>${num(A + a + '.deviation', 'f0')}</td></tr>`).join('')}</tbody></table>
       ${text(R.price)}
-      <table class="onsets"><thead><tr><th>Let in, by seconds of warning</th>${n9.onsets.map((o, i) => `<th>${num(`n9.onsets[${i}].onset`, 'f0')} s</th>`).join('')}</tr></thead><tbody>
+      <table class="onsets"><thead><tr><th>Let in, by seconds of warning</th>${n9.onsets.map((o, i) => `<th>${num(`n9.onsets[${i}].onset`, 'f0')}</th>`).join('')}</tr></thead><tbody>
       ${R.agents.map(([a, name]) => `<tr><td>${name}</td>${n9.onsets.map((o, i) => `<td>${num(`n9.onsets[${i}].let_in.${a}`, 'pct0')}</td>`).join('')}</tr>`).join('')}</tbody></table>
       <h3>The questions written down before any of it was scored</h3>
       ${ask(R.questions, 's1', 'n9.interval', 'Difference in points')}
